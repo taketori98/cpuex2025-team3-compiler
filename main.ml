@@ -7,6 +7,7 @@ let rec iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *
   if e = e' then e else
   iter (n - 1) e'
 
+(* 出力チャネルの型 *)
 type outchans = {
   s : out_channel;
   parsed : out_channel option;
@@ -20,6 +21,7 @@ type outchans = {
 let lexbuf outchans l =
   Id.counter := 0;
   Typing.extenv := M.empty;
+  (* 以下中間出力に対応 *)
   let parsed = MyParser.exp MyLexer.token l in
   let typed = Typing.f parsed in
   let normalized = KNormal.f typed in

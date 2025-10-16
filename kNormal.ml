@@ -178,6 +178,7 @@ let rec g env = function (* K正規化ルーチン本体 (caml2html: knormal_g) 
 
 let f e = fst (g M.empty e)
 
+(* K-normal形を出力する関数 *)
 let rec print_knormal indent t outchan =
   let pad = String.make indent ' ' in
   let default_indent = 2 in

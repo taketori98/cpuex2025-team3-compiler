@@ -26,6 +26,7 @@ type t = (* MinCamlの構文を表現するデータ型 (caml2html: syntax_t) *)
   | Put of t * t * t
 and fundef = { name : Id.t * Type.t; args : (Id.t * Type.t) list; body : t }
 
+(* 構文を出力する関数 *)
 let rec print_syntax indent expr outchan =
   let pad = String.make indent ' ' in
   let default_indent = 2 in

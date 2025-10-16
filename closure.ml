@@ -105,6 +105,7 @@ let f e =
   let e' = g M.empty S.empty e in
   Prog(List.rev !toplevel, e')
 
+(* クロージャ変換後の式を出力する関数 *)
 let rec print_t indent t outchan =
   let pad = String.make indent ' ' in
   let default_indent = 2 in
