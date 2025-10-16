@@ -22,6 +22,9 @@ let lexbuf outchans l =
   (match outchans.parsed with
   | Some oc -> Syntax.print_syntax 0 parsed oc
   | None -> ());
+  (match outchans.normalized with
+  | Some oc -> KNormal.print_knormal 0 normalized oc
+  | None -> ());
   Emit.f outchans.s
     (RegAlloc.f
        (Simm.f

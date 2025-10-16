@@ -177,3 +177,59 @@ let rec g env = function (* K正規化ルーチン本体 (caml2html: knormal_g) 
                 (fun z -> Put(x, y, z), Type.Unit)))
 
 let f e = fst (g M.empty e)
+
+let rec print_knormal indent t outchan =
+  let pad = String.make indent ' ' in
+  let default_indent = 2 in
+  match t with
+  | Unit -> Printf.fprintf outchan "%sUnit\n" pad
+  | Int i -> Printf.fprintf outchan "%sInt %d\n" pad i
+  | Float f -> Printf.fprintf outchan "%sFloat %f\n" pad f
+  | Neg x -> Printf.fprintf outchan "%sNeg %s\n" pad x
+  | Add (x, y) -> Printf.fprintf outchan "%sAdd (%s, %s)\n" pad x y
+  | Sub (x, y) -> Printf.fprintf outchan "%sSub (%s, %s)\n" pad x y
+  | FNeg x -> Printf.fprintf outchan "%sFNeg %s\n" pad x
+  | FAdd (x, y) -> Printf.fprintf outchan "%sFAdd (%s, %s)\n" pad x y
+  | FSub (x, y) -> Printf.fprintf outchan "%sFSub (%s, %s)\n" pad x y
+  | FMul (x, y) -> Printf.fprintf outchan "%sFMul (%s, %s)\n" pad x y
+  | FDiv (x, y) -> Printf.fprintf outchan "%sFDiv (%s, %s)\n" pad x y
+  | IfEq (x, y, e1, e2) ->
+      Printf.fprintf outchan "%sIfEq (%s, %s)\n" pad x y;
+      Printf.fprintf outchan "%sthen\n" (pad ^ String.make default_indent ' ');
+      print_knormal (indent + default_indent * 2) e1 outchan;
+      Printf.fprintf outchan "%selse\n" (pad ^ String.make default_indent ' ');
+      print_knormal (indent + default_indent * 2) e2 outchan
+  | IfLE (x, y, e1, e2) ->
+      Printf.fprintf outchan "%sIfLE (%s, %s)\n" pad x y;
+      Printf.fprintf outchan "%sthen\n" (pad ^ String.make default_indent ' ');
+      print_knormal (indent + default_indent * 2) e1 outchan;
+      Printf.fprintf outchan "%selse\n" (pad ^ String.make default_indent ' ');
+      print_knormal (indent + default_indent * 2) e2 outchan
+  | Let ((x, t), e1, e2) ->
+      Printf.fprintf outchan "%sLet (%s, %s) =\n" pad x (Type.display_type t);
+      print_knormal (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%sin\n" pad;
+      print_knormal (indent + default_indent) e2 outchan
+  | Var x -> Printf.fprintf outchan "%sVar %s\n" pad x
+  | LetRec ({ name = (x, t); args = yts; body = e1 }, e2) ->
+      let args_str = String.concat ", " (List.map (fun (y, t) -> y ^ ": " ^ Type.display_type t) yts) in
+      Printf.fprintf outchan "%sLetRec %s: %s (%s) =\n" pad x (Type.display_type t) args_str;
+      print_knormal (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%sin\n" pad;
+      print_knormal (indent + default_indent) e2 outchan
+  | App (x, ys) ->
+      let args_str = String.concat ", " ys in
+      Printf.fprintf outchan "%sApp (%s, [%s])\n" pad x args_str
+  | Tuple xs ->
+      let elems_str = String.concat ", " xs in
+      Printf.fprintf outchan "%sTuple [%s]\n" pad elems_str
+  | LetTuple (xts, y, e) ->
+      let bindings_str = String.concat ", " (List.map (fun (x, t) -> x ^ ": " ^ Type.display_type t) xts) in
+      Printf.fprintf outchan "%sLetTuple (%s) = %s in\n" pad bindings_str y;
+      print_knormal (indent + default_indent) e outchan
+  | Get (x, y) -> Printf.fprintf outchan "%sGet (%s, %s)\n" pad x y
+  | Put (x, y, z) -> Printf.fprintf outchan "%sPut (%s, %s, %s)\n" pad x y z
+  | ExtArray x -> Printf.fprintf outchan "%sExtArray %s\n" pad x
+  | ExtFunApp (x, ys) ->
+      let args_str = String.concat ", " ys in
+      Printf.fprintf outchan "%sExtFunApp (%s, [%s])\n" pad x args_str
