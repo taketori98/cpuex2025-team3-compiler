@@ -56,3 +56,5 @@ val fv : t -> Id.t list
 val concat : t -> Id.t * Type.t -> t -> t
 
 val align : int -> int
+
+val print_prog : int -> prog -> out_channel -> unit

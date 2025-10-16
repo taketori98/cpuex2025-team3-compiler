@@ -1,47 +1,59 @@
-.section	".rodata"
-.align	8
-.section	".text"
+	.text
+	.globl _min_caml_start
+	.align 2
 fib.10:
-	cmp	%i2, 1
-	bg	ble_else.24
-	nop
-	retl
-	nop
+	cmpwi	cr7, r2, 1
+	bgt	cr7, ble_else.24
+	blr
 ble_else.24:
-	sub	%i2, 1, %i3
-	st	%i2, [%i0 + 0]
-	mov	%i3, %i2
-	st	%o7, [%i0 + 4]
-	call	fib.10
-	add	%i0, 8, %i0	! delay slot
-	sub	%i0, 8, %i0
-	ld	[%i0 + 4], %o7
-	ld	[%i0 + 0], %i3
-	sub	%i3, 2, %i3
-	st	%i2, [%i0 + 4]
-	mov	%i3, %i2
-	st	%o7, [%i0 + 12]
-	call	fib.10
-	add	%i0, 16, %i0	! delay slot
-	sub	%i0, 16, %i0
-	ld	[%i0 + 12], %o7
-	ld	[%i0 + 4], %i3
-	add	%i3, %i2, %i2
-	retl
-	nop
-.global	min_caml_start
-min_caml_start:
-	save	%sp, -112, %sp
-	set	30, %i2
-	st	%o7, [%i0 + 4]
-	call	fib.10
-	add	%i0, 8, %i0	! delay slot
-	sub	%i0, 8, %i0
-	ld	[%i0 + 4], %o7
-	st	%o7, [%i0 + 4]
-	call	min_caml_print_int
-	add	%i0, 8, %i0	! delay slot
-	sub	%i0, 8, %i0
-	ld	[%i0 + 4], %o7
-	ret
-	restore
+	subi	r5, r2, 1
+	stw	r2, 0(r3)
+	mflr	r31
+	mr	r2, r5
+	stw	r31, 4(r3)
+	addi	r3, r3, 8
+	bl	fib.10
+	subi	r3, r3, 8
+	lwz	r31, 4(r3)
+	mtlr	r31
+	lwz	r5, 0(r3)
+	subi	r5, r5, 2
+	stw	r2, 4(r3)
+	mflr	r31
+	mr	r2, r5
+	stw	r31, 12(r3)
+	addi	r3, r3, 16
+	bl	fib.10
+	subi	r3, r3, 16
+	lwz	r31, 12(r3)
+	mtlr	r31
+	lwz	r5, 4(r3)
+	add	r2, r5, r2
+	blr
+_min_caml_start: # main entry point
+	mflr	r0
+	stmw	r30, -8(r1)
+	stw	r0, 8(r1)
+	stwu	r1, -96(r1)
+#	main program starts
+	li	r2, 30
+	mflr	r31
+	stw	r31, 4(r3)
+	addi	r3, r3, 8
+	bl	fib.10
+	subi	r3, r3, 8
+	lwz	r31, 4(r3)
+	mtlr	r31
+	mflr	r31
+	stw	r31, 4(r3)
+	addi	r3, r3, 8
+	bl	min_caml_print_int
+	subi	r3, r3, 8
+	lwz	r31, 4(r3)
+	mtlr	r31
+#	main program ends
+	lwz	r1, 0(r1)
+	lwz	r0, 8(r1)
+	mtlr	r0
+	lmw	r30, -8(r1)
+	blr

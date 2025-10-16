@@ -104,3 +104,61 @@ let f e =
   toplevel := [];
   let e' = g M.empty S.empty e in
   Prog(List.rev !toplevel, e')
+
+let rec print_t indent t outchan =
+  let pad = String.make indent ' ' in
+  let default_indent = 2 in
+  match t with
+  | Unit -> Printf.fprintf outchan "%sUnit\n" pad
+  | Int(i) -> Printf.fprintf outchan "%sInt %d\n" pad i
+  | Float(d) -> Printf.fprintf outchan "%sFloat %f\n" pad d
+  | Neg(x) -> Printf.fprintf outchan "%sNeg %s\n" pad x
+  | Add(x, y) -> Printf.fprintf outchan "%sAdd %s, %s\n" pad x y
+  | Sub(x, y) -> Printf.fprintf outchan "%sSub %s, %s\n" pad x y
+  | FNeg(x) -> Printf.fprintf outchan "%sFNeg %s\n" pad x
+  | FAdd(x, y) -> Printf.fprintf outchan "%sFAdd %s, %s\n" pad x y
+  | FSub(x, y) -> Printf.fprintf outchan "%sFSub %s, %s\n" pad x y
+  | FMul(x, y) -> Printf.fprintf outchan "%sFMul %s, %s\n" pad x y
+  | FDiv(x, y) -> Printf.fprintf outchan "%sFDiv %s, %s\n" pad x y
+  | IfEq(x, y, e1, e2) ->
+      Printf.fprintf outchan "%sIfEq (%s, %s) then\n" pad x y;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | IfLE(x, y, e1, e2) ->
+      Printf.fprintf outchan "%sIfLE (%s, %s) then\n" pad x y;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | Let((x, t), e1, e2) ->
+      Printf.fprintf outchan "%sLet (%s, %s) =\n" pad x (Type.display_type t);
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%sin\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | Var(x) -> Printf.fprintf outchan "%sVar %s\n" pad x
+  | MakeCls((x, t), { entry = Id.L(l); actual_fv = ys }, e) ->
+      Printf.fprintf outchan "%sMakeCls (%s, %s, {%s, [%s]}) in\n"
+        pad x (Type.display_type t) l (Id.pp_list ys);
+      print_t (indent + default_indent) e outchan
+  | AppCls(x, ys) -> Printf.fprintf outchan "%sAppCls (%s, [%s])\n" pad x (Id.pp_list ys)
+  | AppDir(Id.L(x), ys) -> Printf.fprintf outchan "%sAppDir (%s, [%s])\n" pad x (Id.pp_list ys)
+  | Tuple(xs) -> Printf.fprintf outchan "%sTuple [%s]\n" pad (Id.pp_list xs)
+  | LetTuple(xts, y, e) ->
+      Printf.fprintf outchan "%sLetTuple ([%s], %s) in\n" pad (String.concat ", " (List.map (fun (x, t) -> x ^ ":" ^ Type.display_type t) xts)) y;
+      print_t (indent + default_indent) e outchan
+  | Get(x, y) -> Printf.fprintf outchan "%sGet (%s, %s)\n" pad x y
+  | Put(x, y, z) -> Printf.fprintf outchan "%sPut (%s, %s, %s)\n" pad x y z
+  | ExtArray(Id.L(x)) -> Printf.fprintf outchan "%sExtArray %s\n" pad x
+
+let print_fundef indent { name = (Id.L(fname), typ); args; formal_fv; body } outchan =
+  let pad = String.make indent ' ' in
+  Printf.fprintf outchan "%sFun %s : %s\n" pad fname (Type.display_type typ);
+  Printf.fprintf outchan "%s  Args: [%s]\n" pad (String.concat ", " (List.map (fun (x, t) -> x ^ ":" ^ Type.display_type t) args));
+  Printf.fprintf outchan "%s  FVs: [%s]\n" pad (String.concat ", " (List.map (fun (x, t) -> x ^ ":" ^ Type.display_type t) formal_fv));
+  Printf.fprintf outchan "%s  Body:\n" pad;
+  print_t (indent + 4) body outchan
+
+let print_prog indent (Prog(fundefs, main)) outchan =
+  List.iter (fun fd -> print_fundef indent fd outchan) fundefs;
+  Printf.fprintf outchan "%sMain:\n" (String.make indent ' ');
+  print_t (indent + 2) main outchan
