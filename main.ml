@@ -16,13 +16,33 @@ type outchans = {
   closured: out_channel option;
   virtualed: out_channel option;
   alloced: out_channel option;
-}
+ }
+
+let close_all inchan outchans =
+  close_in inchan;
+  close_out outchans.s;
+  (match outchans.parsed with | Some oc -> close_out oc | None -> ());
+  (match outchans.typed with | Some oc -> close_out oc | None -> ());
+  (match outchans.normalized with | Some oc -> close_out oc | None -> ());
+  (match outchans.closured with | Some oc -> close_out oc | None -> ());
+  (match outchans.virtualed with | Some oc -> close_out oc | None -> ());
+  (match outchans.alloced with | Some oc -> close_out oc | None -> ())
 
 let lexbuf outchans l =
   Id.counter := 0;
   Typing.extenv := M.empty;
   (* 以下中間出力に対応 *)
-  let parsed = MyParser.exp MyLexer.token l in
+  let parsed = 
+    try
+      MyParser.exp MyLexer.token l
+    with
+      | MyParser.MyParseError(start_pos, end_pos) ->
+        Printf.eprintf "Parse error at line %d, characters %d-%d\n"
+          start_pos.pos_lnum
+          (start_pos.pos_cnum - start_pos.pos_bol)
+          (end_pos.pos_cnum - end_pos.pos_bol);
+        exit 1
+    in
   let typed = Typing.f parsed in
   let normalized = KNormal.f typed in
   let closured = (Closure.f
@@ -48,7 +68,7 @@ let lexbuf outchans l =
   | None -> ());
   Emit.f outchans.s alloced
 
-let string s = 
+let string s =
   let outchan = {
       s = stdout;
       parsed = None;
@@ -73,24 +93,11 @@ let file f opt = (* ファイルをコンパイルしてファイルに出力す
   } in
   try
     lexbuf outchans (Lexing.from_channel inchan);
-    close_in inchan;
-    close_out outchans.s;
-    (match outchans.parsed with | Some oc -> close_out oc | None -> ());
-    (match outchans.typed with | Some oc -> close_out oc | None -> ());
-    (match outchans.normalized with | Some oc -> close_out oc | None -> ());
-    (match outchans.closured with | Some oc -> close_out oc | None -> ());
-    (match outchans.virtualed with | Some oc -> close_out oc | None -> ());
-    (match outchans.alloced with | Some oc -> close_out oc | None -> ());
-  with e ->
-    close_in inchan;
-    close_out outchans.s;
-    (match outchans.parsed with | Some oc -> close_out oc | None -> ());
-    (match outchans.typed with | Some oc -> close_out oc | None -> ());
-    (match outchans.normalized with | Some oc -> close_out oc | None -> ());
-    (match outchans.closured with | Some oc -> close_out oc | None -> ());
-    (match outchans.virtualed with | Some oc -> close_out oc | None -> ());
-    (match outchans.alloced with | Some oc -> close_out oc | None -> ());
-    raise e
+    close_all inchan outchans;
+  with
+  | e ->
+      close_all inchan outchans;
+      raise e
 
 let () = (* ここからコンパイラの実行が開始される (caml2html: main_entry) *)
   let files = ref [] in
