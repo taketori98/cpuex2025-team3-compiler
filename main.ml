@@ -36,11 +36,8 @@ let lexbuf outchans l =
     try
       MyParser.exp MyLexer.token l
     with
-      | MyParser.MyParseError(start_pos, end_pos) ->
-        Printf.eprintf "Parse error at line %d, characters %d-%d\n"
-          start_pos.pos_lnum
-          (start_pos.pos_cnum - start_pos.pos_bol)
-          (end_pos.pos_cnum - end_pos.pos_bol);
+      | Failure msg ->
+        Printf.eprintf "%s\n" msg;
         exit 1
     in
   let typed = Typing.f parsed in
@@ -101,7 +98,7 @@ let file f opt = (* ファイルをコンパイルしてファイルに出力す
 
 let () = (* ここからコンパイラの実行が開始される (caml2html: main_entry) *)
   let files = ref [] in
-  let opt = ref "ptncva" in
+  let opt = ref "pn" in
   Arg.parse
     [("-inline", Arg.Int(fun i -> Inline.threshold := i), "maximum size of functions inlined");
      ("-iter", Arg.Int(fun i -> limit := i), "maximum number of optimizations iterated");

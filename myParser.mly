@@ -138,7 +138,14 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
     %prec prec_app
     { Array($2, $3) }
 | error
-    { raise (MyParseError (Parsing.symbol_start (), Parsing.symbol_end ())) }
+    { failwith
+        (let start_pos = Parsing.symbol_start_pos () in
+        let end_pos = Parsing.symbol_end_pos () in
+        Printf.sprintf "Parse error at line %d, characters %d-%d"
+          (start_pos.pos_lnum)
+          (start_pos.pos_cnum - start_pos.pos_bol)
+          (end_pos.pos_cnum - end_pos.pos_bol);)
+    }
 
 fundef:
 | IDENT formal_args EQUAL exp
