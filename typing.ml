@@ -3,9 +3,11 @@
 open Syntax
 
 exception Unify of Type.t * Type.t
-exception Error of t * Type.t * Type.t
+exception Error of t * Type.t * Type.t * (Lexing .position * Lexing.position)
 
 let extenv = ref M.empty
+
+let current_pos = ref (Lexing.dummy_pos, Lexing.dummy_pos)
 
 (* for pretty printing (and type normalization) *)
 let rec deref_typ = function (* 型変数を中身でおきかえる関数 (caml2html: typing_deref) *)
@@ -23,6 +25,7 @@ let rec deref_typ = function (* 型変数を中身でおきかえる関数 (caml
   | t -> t
 let rec deref_id_typ (x, t) = (x, deref_typ t)
 let rec deref_term = function
+  | Loc(e, pos1, pos2) -> Loc(deref_term e, pos1, pos2)
   | Not(e) -> Not(deref_term e)
   | Neg(e) -> Neg(deref_term e)
   | Add(e1, e2) -> Add(deref_term e1, deref_term e2)
@@ -80,52 +83,68 @@ let rec unify t1 t2 = (* 型が合うように、型変数への代入をする 
       r2 := Some(t1)
   | _, _ -> raise (Unify(t1, t2))
 
+let unify_pos (t1, (pos1_start, pos1_end)) (t2, (pos2_start, pos2_end)) expr =
+  try unify t1 t2
+  with Unify(a,b) ->
+    let pos = match pos1_start with
+    | p when p <> Lexing.dummy_pos -> (pos1_start, pos1_end)
+    | _ -> (pos2_start, pos2_end)
+    in
+    raise (Error(deref_term expr, deref_typ a, deref_typ b, pos))
+
+let typ_with_pos ty =
+  (ty, (Lexing.dummy_pos, Lexing.dummy_pos))
+
 let rec g env e = (* 型推論ルーチン (caml2html: typing_g) *)
   try
     match e with
-    | Unit -> Type.Unit
-    | Bool(_) -> Type.Bool
-    | Int(_) -> Type.Int
-    | Float(_) -> Type.Float
+    | Loc(e, pos_start, pos_end) ->
+        let (temp, _) = g env e in
+        (temp, (pos_start, pos_end))
+    | Unit -> typ_with_pos Type.Unit
+    | Bool(_) -> typ_with_pos Type.Bool
+    | Int(_) -> typ_with_pos Type.Int
+    | Float(_) -> typ_with_pos Type.Float
     | Not(e) ->
-        unify Type.Bool (g env e);
-        Type.Bool
+        unify_pos (typ_with_pos Type.Bool) (g env e) e;
+        typ_with_pos Type.Bool
     | Neg(e) ->
-        unify Type.Int (g env e);
-        Type.Int
+        unify_pos (typ_with_pos Type.Int) (g env e) e;
+        typ_with_pos Type.Int
     | Add(e1, e2) | Sub(e1, e2) -> (* 足し算（と引き算）の型推論 (caml2html: typing_add) *)
-        unify Type.Int (g env e1);
-        unify Type.Int (g env e2);
-        Type.Int
+        unify_pos (typ_with_pos Type.Int) (g env e1) e1;
+        unify_pos (typ_with_pos Type.Int) (g env e2) e2;
+        typ_with_pos Type.Int
     | FNeg(e) ->
-        unify Type.Float (g env e);
-        Type.Float
+        unify_pos (typ_with_pos Type.Float) (g env e) e;
+        typ_with_pos Type.Float
     | FAdd(e1, e2) | FSub(e1, e2) | FMul(e1, e2) | FDiv(e1, e2) ->
-        unify Type.Float (g env e1);
-        unify Type.Float (g env e2);
-        Type.Float
+        unify_pos (typ_with_pos Type.Float) (g env e1) e1;
+        unify_pos (typ_with_pos Type.Float) (g env e2) e2;
+        typ_with_pos Type.Float
     | Eq(e1, e2) | LE(e1, e2) ->
-        unify (g env e1) (g env e2);
-        Type.Bool
+        unify_pos (g env e1) (g env e2) e;
+        typ_with_pos Type.Bool
     | If(e1, e2, e3) ->
-        unify (g env e1) Type.Bool;
+        unify_pos (g env e1) (typ_with_pos Type.Bool) e1;
         let t2 = g env e2 in
         let t3 = g env e3 in
-        unify t2 t3;
+        unify_pos t2 t3 e;
         t2
     | Let((x, t), e1, e2) -> (* letの型推論 (caml2html: typing_let) *)
-        unify t (g env e1);
+        unify_pos (typ_with_pos t) (g env e1) e;
         g (M.add x t env) e2
-    | Var(x) when M.mem x env -> M.find x env (* 変数の型推論 (caml2html: typing_var) *)
-    | Var(x) when M.mem x !extenv -> M.find x !extenv
+    | Var(x) when M.mem x env -> typ_with_pos (M.find x env) (* 変数の型推論 (caml2html: typing_var) *)
+    | Var(x) when M.mem x !extenv -> typ_with_pos (M.find x !extenv)
     | Var(x) -> (* 外部変数の型推論 (caml2html: typing_extvar) *)
         Format.eprintf "free variable %s assumed as external@." x;
         let t = Type.gentyp () in
         extenv := M.add x t !extenv;
-        t
+        typ_with_pos t
     | LetRec({ name = (x, t); args = yts; body = e1 }, e2) -> (* let recの型推論 (caml2html: typing_letrec) *)
         let env = M.add x t env in
-        unify t (Type.Fun(List.map snd yts, g (M.add_list yts env) e1));
+        let (ty, pos) = g (M.add_list yts env) e1 in
+        unify_pos (typ_with_pos t) (Type.Fun(List.map snd yts, ty), pos) e;
         g env e2
     | App(e, es) -> (* 関数適用の型推論 (caml2html: typing_app) *)
         let t = Type.gentyp () in
@@ -148,7 +167,12 @@ let rec g env e = (* 型推論ルーチン (caml2html: typing_g) *)
         unify (Type.Array(t)) (g env e1);
         unify Type.Int (g env e2);
         Type.Unit
-  with Unify(t1, t2) -> raise (Error(deref_term e, deref_typ t1, deref_typ t2))
+  with Unify(t1, t2) -> 
+    let pos = match e with
+    | Loc(_, pos1, pos2) -> (pos1, pos2)
+    | _ -> !current_pos
+    in
+    raise (Error(deref_term e, deref_typ t1, deref_typ t2, pos))
 
 let f e =
   extenv := M.empty;

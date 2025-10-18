@@ -40,7 +40,20 @@ let lexbuf outchans l =
         Printf.eprintf "%s\n" msg;
         exit 1
     in
-  let typed = Typing.f parsed in
+  (match outchans.parsed with
+  | Some oc -> Syntax.print_syntax 0 parsed oc
+  | None -> ());
+  let typed = 
+    try
+      Typing.f parsed
+    with
+      | Typing.Error (e, t1, t2, (start_pos, end_pos)) ->
+        let msg = Printf.sprintf "line %d:%d-%d Type error; expected %s but got %s"
+          start_pos.pos_lnum (start_pos.pos_cnum - start_pos.pos_bol) (end_pos.pos_cnum - end_pos.pos_bol)
+          (Type.display_type t2) (Type.display_type t1) in
+        Printf.eprintf "%s\n" msg;
+        exit 1
+  in
   let normalized = KNormal.f typed in
   let closured = (Closure.f
        (iter !limit
@@ -48,9 +61,6 @@ let lexbuf outchans l =
   let virtualed = Virtual.f closured in
   let alloced = RegAlloc.f
     (Simm.f virtualed) in
-  (match outchans.parsed with
-  | Some oc -> Syntax.print_syntax 0 parsed oc
-  | None -> ());
   (match outchans.normalized with
   | Some oc -> KNormal.print_knormal 0 normalized oc
   | None -> ());
@@ -97,6 +107,7 @@ let file f opt = (* ファイルをコンパイルしてファイルに出力す
       raise e
 
 let () = (* ここからコンパイラの実行が開始される (caml2html: main_entry) *)
+  Printf.printf "\n";
   let files = ref [] in
   let opt = ref "pn" in
   Arg.parse

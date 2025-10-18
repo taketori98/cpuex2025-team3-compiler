@@ -24,6 +24,7 @@ type t = (* MinCamlの構文を表現するデータ型 (caml2html: syntax_t) *)
   | Array of t * t
   | Get of t * t
   | Put of t * t * t
+  | Loc of t * Lexing.position * Lexing.position
 and fundef = { name : Id.t * Type.t; args : (Id.t * Type.t) list; body : t }
 
 (* 構文を出力する関数 *)
@@ -120,4 +121,11 @@ let rec print_syntax indent expr outchan =
       Printf.fprintf outchan "%sPut\n" pad;
       print_syntax (indent + default_indent) e1 outchan;
       print_syntax (indent + default_indent) e2 outchan;
-      print_syntax (indent + default_indent) e3 outchan;;
+      print_syntax (indent + default_indent) e3 outchan
+  (* | Loc (e, _, _) ->
+      print_syntax (indent + default_indent) e outchan *)
+  | Loc (e, pos_start, pos_end) ->
+      Printf.fprintf outchan "%sLoc (from %d:%d to %d:%d)\n" pad
+        pos_start.Lexing.pos_lnum (pos_start.Lexing.pos_cnum - pos_start.Lexing.pos_bol)
+        pos_end.Lexing.pos_lnum (pos_end.Lexing.pos_cnum - pos_end.Lexing.pos_bol);
+      print_syntax (indent + default_indent) e outchan

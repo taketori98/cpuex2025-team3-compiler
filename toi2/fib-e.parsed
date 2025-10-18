@@ -1,0 +1,41 @@
+Loc (from 1:0 to 4:18)
+  LetRec (fib, 'a)
+    Arg (n, 'a)
+    Loc (from 2:2 to 3:27)
+      If
+        Loc (from 2:5 to 2:6)
+          Int 1
+        Loc (from 2:12 to 2:13)
+          Var n
+        Loc (from 3:2 to 3:27)
+          Add
+            Loc (from 3:2 to 3:13)
+              App
+                Loc (from 3:2 to 3:5)
+                  Var fib
+                Loc (from 3:7 to 3:12)
+                  Sub
+                    Loc (from 3:7 to 3:8)
+                      Var n
+                    Loc (from 3:11 to 3:12)
+                      Int 1
+            Loc (from 3:16 to 3:27)
+              App
+                Loc (from 3:16 to 3:19)
+                  Var fib
+                Loc (from 3:21 to 3:26)
+                  Sub
+                    Loc (from 3:21 to 3:22)
+                      Var n
+                    Loc (from 3:25 to 3:26)
+                      Int 2
+    Loc (from 4:0 to 4:18)
+      App
+        Loc (from 4:0 to 4:9)
+          Var print_int
+        Loc (from 4:11 to 4:17)
+          App
+            Loc (from 4:11 to 4:14)
+              Var fib
+            Loc (from 4:15 to 4:17)
+              Int 30
