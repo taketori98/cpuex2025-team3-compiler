@@ -47,10 +47,7 @@ let lexbuf outchans l =
     try
       Typing.f parsed
     with
-      | Typing.Error (e, t1, t2, (start_pos, end_pos)) ->
-        let msg = Printf.sprintf "line %d:%d-%d Type error; expected %s but got %s"
-          start_pos.pos_lnum (start_pos.pos_cnum - start_pos.pos_bol) (end_pos.pos_cnum - end_pos.pos_bol)
-          (Type.display_type t2) (Type.display_type t1) in
+      | Typing.Error (e, msg) ->
         Printf.eprintf "%s\n" msg;
         exit 1
   in
