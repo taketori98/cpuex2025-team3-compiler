@@ -55,7 +55,7 @@ exception MyParseError of int * int
 %left DOT
 
 /* (* 開始記号の定義 *) */
-%type <Syntax.t> exp
+%type <Syntax.node> exp
 %start exp
 
 %%
@@ -86,7 +86,7 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
     %prec prec_unary_minus
     { pos (
         match $2 with
-        | Float(f) -> Float(-.f) (* -1.23などは型エラーではないので別扱い *)
+        | Loc (Float(f), _, _) -> Float(-.f) (* -1.23などは型エラーではないので別扱い *)
         | e -> Neg(e)
     ) }
 | exp PLUS exp /* (* 足し算を構文解析するルール (caml2html: parser_add) *) */
@@ -96,11 +96,11 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
 | exp EQUAL exp
     { pos (Eq($1, $3)) }
 | exp LESS_GREATER exp
-    { pos (Not(Eq($1, $3))) }
+    { pos (Not(pos (Eq($1, $3)))) }
 | exp LESS exp
-    { pos (Not(LE($3, $1))) }
+    { pos (Not(pos (LE($3, $1)))) }
 | exp GREATER exp
-    { pos (Not(LE($1, $3))) }
+    { pos (Not(pos (LE($1, $3)))) }
 | exp LESS_EQUAL exp
     { pos (LE($1, $3)) }
 | exp GREATER_EQUAL exp

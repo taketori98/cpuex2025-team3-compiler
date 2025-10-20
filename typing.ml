@@ -3,7 +3,7 @@
 open Syntax
 
 exception Unify of Type.t * Type.t
-exception Error of t * string
+exception Error of node * string
 
 let extenv = ref M.empty
 
@@ -24,32 +24,34 @@ let rec deref_typ = function (* 型変数を中身でおきかえる関数 (caml
       t'
   | t -> t
 let rec deref_id_typ (x, t) = (x, deref_typ t)
-let rec deref_term = function
+
+let rec deref_node = function
   | Loc(e, pos1, pos2) -> Loc(deref_term e, pos1, pos2)
-  | Not(e) -> Not(deref_term e)
-  | Neg(e) -> Neg(deref_term e)
-  | Add(e1, e2) -> Add(deref_term e1, deref_term e2)
-  | Sub(e1, e2) -> Sub(deref_term e1, deref_term e2)
-  | Eq(e1, e2) -> Eq(deref_term e1, deref_term e2)
-  | LE(e1, e2) -> LE(deref_term e1, deref_term e2)
-  | FNeg(e) -> FNeg(deref_term e)
-  | FAdd(e1, e2) -> FAdd(deref_term e1, deref_term e2)
-  | FSub(e1, e2) -> FSub(deref_term e1, deref_term e2)
-  | FMul(e1, e2) -> FMul(deref_term e1, deref_term e2)
-  | FDiv(e1, e2) -> FDiv(deref_term e1, deref_term e2)
-  | If(e1, e2, e3) -> If(deref_term e1, deref_term e2, deref_term e3)
-  | Let(xt, e1, e2) -> Let(deref_id_typ xt, deref_term e1, deref_term e2)
+and deref_term = function
+  | Not(e) -> Not(deref_node e)
+  | Neg(e) -> Neg(deref_node e)
+  | Add(e1, e2) -> Add(deref_node e1, deref_node e2)
+  | Sub(e1, e2) -> Sub(deref_node e1, deref_node e2)
+  | Eq(e1, e2) -> Eq(deref_node e1, deref_node e2)
+  | LE(e1, e2) -> LE(deref_node e1, deref_node e2)
+  | FNeg(e) -> FNeg(deref_node e)
+  | FAdd(e1, e2) -> FAdd(deref_node e1, deref_node e2)
+  | FSub(e1, e2) -> FSub(deref_node e1, deref_node e2)
+  | FMul(e1, e2) -> FMul(deref_node e1, deref_node e2)
+  | FDiv(e1, e2) -> FDiv(deref_node e1, deref_node e2)
+  | If(e1, e2, e3) -> If(deref_node e1, deref_node e2, deref_node e3)
+  | Let(xt, e1, e2) -> Let(deref_id_typ xt, deref_node e1, deref_node e2)
   | LetRec({ name = xt; args = yts; body = e1 }, e2) ->
       LetRec({ name = deref_id_typ xt;
                args = List.map deref_id_typ yts;
-               body = deref_term e1 },
-             deref_term e2)
-  | App(e, es) -> App(deref_term e, List.map deref_term es)
-  | Tuple(es) -> Tuple(List.map deref_term es)
-  | LetTuple(xts, e1, e2) -> LetTuple(List.map deref_id_typ xts, deref_term e1, deref_term e2)
-  | Array(e1, e2) -> Array(deref_term e1, deref_term e2)
-  | Get(e1, e2) -> Get(deref_term e1, deref_term e2)
-  | Put(e1, e2, e3) -> Put(deref_term e1, deref_term e2, deref_term e3)
+               body = deref_node e1 },
+             deref_node e2)
+  | App(e, es) -> App(deref_node e, List.map deref_node es)
+  | Tuple(es) -> Tuple(List.map deref_node es)
+  | LetTuple(xts, e1, e2) -> LetTuple(List.map deref_id_typ xts, deref_node e1, deref_node e2)
+  | Array(e1, e2) -> Array(deref_node e1, deref_node e2)
+  | Get(e1, e2) -> Get(deref_node e1, deref_node e2)
+  | Put(e1, e2, e3) -> Put(deref_node e1, deref_node e2, deref_node e3)
   | e -> e
 
 let rec occur r1 = function (* occur check (caml2html: typing_occur) *)
@@ -83,12 +85,12 @@ let rec unify t1 t2 = (* 型が合うように、型変数への代入をする 
       r2 := Some(t1)
   | _, _ -> raise (Unify(t1, t2))
 
-let unify_base (t1, (pos1_start, pos1_end)) (t2, (pos2_start, pos2_end)) error_target expr error_msg =
+let unify_base (t1, pos1) (t2, pos2) error_target node error_msg =
   try unify t1 t2
   with Unify(a,b) ->
-    let pos = match error_target with
-    | 1 -> (pos1_start, pos1_end)
-    | 2 -> (pos2_start, pos2_end)
+    let pos = match (error_target, pos1, pos2) with
+    | (1, Some(pos1_start, pos1_end), _) -> (pos1_start, pos1_end)
+    | (2, _, Some(pos2_start, pos2_end)) -> (pos2_start, pos2_end)
     | _ -> assert false
     in
     let start_line = (fst pos).Lexing.pos_lnum in
@@ -99,7 +101,7 @@ let unify_base (t1, (pos1_start, pos1_end)) (t2, (pos2_start, pos2_end)) error_t
     | (s, e) -> Format.sprintf "line %d:%d - line %d:%d; " s ((fst pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol) e ((snd pos).Lexing.pos_cnum - (snd pos).Lexing.pos_bol + 1)
     in
     let base_msg =
-        (* Expected (targetが1ならt2) but got t2 *)
+        (* Expected (targetが1ならt2) but got (targetが1ならt1) *)
         match error_target with
         | 1 -> Format.sprintf "Expected %s but got %s" (Type.display_type (deref_typ b)) (Type.display_type (deref_typ a))
         | 2 -> Format.sprintf "Expected %s but got %s" (Type.display_type (deref_typ a)) (Type.display_type (deref_typ b))
@@ -110,94 +112,93 @@ let unify_base (t1, (pos1_start, pos1_end)) (t2, (pos2_start, pos2_end)) error_t
     | None -> ""
     in
     let full_msg = pos_msg ^ base_msg ^ additional_msg in
-    raise (Error(deref_term expr, full_msg))
+    raise (Error(deref_node node, full_msg))
 
-let type_with_pos ty =
-  (ty, (Lexing.dummy_pos, Lexing.dummy_pos))
-
-let rec g env e = (* 型推論ルーチン (caml2html: typing_g) *)
-    match e with
+let rec type_wrapper env node =
+    match node with
     | Loc(e, pos_start, pos_end) ->
-        let (temp, _) = g env e in
-        (temp, (pos_start, pos_end))
-    | Unit -> type_with_pos Type.Unit
-    | Bool(_) -> type_with_pos Type.Bool
-    | Int(_) -> type_with_pos Type.Int
-    | Float(_) -> type_with_pos Type.Float
+        let ty = type_infer env e pos_start pos_end in
+        (ty, Some(pos_start, pos_end))
+and type_infer env expr pos_start pos_end = (* 型推論ルーチン (caml2html: typing_g) *)
+    let node = Loc(expr, pos_start, pos_end) in
+    match expr with
+    | Unit -> Type.Unit
+    | Bool(_) -> Type.Bool
+    | Int(_) -> Type.Int
+    | Float(_) -> Type.Float
     | Not(e) ->
-        unify_base (type_with_pos Type.Bool) (g env e) 2 e None;
-        type_with_pos Type.Bool
+        unify_base (Type.Bool, None) (type_wrapper env e) 2 e None;
+        Type.Bool
     | Neg(e) ->
-        unify_base (type_with_pos Type.Int) (g env e) 2 e None;
-        type_with_pos Type.Int
+        unify_base (Type.Int, None) (type_wrapper env e) 2 e None;
+        Type.Int
     | Add(e1, e2) | Sub(e1, e2) -> (* 足し算（と引き算）の型推論 (caml2html: typing_add) *)
-        unify_base (type_with_pos Type.Int) (g env e1) 2 e1 None;
-        unify_base (type_with_pos Type.Int) (g env e2) 2 e2 None;
-        type_with_pos Type.Int
+        unify_base (type_wrapper env e1) (type_wrapper env e2) 2 e1 None;
+        Type.Int
     | FNeg(e) ->
-        unify_base (type_with_pos Type.Float) (g env e) 2 e None;
-        type_with_pos Type.Float
+        unify_base (Type.Float, None) (type_wrapper env e) 2 e None;
+        Type.Float
     | FAdd(e1, e2) | FSub(e1, e2) | FMul(e1, e2) | FDiv(e1, e2) ->
-        unify_base (type_with_pos Type.Float) (g env e1) 2 e1 None;
-        unify_base (type_with_pos Type.Float) (g env e2) 2 e2 None;
-        type_with_pos Type.Float
+        unify_base (Type.Float, None) (type_wrapper env e1) 2 e1 None;
+        unify_base (Type.Float, None) (type_wrapper env e2) 2 e2 None;
+        Type.Float
     | Eq(e1, e2) | LE(e1, e2) ->
-        unify_base (g env e1) (g env e2) 2 e (Some("equality/inequality between different types"));
-        type_with_pos Type.Bool
+        unify_base (type_wrapper env e1) (type_wrapper env e2) 2 node (Some("equality/inequality between different types"));
+        Type.Bool
     | If(e1, e2, e3) ->
-        unify_base (g env e1) (type_with_pos Type.Bool) 1 e1 (Some("condition of if must be bool"));
-        let t2 = g env e2 in
-        let t3 = g env e3 in
-        unify_base t2 t3 2 e (Some("then and else branches must have the same type"));
-        t2
+        unify_base (type_wrapper env e1) (Type.Bool, None) 1 e1 (Some("condition of if must be bool"));
+        let t2 = type_wrapper env e2 in
+        let t3 = type_wrapper env e3 in
+        unify_base t2 t3 2 node (Some("then and else branches must have the same type"));
+        fst t2
     | Let((x, t), e1, e2) -> (* letの型推論 (caml2html: typing_let) *)
         (* parserが正しければ、xに対応するt:Var(hoge)がe1の型には現れないため、ここでエラーは起きない。
         よってここではparser側のエラーを疑う。 *)
-        unify_base (type_with_pos t) (g env e1) 2 e (Some("let binding type mismatch; maybe parse error"));
-        g (M.add x t env) e2
-    | Var(x) when M.mem x env -> type_with_pos (M.find x env) (* 変数の型推論 (caml2html: typing_var) *)
-    | Var(x) when M.mem x !extenv -> type_with_pos (M.find x !extenv)
+        unify_base (t, None) (type_wrapper env e1) 2 node (Some("let binding type mismatch; maybe parse error"));
+        fst (type_wrapper (M.add x t env) e2)
+    | Var(x) when M.mem x env -> M.find x env (* 変数の型推論 (caml2html: typing_var) *)
+    | Var(x) when M.mem x !extenv -> M.find x !extenv
     | Var(x) -> (* 外部変数の型推論 (caml2html: typing_extvar) *)
         Format.eprintf "free variable %s assumed as external@." x;
         let t = Type.gentyp () in
         extenv := M.add x t !extenv;
-        type_with_pos t
+        t
     | LetRec({ name = (x, t); args = yts; body = e1 }, e2) -> (* let recの型推論 (caml2html: typing_letrec) *)
         let env = M.add x t env in
-        let (ty, pos) = g (M.add_list yts env) e1 in
-        unify_base (type_with_pos t) (Type.Fun(List.map snd yts, ty), pos) 2 e (Some("let rec function type mismatch; maybe occurr check failed"));
-        g env e2
+        let (ty, pos) = type_wrapper (M.add_list yts env) e1 in
+        unify_base (t, None) (Type.Fun(List.map snd yts, ty), pos) 2 node (Some("let rec function type mismatch; maybe occurr check failed"));
+        fst (type_wrapper env e2)
     | App(e, es) -> (* 関数適用の型推論 (caml2html: typing_app) *)
         let t = Type.gentyp () in
-        let args_types = List.map (fun arg -> fst (g env arg)) es in
-        unify_base (g env e) (type_with_pos (Type.Fun(args_types, t))) 2 e (Some("apply type mismatch; invalid argument type"));
-        type_with_pos t
-    | Tuple(es) -> type_with_pos (Type.Tuple(List.map (fun arg -> fst (g env arg)) es))
+        let args_types = List.map (fun arg -> fst (type_wrapper env arg)) es in
+        unify_base (type_wrapper env e) (Type.Fun(args_types, t), None) 2 e (Some("apply type mismatch; invalid argument type"));
+        t
+    | Tuple(es) -> Type.Tuple(List.map (fun arg -> fst (type_wrapper env arg)) es)
     | LetTuple(xts, e1, e2) ->
-        unify_base (type_with_pos (Type.Tuple(List.map snd xts))) (g env e1) 2 e1 (Some("let tuple function type mismatch"));
-        g (M.add_list xts env) e2
+        unify_base (Type.Tuple(List.map snd xts), None) (type_wrapper env e1) 2 e1 (Some("let tuple function type mismatch"));
+        fst (type_wrapper (M.add_list xts env) e2)
     | Array(e1, e2) -> (* must be a primitive for "polymorphic" typing *)
-        unify_base (g env e1) (type_with_pos Type.Int) 1 e1 (Some("index of array must be int"));
-        type_with_pos (Type.Array(fst (g env e2)))
+        unify_base (type_wrapper env e1) (Type.Int, None) 1 e1 (Some("index of array must be int"));
+        Type.Array(fst (type_wrapper env e2))
     | Get(e1, e2) ->
         let t = Type.gentyp () in
-        unify_base (type_with_pos (Type.Array(t))) (g env e1) 2 e1 (Some("cannot get from a non-array type"));
-        unify_base (type_with_pos Type.Int) (g env e2) 2 e2 (Some("index of array must be int"));
-        type_with_pos t
+        unify_base (Type.Array(t), None) (type_wrapper env e1) 2 e1 (Some("cannot get from a non-array type"));
+        unify_base (Type.Int, None) (type_wrapper env e2) 2 e2 (Some("index of array must be int"));
+        t
     | Put(e1, e2, e3) ->
-        let (t, _) = g env e3 in
-        unify_base (type_with_pos (Type.Array(t))) (g env e1) 2 e1 (Some("array assignment type mismatch"));
-        unify_base (type_with_pos Type.Int) (g env e2) 2 e2 (Some("index of array must be int"));
-        type_with_pos Type.Unit
+        let (t, _) = type_wrapper env e3 in
+        unify_base (Type.Array(t), None) (type_wrapper env e1) 2 e1 (Some("array assignment type mismatch"));
+        unify_base (Type.Int, None) (type_wrapper env e2) 2 e2 (Some("index of array must be int"));
+        Type.Unit
 
-let f e =
+let f node =
   extenv := M.empty;
 (*
   (match deref_typ (g M.empty e) with
   | Type.Unit -> ()
   | _ -> Format.eprintf "warning: final result does not have type unit@.");
 *)
-  (try unify Type.Unit (fst (g M.empty e))
+  (try unify Type.Unit (fst (type_wrapper M.empty node))
   with Unify _ -> failwith "top level does not have type unit");
   extenv := M.map deref_typ !extenv;
-  deref_term e
+  deref_node node
