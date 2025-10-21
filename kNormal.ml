@@ -50,24 +50,27 @@ let insert_let pos_start pos_end (node, t) k = (* letを挿入する補助関数
   | _ ->
       let x = Id.gentmp t in
       let e', t' = k x in
-      let make_pos expr = Loc(expr, pos_start, pos_end) in
-      Let((x, t), node, make_pos e'), t'
+      let make_node expr = Loc(expr, pos_start, pos_end) in
+      Let((x, t), node, make_node e'), t'
 
-let pos expr pos_start pos_end = Syntax.Loc(expr, pos_start, pos_end)
+let make_node_base expr pos_start pos_end = Syntax.Loc(expr, pos_start, pos_end)
+let get_expr node =
+    match node with
+    | Loc(e, _, _) -> e
 
 let rec knormal_wrapper env = function
   | Syntax.Loc(e, pos_start, pos_end) ->
     let (expr, ty) = knormal_applier env pos_start pos_end e in
     Loc(expr, pos_start, pos_end), ty
 and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (caml2html: knormal_g) *)
-  let make_pos expr = pos expr pos_start pos_end in
+  let make_node expr = make_node_base expr pos_start pos_end in
   function
   | Syntax.Unit -> Unit, Type.Unit
   | Syntax.Bool(b) -> Int(if b then 1 else 0), Type.Int (* 論理値true, falseを整数1, 0に変換 (caml2html: knormal_bool) *)
   | Syntax.Int(i) -> Int(i), Type.Int
   | Syntax.Float(d) -> Float(d), Type.Float
   | Syntax.Not(n) ->
-      let expr = Syntax.If(n, make_pos (Syntax.Bool(false)), make_pos (Syntax.Bool(true))) in
+      let expr = Syntax.If(n, make_node (Syntax.Bool(false)), make_node (Syntax.Bool(true))) in
       knormal_applier env pos_start pos_end expr
   | Syntax.Neg(n) ->
       insert_let pos_start pos_end (knormal_wrapper env n)
@@ -100,7 +103,7 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
         (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
             (fun y -> FDiv(x, y), Type.Float))
   | Syntax.Eq _ | Syntax.LE _ as cmp ->
-      let new_expr = Syntax.If(make_pos cmp, make_pos (Syntax.Bool(true)), make_pos (Syntax.Bool(false)) ) in
+      let new_expr = Syntax.If(make_node cmp, make_node (Syntax.Bool(true)), make_node (Syntax.Bool(false)) ) in
       knormal_applier env pos_start pos_end new_expr
   | Syntax.If(Loc(Syntax.Not(n1), _, _), n2, n3) ->
       knormal_applier env pos_start pos_end (Syntax.If(n1, n3, n2)) (* notによる分岐を変換 (caml2html: knormal_not) *)
@@ -119,7 +122,7 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
               let n4', t4 = knormal_wrapper env n4 in
               IfLE(x, y, n3', n4'), t3))
   | Syntax.If(n1, n2, n3) ->
-    let new_expr = Syntax.If(make_pos (Syntax.Eq(n1, make_pos (Syntax.Bool(false)))), n3, n2) in
+    let new_expr = Syntax.If(make_node (Syntax.Eq(n1, make_node (Syntax.Bool(false)))), n3, n2) in
     knormal_applier env pos_start pos_end new_expr
   | Syntax.Let((x, t), n1, n2) ->
       let n1', t1 = knormal_wrapper env n1 in

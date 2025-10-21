@@ -3,7 +3,7 @@ open Asm
 (* for register coalescing *)
 (* [XXX] Callがあったら、そこから先は無意味というか逆効果なので追わない。
          そのために「Callがあったかどうか」を返り値の第1要素に含める。 *)
-let rec target' src (dest, t) = function
+let rec target_exp src (dest, t) = function
   | Mr(x) when x = src && is_reg dest ->
       assert (t <> Type.Unit);
       assert (t <> Type.Float);
@@ -13,8 +13,8 @@ let rec target' src (dest, t) = function
       false, [dest]
   | IfEq(_, _, e1, e2) | IfLE(_, _, e1, e2) | IfGE(_, _, e1, e2)
   | IfFEq(_, _, e1, e2) | IfFLE(_, _, e1, e2) ->
-      let c1, rs1 = target src (dest, t) e1 in
-      let c2, rs2 = target src (dest, t) e2 in
+      let c1, rs1 = target_t src (dest, t) e1 in
+      let c2, rs2 = target_t src (dest, t) e2 in
       c1 && c2, rs1 @ rs2
   | CallCls(x, ys, zs) ->
       true, (target_args src regs 0 ys @
@@ -24,12 +24,14 @@ let rec target' src (dest, t) = function
       true, (target_args src regs 0 ys @
              target_args src fregs 0 zs)
   | _ -> false, []
-and target src dest = function (* register targeting (caml2html: regalloc_target) *)
-  | Ans(exp) -> target' src dest exp
-  | Let(xt, exp, e) ->
-      let c1, rs1 = target' src xt exp in
+and target_node src dest = function
+  | Loc(e, _, _) -> target_exp src dest e
+and target_t src dest = function (* register targeting (caml2html: regalloc_target) *)
+  | Ans(node) -> target_node src dest node
+  | Let(xt, node, e) ->
+      let c1, rs1 = target_node src dest node in
       if c1 then true, rs1 else
-      let c2, rs2 = target src dest e in
+      let c2, rs2 = target_t src dest e in
       c2, rs1 @ rs2
 and target_args src all n = function (* auxiliary function for Call *)
   | [] -> []
@@ -51,7 +53,7 @@ let rec alloc dest cont regenv x t =
   if is_reg x then Alloc(x) else
   let free = fv cont in
   try
-    let (c, prefer) = target x dest cont in
+    let (c, prefer) = target_t x dest cont in
     let live = (* 生きているレジスタ *)
       List.fold_left
         (fun live y ->
@@ -94,29 +96,30 @@ let find' x' regenv =
   | V(x) -> V(find x Type.Int regenv)
   | c -> c
 
-let rec g dest cont regenv = function (* 命令列のレジスタ割り当て (caml2html: regalloc_g) *)
-  | Ans(exp) -> g'_and_restore dest cont regenv exp
-  | Let((x, t) as xt, exp, e) ->
+let rec alloc_t dest cont regenv = function (* 命令列のレジスタ割り当て (caml2html: regalloc_g) *)
+  | Ans(node) -> alloc_exp_and_restore dest cont regenv node
+  | Let((x, t) as xt, node, e) ->
       assert (not (M.mem x regenv));
       let cont' = concat e dest cont in
-      let (e1', regenv1) = g'_and_restore xt cont' regenv exp in
+      let (e1', regenv1) = alloc_exp_and_restore xt cont' regenv node in
       (match alloc dest cont' regenv1 x t with
       | Spill(y) ->
           let r = M.find y regenv1 in
-          let (e2', regenv2) = g dest cont (add x r (M.remove y regenv1)) e in
+          let (e2', regenv2) = alloc_t dest cont (add x r (M.remove y regenv1)) e in
+          let Loc(_, pos_start, pos_end) = node in
           let save =
-            try Save(M.find y regenv, y)
-            with Not_found -> Nop in
+            try Loc(Save(M.find y regenv, y), pos_start, pos_end)
+            with Not_found -> Loc(Nop, pos_start, pos_end) in
           (seq(save, concat e1' (r, t) e2'), regenv2)
       | Alloc(r) ->
-          let (e2', regenv2) = g dest cont (add x r regenv1) e in
+          let (e2', regenv2) = alloc_t dest cont (add x r regenv1) e in
           (concat e1' (r, t) e2', regenv2))
-and g'_and_restore dest cont regenv exp = (* 使用される変数をスタックからレジスタへRestore (caml2html: regalloc_unspill) *)
-  try g' dest cont regenv exp
+and alloc_exp_and_restore dest cont regenv exp = (* 使用される変数をスタックからレジスタへRestore (caml2html: regalloc_unspill) *)
+  try alloc_exp dest cont regenv exp
   with NoReg(x, t) ->
     ((* Format.eprintf "restoring %s@." x; *)
-     g dest cont regenv (Let((x, t), Restore(x), Ans(exp))))
-and g' dest cont regenv = function (* 各命令のレジスタ割り当て (caml2html: regalloc_gprime) *)
+     alloc_t dest cont regenv (Let((x, t), Restore(x), Ans(exp))))
+and alloc_exp dest cont regenv = function (* 各命令のレジスタ割り当て (caml2html: regalloc_gprime) *)
   | Nop | Li _ | SetL _ | Comment _ | Restore _ | FLi _ as exp -> (Ans(exp), regenv)
   | Mr(x) -> (Ans(Mr(find x Type.Int regenv)), regenv)
   | Neg(x) -> (Ans(Neg(find x Type.Int regenv)), regenv)
@@ -150,8 +153,8 @@ and g' dest cont regenv = function (* 各命令のレジスタ割り当て (caml
         g'_call dest cont regenv exp (fun ys zs -> CallDir(Id.L(x), ys, zs)) ys zs
   | Save(x, y) -> assert false
 and g'_if dest cont regenv exp constr e1 e2 = (* ifのレジスタ割り当て (caml2html: regalloc_if) *)
-  let (e1', regenv1) = g dest cont regenv e1 in
-  let (e2', regenv2) = g dest cont regenv e2 in
+  let (e1', regenv1) = alloc_t dest cont regenv e1 in
+  let (e2', regenv2) = alloc_t dest cont regenv e2 in
   let regenv' = (* 両方に共通のレジスタ変数だけ利用 *)
     List.fold_left
       (fun regenv' x ->
@@ -209,11 +212,11 @@ let h { name = Id.L(x); args = ys; fargs = zs; body = e; ret = t } = (* 関数�
     | Type.Unit -> Id.gentmp Type.Unit
     | Type.Float -> fregs.(0)
     | _ -> regs.(0) in
-  let (e', regenv') = g (a, t) (Ans(Mr(a))) regenv e in
+  let (e', regenv') = alloc_t (a, t) (Ans(Mr(a))) regenv e in
   { name = Id.L(x); args = arg_regs; fargs = farg_regs; body = e'; ret = t }
 
 let f (Prog(data, fundefs, e)) = (* プログラム全体のレジスタ割り当て (caml2html: regalloc_f) *)
   Format.eprintf "register allocation: may take some time (up to a few minutes, depending on the size of functions)@.";
   let fundefs' = List.map h fundefs in
-  let e', regenv' = g (Id.gentmp Type.Unit, Type.Unit) (Ans(Nop)) M.empty e in
+  let e', regenv' = alloc_t (Id.gentmp Type.Unit, Type.Unit) (Ans(Nop)) M.empty e in
   Prog(data, fundefs', e')

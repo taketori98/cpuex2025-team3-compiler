@@ -2,8 +2,9 @@
 
 type id_or_imm = V of Id.t | C of int
 type t = (* 命令の列 (caml2html: sparcasm_t) *)
-  | Ans of exp
-  | Let of (Id.t * Type.t) * exp * t
+  | Ans of node
+  | Let of (Id.t * Type.t) * node * t
+and node = Loc of exp * Lexing.position * Lexing.position
 and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *)
   | Nop
   | Li of int
@@ -67,6 +68,7 @@ let rec remove_and_uniq xs = function
 
 (* free variables in the order of use (for spilling) (caml2html: sparcasm_fv) *)
 let fv_id_or_imm = function V(x) -> [x] | _ -> []
+
 let rec fv_exp = function
   | Nop | Li(_) | FLi(_) | SetL(_) | Comment(_) | Restore(_) -> []
   | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Save(x, _) -> [x]
@@ -77,10 +79,11 @@ let rec fv_exp = function
   | IfFEq(x, y, e1, e2) | IfFLE(x, y, e1, e2) -> x :: y :: remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
   | CallCls(x, ys, zs) -> x :: ys @ zs
   | CallDir(_, ys, zs) -> ys @ zs
+and fv_node = function Loc(t, _, _) -> fv_exp t
 and fv = function
-  | Ans(exp) -> fv_exp exp
-  | Let((x, t), exp, e) ->
-      fv_exp exp @ remove_and_uniq (S.singleton x) (fv e)
+  | Ans(node) -> fv_node node
+  | Let((x, t), node, e) ->
+      fv_node node @ remove_and_uniq (S.singleton x) (fv e)
 let fv e = remove_and_uniq S.empty (fv e)
 
 let rec concat e1 xt e2 =
@@ -97,12 +100,14 @@ let rec print_t indent t outchan =
   match t with
   | Ans(exp) ->
       Printf.fprintf outchan "%sAns\n" pad;
-      print_exp (indent + default_indent) exp outchan
+      print_node (indent + default_indent) exp outchan
   | Let((x, t), exp, e) ->
       Printf.fprintf outchan "%sLet (%s, %s) =\n" pad x (Type.display_type t);
-      print_exp (indent + default_indent) exp outchan;
+      print_node (indent + default_indent) exp outchan;
       Printf.fprintf outchan "%sin\n" pad;
       print_t (indent + default_indent) e outchan
+and print_node indent (Loc(exp, _, _)) outchan =
+  print_exp indent exp outchan
 and print_exp indent exp outchan =
   let pad = String.make indent ' ' in
   let default_indent = 2 in
