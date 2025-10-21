@@ -3,7 +3,7 @@ let limit = ref 1000
 let rec iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *)
   Format.eprintf "iteration %d@." n;
   if n = 0 then e else
-  let e' = Elim.f (ConstFold.f (Inline.f (Assoc.wrapper (Beta.f e)))) in
+  let e' = Elim.wrapper (ConstFold.f (Inline.f (Assoc.wrapper (Beta.f e)))) in
   if e = e' then e else
   iter (n - 1) e'
 
@@ -41,7 +41,7 @@ let lexbuf outchans l =
         exit 1
     in
   (match outchans.parsed with
-  | Some oc -> Syntax.print_syntax 0 parsed oc
+  | Some oc -> Syntax.print_node 0 parsed oc
   | None -> ());
   let typed = 
     try
@@ -59,7 +59,7 @@ let lexbuf outchans l =
   let alloced = RegAlloc.f
     (Simm.f virtualed) in
   (match outchans.normalized with
-  | Some oc -> KNormal.print_knormal 0 normalized oc
+  | Some oc -> KNormal.print_node 0 normalized oc
   | None -> ());
   (match outchans.closured with
   | Some oc -> Closure.print_prog 0 closured oc
