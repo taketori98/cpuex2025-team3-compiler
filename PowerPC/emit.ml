@@ -60,67 +60,69 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
   (* 末尾でなかったら計算結果をdestにセット (caml2html: emit_nontail) *)
   | dest, node ->
     let Loc(exp, pos_start, pos_end) = node in
-    (* let start_line = pos_start.pos_lnum in
+    let start_line = pos_start.pos_lnum in
     let end_line = pos_end.pos_lnum in
+    let line_msg =
     match (start_line, end_line) with
     | (s, e) when s = e ->
-        Printf.fprintf oc "! line %d\n" s
-    | _ ->
-        Printf.fprintf oc "! line %d-%d\n" start_line end_line; *)
+        Printf.sprintf "! line %d" s
+    | (s, e) ->
+        Printf.sprintf "! line %d-%d" start_line end_line
+    in
     match dest, exp with
     | NonTail(_), Nop -> ()
-    | NonTail(x), Li(i) when -32768 <= i && i < 32768 -> Printf.fprintf oc "\tli\t%s, %d\n" (reg x) i
+    | NonTail(x), Li(i) when -32768 <= i && i < 32768 -> Printf.fprintf oc "\tli\t%s, %d\t%s\n" (reg x) i line_msg
     | NonTail(x), Li(i) ->
         let n = i lsr 16 in
         let m = i lxor (n lsl 16) in
         let r = reg x in
-        Printf.fprintf oc "\tlis\t%s, %d\n" r n;
-        Printf.fprintf oc "\tori\t%s, %s, %d\n" r r m
+        Printf.fprintf oc "\tlis\t%s, %d\t%s\n" r n line_msg;
+        Printf.fprintf oc "\tori\t%s, %s, %d\t%s\n" r r m line_msg;
     | NonTail(x), FLi(Id.L(l)) ->
         let s = load_label (reg reg_tmp) l in
-        Printf.fprintf oc "%s\tlfd\t%s, 0(%s)\n" s (reg x) (reg reg_tmp)
+        Printf.fprintf oc "%s\tlfd\t%s, 0(%s)\t%s\n" s (reg x) (reg reg_tmp) line_msg
     | NonTail(x), SetL(Id.L(y)) ->
         let s = load_label x y in
         Printf.fprintf oc "%s" s
     | NonTail(x), Mr(y) when x = y -> ()
-    | NonTail(x), Mr(y) -> Printf.fprintf oc "\tmr\t%s, %s\n" (reg x) (reg y)
-    | NonTail(x), Neg(y) -> Printf.fprintf oc "\tneg\t%s, %s\n" (reg x) (reg y)
-    | NonTail(x), Add(y, V(z)) -> Printf.fprintf oc "\tadd\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(x), Add(y, C(z)) -> Printf.fprintf oc "\taddi\t%s, %s, %d\n" (reg x) (reg y) z
-    | NonTail(x), Sub(y, V(z)) -> Printf.fprintf oc "\tsub\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(x), Sub(y, C(z)) -> Printf.fprintf oc "\tsubi\t%s, %s, %d\n" (reg x) (reg y) z
-    | NonTail(x), Slw(y, V(z)) -> Printf.fprintf oc "\tslw\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(x), Slw(y, C(z)) -> Printf.fprintf oc "\tslwi\t%s, %s, %d\n" (reg x) (reg y) z
-    | NonTail(x), Lwz(y, V(z)) -> Printf.fprintf oc "\tlwzx\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(x), Lwz(y, C(z)) -> Printf.fprintf oc "\tlwz\t%s, %d(%s)\n" (reg x) z (reg y)
-    | NonTail(_), Stw(x, y, V(z)) -> Printf.fprintf oc "\tstwx\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(_), Stw(x, y, C(z)) -> Printf.fprintf oc "\tstw\t%s, %d(%s)\n" (reg x) z (reg y)
+    | NonTail(x), Mr(y) -> Printf.fprintf oc "\tmr\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), Neg(y) -> Printf.fprintf oc "\tneg\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), Add(y, V(z)) -> Printf.fprintf oc "\tadd\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), Add(y, C(z)) -> Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg x) (reg y) z line_msg
+    | NonTail(x), Sub(y, V(z)) -> Printf.fprintf oc "\tsub\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), Sub(y, C(z)) -> Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg x) (reg y) z line_msg
+    | NonTail(x), Slw(y, V(z)) -> Printf.fprintf oc "\tslw\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), Slw(y, C(z)) -> Printf.fprintf oc "\tslwi\t%s, %s, %d\t%s\n" (reg x) (reg y) z line_msg
+    | NonTail(x), Lwz(y, V(z)) -> Printf.fprintf oc "\tlwzx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), Lwz(y, C(z)) -> Printf.fprintf oc "\tlwz\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
+    | NonTail(_), Stw(x, y, V(z)) -> Printf.fprintf oc "\tstwx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(_), Stw(x, y, C(z)) -> Printf.fprintf oc "\tstw\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
     | NonTail(x), FMr(y) when x = y -> ()
-    | NonTail(x), FMr(y) -> Printf.fprintf oc "\tfmr\t%s, %s\n" (reg x) (reg y)
-    | NonTail(x), FNeg(y) -> Printf.fprintf oc "\tfneg\t%s, %s\n" (reg x) (reg y)
-    | NonTail(x), FAdd(y, z) -> Printf.fprintf oc "\tfadd\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(x), FSub(y, z) -> Printf.fprintf oc "\tfsub\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(x), FMul(y, z) -> Printf.fprintf oc "\tfmul\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(x), FDiv(y, z) -> Printf.fprintf oc "\tfdiv\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(x), Lfd(y, V(z)) -> Printf.fprintf oc "\tlfdx\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(x), Lfd(y, C(z)) -> Printf.fprintf oc "\tlfd\t%s, %d(%s)\n" (reg x) z (reg y)
-    | NonTail(_), Stfd(x, y, V(z)) -> Printf.fprintf oc "\tstfdx\t%s, %s, %s\n" (reg x) (reg y) (reg z)
-    | NonTail(_), Stfd(x, y, C(z)) -> Printf.fprintf oc "\tstfd\t%s, %d(%s)\n" (reg x) z (reg y)
+    | NonTail(x), FMr(y) -> Printf.fprintf oc "\tfmr\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FNeg(y) -> Printf.fprintf oc "\tfneg\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FAdd(y, z) -> Printf.fprintf oc "\tfadd\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), FSub(y, z) -> Printf.fprintf oc "\tfsub\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), FMul(y, z) -> Printf.fprintf oc "\tfmul\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), FDiv(y, z) -> Printf.fprintf oc "\tfdiv\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), Lfd(y, V(z)) -> Printf.fprintf oc "\tlfdx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), Lfd(y, C(z)) -> Printf.fprintf oc "\tlfd\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
+    | NonTail(_), Stfd(x, y, V(z)) -> Printf.fprintf oc "\tstfdx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(_), Stfd(x, y, C(z)) -> Printf.fprintf oc "\tstfd\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
     | NonTail(_), Comment(s) -> Printf.fprintf oc "#\t%s\n" s
     (* 退避の仮想命令の実装 (caml2html: emit_save) *)
     | NonTail(_), Save(x, y) when List.mem x allregs && not (S.mem y !stackset) ->
         save y;
-        Printf.fprintf oc "\tstw\t%s, %d(%s)\n" (reg x) (offset y) (reg reg_sp)
+        Printf.fprintf oc "\tstw\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
     | NonTail(_), Save(x, y) when List.mem x allfregs && not (S.mem y !stackset) ->
         savef y;
-        Printf.fprintf oc "\tstfd\t%s, %d(%s)\n" (reg x) (offset y) (reg reg_sp)
+        Printf.fprintf oc "\tstfd\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
     | NonTail(_), Save(x, y) -> assert (S.mem y !stackset); ()
     (* 復帰の仮想命令の実装 (caml2html: emit_restore) *)
     | NonTail(x), Restore(y) when List.mem x allregs ->
-        Printf.fprintf oc "\tlwz\t%s, %d(%s)\n" (reg x) (offset y) (reg reg_sp)
+        Printf.fprintf oc "\tlwz\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
     | NonTail(x), Restore(y) ->
         assert (List.mem x allfregs);
-        Printf.fprintf oc "\tlfd\t%s, %d(%s)\n" (reg x) (offset y) (reg reg_sp)
+        Printf.fprintf oc "\tlfd\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
     (* 末尾だったら計算結果を第一レジスタにセットしてリターン (caml2html: emit_tailret) *)
     | Tail, (Nop | Stw _ | Stfd _ | Comment _ | Save _ as exp) ->
         generator oc (NonTail(Id.gentmp Type.Unit), node);
@@ -138,121 +140,121 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         | _ -> assert false);
         Printf.fprintf oc "\tblr\n";
     | Tail, IfEq(x, V(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_tail_if oc e1 e2 "beq" "bne"
+        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_tail_if oc e1 e2 line_msg "beq" "bne"
     | Tail, IfEq(x, C(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\n" (reg x) y;
-        generator_tail_if oc e1 e2 "beq" "bne"
+        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\t%s\n" (reg x) y line_msg;
+        generator_tail_if oc e1 e2 line_msg "beq" "bne"
     | Tail, IfLE(x, V(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_tail_if oc e1 e2 "ble" "bgt"
+        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_tail_if oc e1 e2 line_msg "ble" "bgt"
     | Tail, IfLE(x, C(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\n" (reg x) y;
-        generator_tail_if oc e1 e2 "ble" "bgt"
+        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\t%s\n" (reg x) y line_msg;
+        generator_tail_if oc e1 e2 line_msg "ble" "bgt"
     | Tail, IfGE(x, V(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_tail_if oc e1 e2 "bge" "blt"
+        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_tail_if oc e1 e2 line_msg "bge" "blt"
     | Tail, IfGE(x, C(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\n" (reg x) y;
-        generator_tail_if oc e1 e2 "bge" "blt"
+        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\t%s\n" (reg x) y line_msg;
+        generator_tail_if oc e1 e2 line_msg "bge" "blt"
     | Tail, IfFEq(x, y, e1, e2) ->
-        Printf.fprintf oc "\tfcmpu\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_tail_if oc e1 e2 "beq" "bne"
+        Printf.fprintf oc "\tfcmpu\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_tail_if oc e1 e2 line_msg "beq" "bne"
     | Tail, IfFLE(x, y, e1, e2) ->
-        Printf.fprintf oc "\tfcmpu\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_tail_if oc e1 e2 "ble" "bgt"
+        Printf.fprintf oc "\tfcmpu\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_tail_if oc e1 e2 line_msg "ble" "bgt"
     | NonTail(z), IfEq(x, V(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_non_tail_if oc (NonTail(z)) e1 e2 "beq" "bne"
+        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_non_tail_if oc (NonTail(z)) e1 e2 line_msg "beq" "bne"
     | NonTail(z), IfEq(x, C(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\n" (reg x) y;
-        generator_non_tail_if oc (NonTail(z)) e1 e2 "beq" "bne"
+        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\t%s\n" (reg x) y line_msg;
+        generator_non_tail_if oc (NonTail(z)) e1 e2 line_msg "beq" "bne"
     | NonTail(z), IfLE(x, V(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_non_tail_if oc (NonTail(z)) e1 e2 "ble" "bgt"
+        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_non_tail_if oc (NonTail(z)) e1 e2 line_msg "ble" "bgt"
     | NonTail(z), IfLE(x, C(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\n" (reg x) y;
-        generator_non_tail_if oc (NonTail(z)) e1 e2 "ble" "bgt"
+        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\t%s\n" (reg x) y line_msg;
+        generator_non_tail_if oc (NonTail(z)) e1 e2 line_msg "ble" "bgt"
     | NonTail(z), IfGE(x, V(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_non_tail_if oc (NonTail(z)) e1 e2 "bge" "blt"
+        Printf.fprintf oc "\tcmpw\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_non_tail_if oc (NonTail(z)) e1 e2 line_msg "bge" "blt"
     | NonTail(z), IfGE(x, C(y), e1, e2) ->
-        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\n" (reg x) y;
-        generator_non_tail_if oc (NonTail(z)) e1 e2 "bge" "blt"
+        Printf.fprintf oc "\tcmpwi\tcr7, %s, %d\t%s\n" (reg x) y line_msg;
+        generator_non_tail_if oc (NonTail(z)) e1 e2 line_msg "bge" "blt"
     | NonTail(z), IfFEq(x, y, e1, e2) ->
-        Printf.fprintf oc "\tfcmpu\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_non_tail_if oc (NonTail(z)) e1 e2 "beq" "bne"
+        Printf.fprintf oc "\tfcmpu\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_non_tail_if oc (NonTail(z)) e1 e2 line_msg "beq" "bne"
     | NonTail(z), IfFLE(x, y, e1, e2) ->
-        Printf.fprintf oc "\tfcmpu\tcr7, %s, %s\n" (reg x) (reg y);
-        generator_non_tail_if oc (NonTail(z)) e1 e2 "ble" "bgt"
+        Printf.fprintf oc "\tfcmpu\tcr7, %s, %s\t%s\n" (reg x) (reg y) line_msg;
+        generator_non_tail_if oc (NonTail(z)) e1 e2 line_msg "ble" "bgt"
     (* 関数呼び出しの仮想命令の実装 (caml2html: emit_call) *)
     | Tail, CallCls(x, ys, zs) -> (* 末尾呼び出し (caml2html: emit_tailcall) *)
-        generator_args oc [(x, reg_cl)] ys zs;
-        Printf.fprintf oc "\tlwz\t%s, 0(%s)\n" (reg reg_sw) (reg reg_cl);
-        Printf.fprintf oc "\tmtctr\t%s\n\tbctr\n" (reg reg_sw);
+        generator_args oc [(x, reg_cl)] ys zs line_msg;
+        Printf.fprintf oc "\tlwz\t%s, 0(%s)\t%s\n" (reg reg_sw) (reg reg_cl) line_msg;
+        Printf.fprintf oc "\tmtctr\t%s\n\tbctr\t%s\n" (reg reg_sw) line_msg;
     | Tail, CallDir(Id.L(x), ys, zs) -> (* 末尾呼び出し *)
-        generator_args oc [] ys zs;
-        Printf.fprintf oc "\tb\t%s\n" x
+        generator_args oc [] ys zs line_msg;
+        Printf.fprintf oc "\tb\t%s\t%s\n" x line_msg;
     | NonTail(a), CallCls(x, ys, zs) ->
-        Printf.fprintf oc "\tmflr\t%s\n" (reg reg_tmp);
-        generator_args oc [(x, reg_cl)] ys zs;
+        Printf.fprintf oc "\tmflr\t%s\t%s\n" (reg reg_tmp) line_msg;
+        generator_args oc [(x, reg_cl)] ys zs line_msg;
         let ss = stacksize () in
-        Printf.fprintf oc "\tstw\t%s, %d(%s)\n" (reg reg_tmp) (ss - 4) (reg reg_sp);
-        Printf.fprintf oc "\taddi\t%s, %s, %d\n" (reg reg_sp) (reg reg_sp) ss;
-        Printf.fprintf oc "\tlwz\t%s, 0(%s)\n" (reg reg_tmp) (reg reg_cl);
-        Printf.fprintf oc "\tmtctr\t%s\n" (reg reg_tmp);
-        Printf.fprintf oc "\tbctrl\n";
-        Printf.fprintf oc "\tsubi\t%s, %s, %d\n" (reg reg_sp) (reg reg_sp) ss;
-        Printf.fprintf oc "\tlwz\t%s, %d(%s)\n" (reg reg_tmp) (ss - 4) (reg reg_sp);
+        Printf.fprintf oc "\tstw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
+        Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
+        Printf.fprintf oc "\tlwz\t%s, 0(%s)\t%s\n" (reg reg_tmp) (reg reg_cl) line_msg;
+        Printf.fprintf oc "\tmtctr\t%s\t%s\n" (reg reg_tmp) line_msg;
+        Printf.fprintf oc "\tbctrl\t%s\n" line_msg;
+        Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
+        Printf.fprintf oc "\tlwz\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
         if List.mem a allregs && a <> regs.(0) then
-          Printf.fprintf oc "\tmr\t%s, %s\n" (reg a) (reg regs.(0))
+          Printf.fprintf oc "\tmr\t%s, %s\t%s\n" (reg a) (reg regs.(0)) line_msg
         else if List.mem a allfregs && a <> fregs.(0) then
-          Printf.fprintf oc "\tfmr\t%s, %s\n" (reg a) (reg fregs.(0));
-        Printf.fprintf oc "\tmtlr\t%s\n" (reg reg_tmp)
+          Printf.fprintf oc "\tfmr\t%s, %s\t%s\t\n" (reg a) (reg fregs.(0)) line_msg;
+        Printf.fprintf oc "\tmtlr\t%s\t%s\n" (reg reg_tmp) line_msg
     | (NonTail(a), CallDir(Id.L(x), ys, zs)) ->
-        Printf.fprintf oc "\tmflr\t%s\n" (reg reg_tmp);
-        generator_args oc [] ys zs;
+        Printf.fprintf oc "\tmflr\t%s\t%s\n" (reg reg_tmp) line_msg;
+        generator_args oc [] ys zs line_msg;
         let ss = stacksize () in
-        Printf.fprintf oc "\tstw\t%s, %d(%s)\n" (reg reg_tmp) (ss - 4) (reg reg_sp);
-        Printf.fprintf oc "\taddi\t%s, %s, %d\n" (reg reg_sp) (reg reg_sp) ss;
-        Printf.fprintf oc "\tbl\t%s\n" x;
-        Printf.fprintf oc "\tsubi\t%s, %s, %d\n" (reg reg_sp) (reg reg_sp) ss;
-        Printf.fprintf oc "\tlwz\t%s, %d(%s)\n" (reg reg_tmp) (ss - 4) (reg reg_sp);
+        Printf.fprintf oc "\tstw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
+        Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
+        Printf.fprintf oc "\tbl\t%s\t%s\n" x line_msg;
+        Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
+        Printf.fprintf oc "\tlwz\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
         if List.mem a allregs && a <> regs.(0) then
-          Printf.fprintf oc "\tmr\t%s, %s\n" (reg a) (reg regs.(0))
+          Printf.fprintf oc "\tmr\t%s, %s\t%s\n" (reg a) (reg regs.(0)) line_msg
         else if List.mem a allfregs && a <> fregs.(0) then
-          Printf.fprintf oc "\tfmr\t%s, %s\n" (reg a) (reg fregs.(0));
-        Printf.fprintf oc "\tmtlr\t%s\n" (reg reg_tmp)
-and generator_tail_if oc e1 e2 b bn =
+          Printf.fprintf oc "\tfmr\t%s, %s\t%s\n" (reg a) (reg fregs.(0)) line_msg;
+        Printf.fprintf oc "\tmtlr\t%s\t%s\n" (reg reg_tmp) line_msg
+and generator_tail_if oc e1 e2 line_msg b bn =
   let b_else = Id.genid (b ^ "_else") in
-  Printf.fprintf oc "\t%s\tcr7, %s\n" bn b_else;
+  Printf.fprintf oc "\t%s\tcr7, %s\t%s\n" bn b_else line_msg;
   let stackset_back = !stackset in
   generator_all oc (Tail, e1);
   Printf.fprintf oc "%s:\n" b_else;
   stackset := stackset_back;
   generator_all oc (Tail, e2)
-and generator_non_tail_if oc dest e1 e2 b bn =
+and generator_non_tail_if oc dest e1 e2 line_msg b bn =
   let b_else = Id.genid (b ^ "_else") in
   let b_cont = Id.genid (b ^ "_cont") in
-  Printf.fprintf oc "\t%s\tcr7, %s\n" bn b_else;
+  Printf.fprintf oc "\t%s\tcr7, %s\t%s\n" bn b_else line_msg;
   let stackset_back = !stackset in
   generator_all oc (dest, e1);
   let stackset1 = !stackset in
-  Printf.fprintf oc "\tb\t%s\n" b_cont;
+  Printf.fprintf oc "\tb\t%s\t%s\n" b_cont line_msg;
   Printf.fprintf oc "%s:\n" b_else;
   stackset := stackset_back;
   generator_all oc (dest, e2);
   Printf.fprintf oc "%s:\n" b_cont;
   let stackset2 = !stackset in
   stackset := S.inter stackset1 stackset2
-and generator_args oc x_reg_cl ys zs =
+and generator_args oc x_reg_cl ys zs line_msg =
   let (i, yrs) =
     List.fold_left
       (fun (i, yrs) y -> (i + 1, (y, regs.(i)) :: yrs))
       (0, x_reg_cl)
       ys in
   List.iter
-    (fun (y, r) -> Printf.fprintf oc "\tmr\t%s, %s\n" (reg r) (reg y))
+    (fun (y, r) -> Printf.fprintf oc "\tmr\t%s, %s\t%s\n" (reg r) (reg y) line_msg)
     (shuffle reg_sw yrs);
   let (d, zfrs) =
     List.fold_left
@@ -260,7 +262,7 @@ and generator_args oc x_reg_cl ys zs =
       (0, [])
       zs in
   List.iter
-    (fun (z, fr) -> Printf.fprintf oc "\tfmr\t%s, %s\n" (reg fr) (reg z))
+    (fun (z, fr) -> Printf.fprintf oc "\tfmr\t%s, %s\t%s\n" (reg fr) (reg z) line_msg)
     (shuffle reg_fsw zfrs)
 
 let generator_func oc { name = Id.L(x); args = _; fargs = _; body = e; ret = _ } =
