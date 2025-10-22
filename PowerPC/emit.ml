@@ -124,13 +124,13 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         assert (List.mem x allfregs);
         Printf.fprintf oc "\tlfd\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
     (* 末尾だったら計算結果を第一レジスタにセットしてリターン (caml2html: emit_tailret) *)
-    | Tail, (Nop | Stw _ | Stfd _ | Comment _ | Save _ as exp) ->
+    | Tail, (Nop | Stw _ | Stfd _ | Comment _ | Save _) ->
         generator oc (NonTail(Id.gentmp Type.Unit), node);
         Printf.fprintf oc "\tblr\n";
-    | Tail, (Li _ | SetL _ | Mr _ | Neg _ | Add _ | Sub _ | Slw _ | Lwz _ as exp) ->
+    | Tail, (Li _ | SetL _ | Mr _ | Neg _ | Add _ | Sub _ | Slw _ | Lwz _) ->
         generator oc (NonTail(regs.(0)), node);
         Printf.fprintf oc "\tblr\n";
-    | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _ as exp) ->
+    | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _) ->
         generator oc (NonTail(fregs.(0)), node);
         Printf.fprintf oc "\tblr\n";
     | Tail, (Restore(x) as exp) ->

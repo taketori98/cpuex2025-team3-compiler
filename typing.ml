@@ -95,12 +95,13 @@ let unify_base (t1, pos1) (t2, pos2) error_target node error_msg =
     in
     let start_line = (fst pos).Lexing.pos_lnum in
     let end_line = (snd pos).Lexing.pos_lnum in
-    let pos_msg = match (start_line, end_line) with
+    (* let pos_msg = match (start_line, end_line) with
     (* 同じだったら3:1-2のように、異なれば3:1-4:2のように *)
-    | (s, e) when s = e -> Format.sprintf "line %d:%d-%d; " s ((fst pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol) ((snd pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol + 1)
-    | (s, e) -> Format.sprintf "line %d:%d - line %d:%d; " s ((fst pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol) e ((snd pos).Lexing.pos_cnum - (snd pos).Lexing.pos_bol + 1)
+    | (s, e) when s = e -> Format.sprintf "line %d:%d-%d; " s ((fst pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol) ((snd pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol)
+    | (s, e) -> Format.sprintf "line %d:%d - line %d:%d; " s ((fst pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol) e ((snd pos).Lexing.pos_cnum - (snd pos).Lexing.pos_bol) *)
+    let pos_msg = Format.sprintf "line %d" start_line (* CI用、lineのみ表示 *)
     in
-    let base_msg =
+    (* let base_msg =
         (* Expected (targetが1ならt2) but got (targetが1ならt1) *)
         match error_target with
         | 1 -> Format.sprintf "Expected %s but got %s" (Type.display_type (deref_typ b)) (Type.display_type (deref_typ a))
@@ -112,7 +113,8 @@ let unify_base (t1, pos1) (t2, pos2) error_target node error_msg =
     | None -> ""
     in
     let full_msg = pos_msg ^ base_msg ^ additional_msg in
-    raise (Error(deref_node node, full_msg))
+    raise (Error(deref_node node, full_msg)) *)
+    raise (Error(deref_node node, pos_msg))
 
 let rec type_wrapper env node =
     match node with
