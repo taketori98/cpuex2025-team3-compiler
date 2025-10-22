@@ -204,9 +204,12 @@ let rec print_node indent n outchan =
   let pad = String.make indent ' ' in
   let default_indent = 2 in
   match n with
-  | Loc(e, _, _) ->
-      Printf.fprintf outchan "%sLoc\n" pad;
-      print_expr (indent + default_indent) e outchan
+  | Loc(e, _, _) -> print_expr indent e outchan
+  (* | Loc(e, pos_start, pos_end) ->
+      Printf.fprintf outchan "%sLoc (from %d:%d to %d:%d)\n" pad
+        pos_start.Lexing.pos_lnum (pos_start.Lexing.pos_cnum - pos_start.Lexing.pos_bol)
+        pos_end.Lexing.pos_lnum (pos_end.Lexing.pos_cnum - pos_end.Lexing.pos_bol);
+      print_expr (indent + default_indent) e outchan *)
 and print_expr indent t outchan =
   let pad = String.make indent ' ' in
   let default_indent = 2 in

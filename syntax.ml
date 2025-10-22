@@ -83,15 +83,18 @@ let rec print_expr indent expr outchan =
       print_node (indent + default_indent) e2 outchan;
       print_node (indent + default_indent) e3 outchan
   | Let ((id, ty), e1, e2) ->
-      Printf.fprintf outchan "%sLet (%s, %s)\n" pad id (Type.display_type ty);
+      (* Printf.fprintf outchan "%sLet (%s, %s)\n" pad id (Type.display_type ty); *)
+      Printf.fprintf outchan "%sLet %s\n" pad id;
       print_node (indent + default_indent) e1 outchan;
       print_node (indent + default_indent) e2 outchan
   | Var id ->
       Printf.fprintf outchan "%sVar %s\n" pad id
   | LetRec (fundef, e) ->
-      Printf.fprintf outchan "%sLetRec (%s, %s)\n" pad (fst fundef.name) (Type.display_type (snd fundef.name));
+      (* Printf.fprintf outchan "%sLetRec (%s, %s)\n" pad (fst fundef.name) (Type.display_type (snd fundef.name)); *)
+      Printf.fprintf outchan "%sLetRec %s\n" pad (fst fundef.name);
       List.iter (fun (arg_id, arg_ty) ->
-        Printf.fprintf outchan "%s  Arg (%s, %s)\n" pad arg_id (Type.display_type arg_ty)
+        (* Printf.fprintf outchan "%s  Arg (%s, %s)\n" pad arg_id (Type.display_type arg_ty) *)
+        Printf.fprintf outchan "%s  Arg %s\n" pad arg_id
       ) fundef.args;
       print_node (indent + default_indent) fundef.body outchan;
       print_node (indent + default_indent) e outchan
@@ -105,7 +108,8 @@ let rec print_expr indent expr outchan =
   | LetTuple (bindings, e1, e2) ->
       Printf.fprintf outchan "%sLetTuple\n" pad;
       List.iter (fun (id, ty) ->
-        Printf.fprintf outchan "%s  (%s, %s)\n" pad id (Type.display_type ty)
+        (* Printf.fprintf outchan "%s  (%s, %s)\n" pad id (Type.display_type ty) *)
+        Printf.fprintf outchan "%s  %s\n" pad id
       ) bindings;
       print_node (indent + default_indent) e1 outchan;
       print_node (indent + default_indent) e2 outchan
@@ -126,10 +130,10 @@ and print_node indent node outchan =
   let pad = String.make indent ' ' in
   let default_indent = 2 in
   match node with
-  (* | Loc (e, _, _) ->
-      print_expr (indent + default_indent) e outchan *)
-  | Loc (e, pos_start, pos_end) ->
+  | Loc (e, _, _) ->
+      print_expr (indent + default_indent) e outchan
+  (* | Loc (e, pos_start, pos_end) ->
       Printf.fprintf outchan "%sLoc (from %d:%d to %d:%d)\n" pad
         pos_start.Lexing.pos_lnum (pos_start.Lexing.pos_cnum - pos_start.Lexing.pos_bol)
         pos_end.Lexing.pos_lnum (pos_end.Lexing.pos_cnum - pos_end.Lexing.pos_bol);
-      print_expr (indent + default_indent) e outchan
+      print_expr (indent + default_indent) e outchan *)

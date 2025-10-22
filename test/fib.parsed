@@ -1,23 +1,23 @@
-LetRec (fib, (Int -> Int))
-  Arg (n, Int)
-  If
-    LE
-      Var n
-      Int 1
-    Var n
-    Add
-      App
-        Var fib
-        Sub
+  LetRec fib
+    Arg n
+      If
+          LE
+              Var n
+              Int 1
           Var n
-          Int 1
+          Add
+              App
+                  Var fib
+                  Sub
+                      Var n
+                      Int 1
+              App
+                  Var fib
+                  Sub
+                      Var n
+                      Int 2
       App
-        Var fib
-        Sub
-          Var n
-          Int 2
-  App
-    Var print_int
-    App
-      Var fib
-      Int 30
+          Var print_int
+          App
+              Var fib
+              Int 30

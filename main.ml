@@ -11,7 +11,6 @@ let rec iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *
 type outchans = {
   s : out_channel;
   parsed : out_channel option;
-  typed : out_channel option;
   normalized : out_channel option;
   closured: out_channel option;
   virtualed: out_channel option;
@@ -22,7 +21,6 @@ let close_all inchan outchans =
   close_in inchan;
   close_out outchans.s;
   (match outchans.parsed with | Some oc -> close_out oc | None -> ());
-  (match outchans.typed with | Some oc -> close_out oc | None -> ());
   (match outchans.normalized with | Some oc -> close_out oc | None -> ());
   (match outchans.closured with | Some oc -> close_out oc | None -> ());
   (match outchans.virtualed with | Some oc -> close_out oc | None -> ());
@@ -52,21 +50,21 @@ let lexbuf outchans l =
         exit 1
   in
   let normalized = KNormal.f typed in
-  let closured = (Closure.f
-       (iter !limit
-          (Alpha.f normalized))) in
-  let virtualed = Virtual.f closured in
-  let alloced = RegAlloc.f
-    (Simm.f virtualed) in
   (match outchans.normalized with
   | Some oc -> KNormal.print_node 0 normalized oc
   | None -> ());
+  let closured = (Closure.f
+       (iter !limit
+          (Alpha.f normalized))) in
   (match outchans.closured with
   | Some oc -> Closure.print_prog 0 closured oc
   | None -> ());
+  let virtualed = Virtual.f closured in
   (match outchans.virtualed with
   | Some oc -> Asm.print_prog 0 virtualed oc
   | None -> ());
+  let alloced = RegAlloc.f
+    (Simm.f virtualed) in
   (match outchans.alloced with
   | Some oc -> Asm.print_prog 0 alloced oc
   | None -> ());
@@ -76,7 +74,6 @@ let string s =
   let outchan = {
       s = stdout;
       parsed = None;
-      typed = None;
       normalized = None;
       closured = None;
       virtualed = None;
@@ -89,7 +86,6 @@ let file f opt = (* ファイルをコンパイルしてファイルに出力す
   let outchans = {
     s = open_out (f ^ ".s");
     parsed = if String.contains opt 'p' then Some(open_out (f ^ ".parsed")) else None;
-    typed = if String.contains opt 't' then Some(open_out (f ^ ".typed")) else None;
     normalized = if String.contains opt 'n' then Some(open_out (f ^ ".normalized")) else None;
     closured = if String.contains opt 'c' then Some(open_out (f ^ ".closured")) else None;
     virtualed = if String.contains opt 'v' then Some(open_out (f ^ ".virtualed")) else None;
