@@ -133,7 +133,7 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _) ->
         generator oc (NonTail(fregs.(0)), node);
         Printf.fprintf oc "\tblr\n";
-    | Tail, (Restore(x) as exp) ->
+    | Tail, (Restore(x)) ->
         (match locate x with
         | [i] -> generator oc (NonTail(regs.(0)), node)
         | [i; j] when i + 1 = j -> generator oc (NonTail(fregs.(0)), node)
