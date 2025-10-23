@@ -45,7 +45,7 @@ let lexbuf outchans l =
     try
       Typing.f parsed
     with
-      | Typing.Error (_, msg) ->
+      | Typing.TyErr (_, msg) ->
         Printf.eprintf "%s\n" msg;
         exit 1
   in
