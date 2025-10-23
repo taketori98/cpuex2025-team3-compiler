@@ -149,11 +149,10 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
             | n1, n2 when n1 = n2 -> Printf.sprintf "line %d" n1
             | n1, n2 -> Printf.sprintf "line %d-%d" n1 n2
         in
-        (* Printf.sprintf "Parse error at %s, characters %d-%d"
+        Printf.sprintf "Parse error at %s, characters %d-%d"
           line_msg
           (start_pos.pos_cnum - start_pos.pos_bol)
-          (end_pos.pos_cnum - end_pos.pos_bol); *)
-        line_msg
+          (end_pos.pos_cnum - end_pos.pos_bol);
         )
     }
 
