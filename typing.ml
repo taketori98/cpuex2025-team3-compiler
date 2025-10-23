@@ -2,12 +2,12 @@
 
 open Syntax
 
+(* TyErrはnodeとエラーメッセージを保持する例外に変更 *)
 exception UnifyErr of Type.t * Type.t
 exception TyErr of node * string
 
 let extenv = ref M.empty
 
-let current_pos = ref (Lexing.dummy_pos, Lexing.dummy_pos)
 
 (* for pretty printing (and type normalization) *)
 let rec deref_typ = function (* 型変数を中身でおきかえる関数 (caml2html: typing_deref) *)
@@ -85,6 +85,7 @@ let rec unify t1 t2 = (* 型が合うように、型変数への代入をする 
       r2 := Some(t1)
     | _, _ -> raise (UnifyErr(t1, t2))
 
+(* トップレベルではこれを用いて各々の値をunifyに渡し、UnifyErrが生じたら詳細なエラーメッセージを提供する *)
 let unify_with_context (t1, pos1) (t2, pos2) error_target node error_msg =
     try unify t1 t2
     with UnifyErr(a,b) ->
@@ -98,7 +99,7 @@ let unify_with_context (t1, pos1) (t2, pos2) error_target node error_msg =
     let pos_msg = match (start_line, end_line) with
     (* 同じだったら3:1-2のように、異なれば3:1-4:2のように *)
     | (s, e) when s = e -> Format.sprintf "line %d:%d-%d; " s ((fst pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol) ((snd pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol)
-    | (s, e) -> Format.sprintf "line %d:%d - line %d:%d; " s ((fst pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol) e ((snd pos).Lexing.pos_cnum - (snd pos).Lexing.pos_bol)
+    | (s, e) -> Format.sprintf "line %d:%d-%d:%d; " s ((fst pos).Lexing.pos_cnum - (fst pos).Lexing.pos_bol) e ((snd pos).Lexing.pos_cnum - (snd pos).Lexing.pos_bol)
     in
     let base_msg =
         (* Expected (targetが1ならt2) but got (targetが1ならt1) *)
@@ -114,6 +115,7 @@ let unify_with_context (t1, pos1) (t2, pos2) error_target node error_msg =
     let full_msg = pos_msg ^ base_msg ^ additional_msg in
     raise (TyErr(deref_node node, full_msg))
 
+(* node対応 *)
 let rec type_wrapper env node =
     match node with
     | Loc(e, pos_start, pos_end) ->
@@ -171,7 +173,7 @@ and type_infer env expr pos_start pos_end = (* 型推論ルーチン (caml2html:
     | App(e, es) -> (* 関数適用の型推論 (caml2html: typing_app) *)
         let t = Type.gentyp () in
         let args_types = List.map (fun arg -> fst (type_wrapper env arg)) es in
-        unify_with_context (type_wrapper env e) (Type.Fun(args_types, t), None) 2 e (Some("apply type mismatch; invalid argument type"));
+        unify_with_context (type_wrapper env e) (Type.Fun(args_types, t), None) 1 e (Some("apply type mismatch; invalid argument type"));
         t
     | Tuple(es) -> Type.Tuple(List.map (fun arg -> fst (type_wrapper env arg)) es)
     | LetTuple(xts, e1, e2) ->

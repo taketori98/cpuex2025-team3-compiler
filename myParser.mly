@@ -2,6 +2,7 @@
 (* parserが利用する変数、関数、型などの定義 *)
 open Syntax
 let addtyp x = (x, Type.gentyp ())
+(* pos: 各exprに位置情報を保持させるための関数 *)
 let pos x = Loc(x, Parsing.symbol_start_pos (), Parsing.symbol_end_pos ())
 exception MyParseError of int * int
 %}
