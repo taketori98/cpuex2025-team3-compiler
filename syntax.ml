@@ -131,7 +131,7 @@ and print_node indent node outchan =
   let default_indent = 2 in
   match node with
   | Loc (e, _, _) ->
-      print_expr (indent + default_indent) e outchan
+      print_expr indent e outchan
   (* | Loc (e, pos_start, pos_end) ->
       Printf.fprintf outchan "%sLoc (from %d:%d to %d:%d)\n" pad
         pos_start.Lexing.pos_lnum (pos_start.Lexing.pos_cnum - pos_start.Lexing.pos_bol)
