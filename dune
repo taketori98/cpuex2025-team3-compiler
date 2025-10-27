@@ -22,6 +22,11 @@
  (enabled_if (= %{profile} sparc))
  (alias to_sparc))
 
+(copy_files
+ (files 1st-isa/*)
+ (enabled_if (= %{profile} 1st))
+ (alias to_1st))
+
 (env
  (dev
   (flags (:standard -warn-error -a))))
