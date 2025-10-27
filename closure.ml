@@ -7,6 +7,8 @@ and expr = (* クロージャ変換後の式 (caml2html: closure_t) *)
   | Neg of Id.t
   | Add of Id.t * Id.t
   | Sub of Id.t * Id.t
+  | Mul of Id.t * Id.t
+  | Div of Id.t * Id.t
   | FNeg of Id.t
   | FAdd of Id.t * Id.t
   | FSub of Id.t * Id.t
@@ -35,7 +37,7 @@ let rec fv_node = function
 and fv = function
   | Unit | Int(_) | Float(_) | ExtArray(_) -> S.empty
   | Neg(x) | FNeg(x) -> S.singleton x
-  | Add(x, y) | Sub(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Get(x, y) -> S.of_list [x; y]
+  | Add(x, y) | Sub(x, y) | Mul(x, y) | Div(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Get(x, y) -> S.of_list [x; y]
   | IfEq(x, y, e1, e2)| IfLE(x, y, e1, e2) -> S.add x (S.add y (S.union (fv_node e1) (fv_node e2)))
   | Let((x, t), e1, e2) -> S.union (fv_node e1) (S.remove x (fv_node e2))
   | Var(x) -> S.singleton x
@@ -62,6 +64,8 @@ and closure_converter env known = function (* クロージャ変換ルーチン�
   | KNormal.Neg(x) -> Neg(x)
   | KNormal.Add(x, y) -> Add(x, y)
   | KNormal.Sub(x, y) -> Sub(x, y)
+  | KNormal.Mul(x, y) -> Mul(x, y)
+  | KNormal.Div(x, y) -> Div(x, y)
   | KNormal.FNeg(x) -> FNeg(x)
   | KNormal.FAdd(x, y) -> FAdd(x, y)
   | KNormal.FSub(x, y) -> FSub(x, y)
@@ -129,6 +133,8 @@ and print_expr indent expr outchan =
   | Neg(x) -> Printf.fprintf outchan "%sNeg %s\n" pad x
   | Add(x, y) -> Printf.fprintf outchan "%sAdd %s, %s\n" pad x y
   | Sub(x, y) -> Printf.fprintf outchan "%sSub %s, %s\n" pad x y
+  | Mul(x, y) -> Printf.fprintf outchan "%sMul %s, %s\n" pad x y
+  | Div(x, y) -> Printf.fprintf outchan "%sDiv %s, %s\n" pad x y
   | FNeg(x) -> Printf.fprintf outchan "%sFNeg %s\n" pad x
   | FAdd(x, y) -> Printf.fprintf outchan "%sFAdd %s, %s\n" pad x y
   | FSub(x, y) -> Printf.fprintf outchan "%sFSub %s, %s\n" pad x y
