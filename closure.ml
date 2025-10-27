@@ -1,5 +1,6 @@
 type closure = { entry : Id.l; actual_fv : Id.t list }
-type t = (* クロージャ変換後の式 (caml2html: closure_t) *)
+type node = Loc of expr * Lexing.position * Lexing.position
+and expr = (* クロージャ変換後の式 (caml2html: closure_t) *)
   | Unit
   | Int of int
   | Float of float
@@ -11,40 +12,50 @@ type t = (* クロージャ変換後の式 (caml2html: closure_t) *)
   | FSub of Id.t * Id.t
   | FMul of Id.t * Id.t
   | FDiv of Id.t * Id.t
-  | IfEq of Id.t * Id.t * t * t
-  | IfLE of Id.t * Id.t * t * t
-  | Let of (Id.t * Type.t) * t * t
+  | IfEq of Id.t * Id.t * node * node
+  | IfLE of Id.t * Id.t * node * node
+  | Let of (Id.t * Type.t) * node * node
   | Var of Id.t
-  | MakeCls of (Id.t * Type.t) * closure * t
+  | MakeCls of (Id.t * Type.t) * closure * node
   | AppCls of Id.t * Id.t list
   | AppDir of Id.l * Id.t list
   | Tuple of Id.t list
-  | LetTuple of (Id.t * Type.t) list * Id.t * t
+  | LetTuple of (Id.t * Type.t) list * Id.t * node
   | Get of Id.t * Id.t
   | Put of Id.t * Id.t * Id.t
   | ExtArray of Id.l
 type fundef = { name : Id.l * Type.t;
                 args : (Id.t * Type.t) list;
                 formal_fv : (Id.t * Type.t) list;
-                body : t }
-type prog = Prog of fundef list * t
+                body : node }
+type prog = Prog of fundef list * node
 
-let rec fv = function
+let rec fv_node = function
+  | Loc(e, _, _) -> fv e
+and fv = function
   | Unit | Int(_) | Float(_) | ExtArray(_) -> S.empty
   | Neg(x) | FNeg(x) -> S.singleton x
   | Add(x, y) | Sub(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Get(x, y) -> S.of_list [x; y]
-  | IfEq(x, y, e1, e2)| IfLE(x, y, e1, e2) -> S.add x (S.add y (S.union (fv e1) (fv e2)))
-  | Let((x, t), e1, e2) -> S.union (fv e1) (S.remove x (fv e2))
+  | IfEq(x, y, e1, e2)| IfLE(x, y, e1, e2) -> S.add x (S.add y (S.union (fv_node e1) (fv_node e2)))
+  | Let((x, t), e1, e2) -> S.union (fv_node e1) (S.remove x (fv_node e2))
   | Var(x) -> S.singleton x
-  | MakeCls((x, t), { entry = l; actual_fv = ys }, e) -> S.remove x (S.union (S.of_list ys) (fv e))
+  | MakeCls((x, t), { entry = l; actual_fv = ys }, e) -> S.remove x (S.union (S.of_list ys) (fv_node e))
   | AppCls(x, ys) -> S.of_list (x :: ys)
   | AppDir(_, xs) | Tuple(xs) -> S.of_list xs
-  | LetTuple(xts, y, e) -> S.add y (S.diff (fv e) (S.of_list (List.map fst xts)))
+  | LetTuple(xts, y, e) -> S.add y (S.diff (fv_node e) (S.of_list (List.map fst xts)))
   | Put(x, y, z) -> S.of_list [x; y; z]
 
 let toplevel : fundef list ref = ref []
 
-let rec g env known = function (* クロージャ変換ルーチン本体 (caml2html: closure_g) *)
+let get_expr node =
+    match node with
+    | Loc(e, _, _) -> e
+
+let rec closure_wrapper env known = function
+  | KNormal.Loc(e, pos_start, pos_end) ->
+      let e' = closure_converter env known e in
+      Loc(e', pos_start, pos_end)
+and closure_converter env known = function (* クロージャ変換ルーチン本体 (caml2html: closure_g) *)
   | KNormal.Unit -> Unit
   | KNormal.Int(i) -> Int(i)
   | KNormal.Float(d) -> Float(d)
@@ -56,9 +67,9 @@ let rec g env known = function (* クロージャ変換ルーチン本体 (caml2
   | KNormal.FSub(x, y) -> FSub(x, y)
   | KNormal.FMul(x, y) -> FMul(x, y)
   | KNormal.FDiv(x, y) -> FDiv(x, y)
-  | KNormal.IfEq(x, y, e1, e2) -> IfEq(x, y, g env known e1, g env known e2)
-  | KNormal.IfLE(x, y, e1, e2) -> IfLE(x, y, g env known e1, g env known e2)
-  | KNormal.Let((x, t), e1, e2) -> Let((x, t), g env known e1, g (M.add x t env) known e2)
+  | KNormal.IfEq(x, y, e1, e2) -> IfEq(x, y, closure_wrapper env known e1, closure_wrapper env known e2)
+  | KNormal.IfLE(x, y, e1, e2) -> IfLE(x, y, closure_wrapper env known e1, closure_wrapper env known e2)
+  | KNormal.Let((x, t), e1, e2) -> Let((x, t), closure_wrapper env known e1, closure_wrapper (M.add x t env) known e2)
   | KNormal.Var(x) -> Var(x)
   | KNormal.LetRec({ KNormal.name = (x, t); KNormal.args = yts; KNormal.body = e1 }, e2) -> (* 関数定義の場合 (caml2html: closure_letrec) *)
       (* 関数定義let rec x y1 ... yn = e1 in e2の場合は、
@@ -67,34 +78,34 @@ let rec g env known = function (* クロージャ変換ルーチン本体 (caml2
       let toplevel_backup = !toplevel in
       let env' = M.add x t env in
       let known' = S.add x known in
-      let e1' = g (M.add_list yts env') known' e1 in
+      let e1' = closure_wrapper (M.add_list yts env') known' e1 in
       (* 本当に自由変数がなかったか、変換結果e1'を確認する *)
       (* 注意: e1'にx自身が変数として出現する場合はclosureが必要!
          (thanks to nuevo-namasute and azounoman; test/cls-bug2.ml参照) *)
-      let zs = S.diff (fv e1') (S.of_list (List.map fst yts)) in
+      let zs = S.diff (fv_node e1') (S.of_list (List.map fst yts)) in
       let known', e1' =
         if S.is_empty zs then known', e1' else
         (* 駄目だったら状態(toplevelの値)を戻して、クロージャ変換をやり直す *)
         (Format.eprintf "free variable(s) %s found in function %s@." (Id.pp_list (S.elements zs)) x;
          Format.eprintf "function %s cannot be directly applied in fact@." x;
          toplevel := toplevel_backup;
-         let e1' = g (M.add_list yts env') known e1 in
+         let e1' = closure_wrapper (M.add_list yts env') known e1 in
          known, e1') in
-      let zs = S.elements (S.diff (fv e1') (S.add x (S.of_list (List.map fst yts)))) in (* 自由変数のリスト *)
+      let zs = S.elements (S.diff (fv_node e1') (S.add x (S.of_list (List.map fst yts)))) in (* 自由変数のリスト *)
       let zts = List.map (fun z -> (z, M.find z env')) zs in (* ここで自由変数zの型を引くために引数envが必要 *)
       toplevel := { name = (Id.L(x), t); args = yts; formal_fv = zts; body = e1' } :: !toplevel; (* トップレベル関数を追加 *)
-      let e2' = g env' known' e2 in
-      if S.mem x (fv e2') then (* xが変数としてe2'に出現するか *)
+      let e2' = closure_wrapper env' known' e2 in
+      if S.mem x (fv_node e2') then (* xが変数としてe2'に出現するか *)
         MakeCls((x, t), { entry = Id.L(x); actual_fv = zs }, e2') (* 出現していたら削除しない *)
       else
         (Format.eprintf "eliminating closure(s) %s@." x;
-         e2') (* 出現しなければMakeClsを削除 *)
+         get_expr e2') (* 出現しなければMakeClsを削除 *)
   | KNormal.App(x, ys) when S.mem x known -> (* 関数適用の場合 (caml2html: closure_app) *)
       Format.eprintf "directly applying %s@." x;
       AppDir(Id.L(x), ys)
   | KNormal.App(f, xs) -> AppCls(f, xs)
   | KNormal.Tuple(xs) -> Tuple(xs)
-  | KNormal.LetTuple(xts, y, e) -> LetTuple(xts, y, g (M.add_list xts env) known e)
+  | KNormal.LetTuple(xts, y, e) -> LetTuple(xts, y, closure_wrapper (M.add_list xts env) known e)
   | KNormal.Get(x, y) -> Get(x, y)
   | KNormal.Put(x, y, z) -> Put(x, y, z)
   | KNormal.ExtArray(x) -> ExtArray(Id.L(x))
@@ -102,5 +113,66 @@ let rec g env known = function (* クロージャ変換ルーチン本体 (caml2
 
 let f e =
   toplevel := [];
-  let e' = g M.empty S.empty e in
+  let e' = closure_wrapper M.empty S.empty e in
   Prog(List.rev !toplevel, e')
+
+(* クロージャ変換後の式を出力する関数 *)
+let rec print_node indent (Loc(expr, _, _)) outchan =
+  print_expr indent expr outchan
+and print_expr indent expr outchan =
+  let pad = String.make indent ' ' in
+  let default_indent = 2 in
+  match expr with
+  | Unit -> Printf.fprintf outchan "%sUnit\n" pad
+  | Int(i) -> Printf.fprintf outchan "%sInt %d\n" pad i
+  | Float(d) -> Printf.fprintf outchan "%sFloat %f\n" pad d
+  | Neg(x) -> Printf.fprintf outchan "%sNeg %s\n" pad x
+  | Add(x, y) -> Printf.fprintf outchan "%sAdd %s, %s\n" pad x y
+  | Sub(x, y) -> Printf.fprintf outchan "%sSub %s, %s\n" pad x y
+  | FNeg(x) -> Printf.fprintf outchan "%sFNeg %s\n" pad x
+  | FAdd(x, y) -> Printf.fprintf outchan "%sFAdd %s, %s\n" pad x y
+  | FSub(x, y) -> Printf.fprintf outchan "%sFSub %s, %s\n" pad x y
+  | FMul(x, y) -> Printf.fprintf outchan "%sFMul %s, %s\n" pad x y
+  | FDiv(x, y) -> Printf.fprintf outchan "%sFDiv %s, %s\n" pad x y
+  | IfEq(x, y, e1, e2) ->
+      Printf.fprintf outchan "%sIfEq (%s, %s) then\n" pad x y;
+      print_node (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_node (indent + default_indent) e2 outchan
+  | IfLE(x, y, e1, e2) ->
+      Printf.fprintf outchan "%sIfLE (%s, %s) then\n" pad x y;
+      print_node (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_node (indent + default_indent) e2 outchan
+  | Let((x, t), e1, e2) ->
+      Printf.fprintf outchan "%sLet (%s, %s) =\n" pad x (Type.display_type t);
+      print_node (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%sin\n" pad;
+      print_node (indent + default_indent) e2 outchan
+  | Var(x) -> Printf.fprintf outchan "%sVar %s\n" pad x
+  | MakeCls((x, t), { entry = Id.L(l); actual_fv = ys }, e) ->
+      Printf.fprintf outchan "%sMakeCls (%s, %s, {%s, [%s]}) in\n"
+        pad x (Type.display_type t) l (Id.pp_list ys);
+      print_node (indent + default_indent) e outchan
+  | AppCls(x, ys) -> Printf.fprintf outchan "%sAppCls (%s, [%s])\n" pad x (Id.pp_list ys)
+  | AppDir(Id.L(x), ys) -> Printf.fprintf outchan "%sAppDir (%s, [%s])\n" pad x (Id.pp_list ys)
+  | Tuple(xs) -> Printf.fprintf outchan "%sTuple [%s]\n" pad (Id.pp_list xs)
+  | LetTuple(xts, y, e) ->
+      Printf.fprintf outchan "%sLetTuple ([%s], %s) in\n" pad (String.concat ", " (List.map (fun (x, t) -> x ^ ":" ^ Type.display_type t) xts)) y;
+      print_node (indent + default_indent) e outchan
+  | Get(x, y) -> Printf.fprintf outchan "%sGet (%s, %s)\n" pad x y
+  | Put(x, y, z) -> Printf.fprintf outchan "%sPut (%s, %s, %s)\n" pad x y z
+  | ExtArray(Id.L(x)) -> Printf.fprintf outchan "%sExtArray %s\n" pad x
+
+let print_fundef indent { name = (Id.L(fname), typ); args; formal_fv; body } outchan =
+  let pad = String.make indent ' ' in
+  Printf.fprintf outchan "%sFun %s : %s\n" pad fname (Type.display_type typ);
+  Printf.fprintf outchan "%s  Args: [%s]\n" pad (String.concat ", " (List.map (fun (x, t) -> x ^ ":" ^ Type.display_type t) args));
+  Printf.fprintf outchan "%s  FVs: [%s]\n" pad (String.concat ", " (List.map (fun (x, t) -> x ^ ":" ^ Type.display_type t) formal_fv));
+  Printf.fprintf outchan "%s  Body:\n" pad;
+  print_node (indent + 4) body outchan
+
+let print_prog indent (Prog(fundefs, main)) outchan =
+  List.iter (fun fd -> print_fundef indent fd outchan) fundefs;
+  Printf.fprintf outchan "%sMain:\n" (String.make indent ' ');
+  print_node (indent + 2) main outchan

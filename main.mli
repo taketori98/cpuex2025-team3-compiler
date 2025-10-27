@@ -4,4 +4,4 @@ val limit : int ref
 val string : string -> unit
 
 (** ファイルをコンパイルしてファイルに出力する *)
-val file : string -> unit
+val file : string -> string -> unit

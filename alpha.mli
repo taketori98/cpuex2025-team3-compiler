@@ -1,2 +1,2 @@
-val f : KNormal.t -> KNormal.t
-val g : Id.t M.t -> KNormal.t -> KNormal.t (* for Inline.g *)
+val f : KNormal.node -> KNormal.node
+val alpha_wrapper : Id.t M.t -> KNormal.node -> KNormal.node (* for Inline.g *)

@@ -2,8 +2,9 @@
 
 type id_or_imm = V of Id.t | C of int
 type t = (* 命令の列 (caml2html: sparcasm_t) *)
-  | Ans of exp
-  | Let of (Id.t * Type.t) * exp * t
+  | Ans of node
+  | Let of (Id.t * Type.t) * node * t
+and node = Loc of exp * Lexing.position * Lexing.position
 and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *)
   | Nop
   | Li of int
@@ -67,6 +68,7 @@ let rec remove_and_uniq xs = function
 
 (* free variables in the order of use (for spilling) (caml2html: sparcasm_fv) *)
 let fv_id_or_imm = function V(x) -> [x] | _ -> []
+
 let rec fv_exp = function
   | Nop | Li(_) | FLi(_) | SetL(_) | Comment(_) | Restore(_) -> []
   | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Save(x, _) -> [x]
@@ -77,10 +79,11 @@ let rec fv_exp = function
   | IfFEq(x, y, e1, e2) | IfFLE(x, y, e1, e2) -> x :: y :: remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
   | CallCls(x, ys, zs) -> x :: ys @ zs
   | CallDir(_, ys, zs) -> ys @ zs
+and fv_node = function Loc(t, _, _) -> fv_exp t
 and fv = function
-  | Ans(exp) -> fv_exp exp
-  | Let((x, t), exp, e) ->
-      fv_exp exp @ remove_and_uniq (S.singleton x) (fv e)
+  | Ans(node) -> fv_node node
+  | Let((x, t), node, e) ->
+      fv_node node @ remove_and_uniq (S.singleton x) (fv e)
 let fv e = remove_and_uniq S.empty (fv e)
 
 let rec concat e1 xt e2 =
@@ -89,3 +92,111 @@ let rec concat e1 xt e2 =
   | Let(yt, exp, e1') -> Let(yt, exp, concat e1' xt e2)
 
 let align i = (if i mod 8 = 0 then i else i + 4)
+
+(* asm出力用の関数 *)
+let rec print_t indent t outchan =
+  let pad = String.make indent ' ' in
+  let default_indent = 2 in
+  match t with
+  | Ans(exp) ->
+      Printf.fprintf outchan "%sAns\n" pad;
+      print_node (indent + default_indent) exp outchan
+  | Let((x, t), exp, e) ->
+      Printf.fprintf outchan "%sLet (%s, %s) =\n" pad x (Type.display_type t);
+      print_node (indent + default_indent) exp outchan;
+      Printf.fprintf outchan "%sin\n" pad;
+      print_t (indent + default_indent) e outchan
+and print_node indent (Loc(exp, _, _)) outchan =
+  print_exp indent exp outchan
+and print_exp indent exp outchan =
+  let pad = String.make indent ' ' in
+  let default_indent = 2 in
+  match exp with
+  | Nop -> Printf.fprintf outchan "%sNop\n" pad
+  | Li(i) -> Printf.fprintf outchan "%sLi %d\n" pad i
+  | FLi(Id.L(l)) -> Printf.fprintf outchan "%sFLi %s\n" pad l
+  | SetL(Id.L(l)) -> Printf.fprintf outchan "%sSetL %s\n" pad l
+  | Mr(x) -> Printf.fprintf outchan "%sMr %s\n" pad x
+  | Neg(x) -> Printf.fprintf outchan "%sNeg %s\n" pad x
+  | Add(x, V(y)) -> Printf.fprintf outchan "%sAdd %s, %s\n" pad x y
+  | Add(x, C(i)) -> Printf.fprintf outchan "%sAdd %s, %d\n" pad x i
+  | Sub(x, V(y)) -> Printf.fprintf outchan "%sSub %s, %s\n" pad x y
+  | Sub(x, C(i)) -> Printf.fprintf outchan "%sSub %s, %d\n" pad x i
+  | Slw(x, V(y)) -> Printf.fprintf outchan "%sSlw %s, %s\n" pad x y
+  | Slw(x, C(i)) -> Printf.fprintf outchan "%sSlw %s, %d\n" pad x i
+  | Lwz(x, V(y)) -> Printf.fprintf outchan "%sLwz %s, %s\n" pad x y
+  | Lwz(x, C(i)) -> Printf.fprintf outchan "%sLwz %s, %d\n" pad x i
+  | Stw(x, y, V(z)) -> Printf.fprintf outchan "%sStw %s, %s, %s\n" pad x y z
+  | Stw(x, y, C(i)) -> Printf.fprintf outchan "%sStw %s, %s, %d\n" pad x y i
+  | FMr(x) -> Printf.fprintf outchan "%sFMr %s\n" pad x
+  | FNeg(x) -> Printf.fprintf outchan "%sFNeg %s\n" pad x
+  | FAdd(x, y) -> Printf.fprintf outchan "%sFAdd %s, %s\n" pad x y
+  | FSub(x, y) -> Printf.fprintf outchan "%sFSub %s, %s\n" pad x y
+  | FMul(x, y) -> Printf.fprintf outchan "%sFMul %s, %s\n" pad x y
+  | FDiv(x, y) -> Printf.fprintf outchan "%sFDiv %s, %s\n" pad x y
+  | Lfd(x, V(y)) -> Printf.fprintf outchan "%sLfd %s, %s\n" pad x y
+  | Lfd(x, C(i)) -> Printf.fprintf outchan "%sLfd %s, %d\n" pad x i
+  | Stfd(x, y, V(z)) -> Printf.fprintf outchan "%sStfd %s, %s, %s\n" pad x y z
+  | Stfd(x, y, C(i)) -> Printf.fprintf outchan "%sStfd %s, %s, %d\n" pad x y i
+  | Comment(s) -> Printf.fprintf outchan "%s# %s\n" pad s
+  | IfEq(x, V(y), e1, e2) ->
+      Printf.fprintf outchan "%sIfEq (%s, %s) then\n" pad x y;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | IfEq(x, C(i), e1, e2) ->
+      Printf.fprintf outchan "%sIfEq (%s, %d) then\n" pad x i;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | IfLE(x, V(y), e1, e2) ->
+      Printf.fprintf outchan "%sIfLE (%s, %s) then\n" pad x y;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | IfLE(x, C(i), e1, e2) ->
+      Printf.fprintf outchan "%sIfLE (%s, %d) then\n" pad x i;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | IfGE(x, V(y), e1, e2) ->
+      Printf.fprintf outchan "%sIfGE (%s, %s) then\n" pad x y;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | IfGE(x, C(i), e1, e2) ->
+      Printf.fprintf outchan "%sIfGE (%s, %d) then\n" pad x i;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | IfFEq(x, y, e1, e2) ->
+      Printf.fprintf outchan "%sIfFEq (%s, %s) then\n" pad x y;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | IfFLE(x, y, e1, e2) ->
+      Printf.fprintf outchan "%sIfFLE (%s, %s) then\n" pad x y;
+      print_t (indent + default_indent) e1 outchan;
+      Printf.fprintf outchan "%selse\n" pad;
+      print_t (indent + default_indent) e2 outchan
+  | CallCls(x, ys, zs) ->
+      Printf.fprintf outchan "%sCallCls (%s, [%s], [%s])\n" pad x (Id.pp_list ys) (Id.pp_list zs)
+  | CallDir(Id.L(l), ys, zs) ->
+      Printf.fprintf outchan "%sCallDir (%s, [%s], [%s])\n" pad l (Id.pp_list ys) (Id.pp_list zs)
+  | Save(x, y) -> Printf.fprintf outchan "%sSave %s, %s\n" pad x y
+  | Restore(x) -> Printf.fprintf outchan "%sRestore %s\n" pad x
+
+let print_fundef indent { name = Id.L(l); args = xs; fargs = ys; body = e; ret = t } outchan =
+  let pad = String.make indent ' ' in
+  Printf.fprintf outchan "%sFunction %s:\n" pad l;
+  Printf.fprintf outchan "%s  Args: [%s]\n" pad (String.concat ", " xs);
+  Printf.fprintf outchan "%s  FArgs: [%s]\n" pad (String.concat ", " ys);
+  Printf.fprintf outchan "%s  Ret: %s\n" pad (Type.display_type t);
+  Printf.fprintf outchan "%s  Body:\n" pad;
+  print_t (indent + 4) e outchan
+
+let print_prog indent (Prog(data, fundefs, e)) outchan =
+  List.iter (fun (Id.L(l), d) -> Printf.fprintf outchan "%sData %s: %f\n" (String.make indent ' ') l d) data;
+  List.iter (fun fd -> print_fundef indent fd outchan) fundefs;
+  Printf.fprintf outchan "%sMain:\n" (String.make indent ' ');
+  print_t (indent + 2) e outchan
