@@ -32,6 +32,8 @@ and deref_term = function
   | Neg(e) -> Neg(deref_node e)
   | Add(e1, e2) -> Add(deref_node e1, deref_node e2)
   | Sub(e1, e2) -> Sub(deref_node e1, deref_node e2)
+  | Mul(e1, e2) -> Mul(deref_node e1, deref_node e2)
+  | Div(e1, e2) -> Div(deref_node e1, deref_node e2)
   | Eq(e1, e2) -> Eq(deref_node e1, deref_node e2)
   | LE(e1, e2) -> LE(deref_node e1, deref_node e2)
   | FNeg(e) -> FNeg(deref_node e)
@@ -134,7 +136,7 @@ and type_infer env expr pos_start pos_end = (* 型推論ルーチン (caml2html:
     | Neg(e) ->
         unify_with_context (Type.Int, None) (type_wrapper env e) 2 e None;
         Type.Int
-    | Add(e1, e2) | Sub(e1, e2) -> (* 足し算（と引き算）の型推論 (caml2html: typing_add) *)
+    | Add(e1, e2) | Sub(e1, e2) | Mul(e1, e2) | Div(e1, e2) -> (* 足し算（と引き算）の型推論 (caml2html: typing_add) *)
         unify_with_context (type_wrapper env e1) (type_wrapper env e2) 2 e1 None;
         Type.Int
     | FNeg(e) ->

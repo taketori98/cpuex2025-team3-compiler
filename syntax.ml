@@ -8,6 +8,8 @@ and expr = (* MinCamlの構文を表現するデータ型 (caml2html: syntax_t) 
   | Neg of node
   | Add of node * node
   | Sub of node * node
+  | Mul of node * node
+  | Div of node * node
   | FNeg of node
   | FAdd of node * node
   | FSub of node * node
@@ -48,6 +50,14 @@ let rec print_expr indent expr outchan =
       print_node (indent + default_indent) e2 outchan
   | Sub (e1, e2) ->
       Printf.fprintf outchan "%sSub\n" pad;
+      print_node (indent + default_indent) e1 outchan;
+      print_node (indent + default_indent) e2 outchan
+  | Mul (e1, e2) ->
+      Printf.fprintf outchan "%sMul\n" pad;
+      print_node (indent + default_indent) e1 outchan;
+      print_node (indent + default_indent) e2 outchan
+  | Div (e1, e2) ->
+      Printf.fprintf outchan "%sDiv\n" pad;
       print_node (indent + default_indent) e1 outchan;
       print_node (indent + default_indent) e2 outchan
   | FNeg e ->
