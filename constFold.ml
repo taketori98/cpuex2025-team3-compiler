@@ -38,7 +38,7 @@ and const_folder env = function (* 定数畳み込みルーチン本体 (caml2ht
   | IfLE(x, y, e1, e2) -> IfLE(x, y, const_wrapper env e1, const_wrapper env e2)
   | Let((x, t), e1, e2) -> (* letのケース (caml2html: constfold_let) *)
       let e1' = const_wrapper env e1 in
-      let e2' = const_wrapper env e2 in
+      let e2' = const_wrapper (M.add x (get_expr e1') env) e2 in
       Let((x, t), e1', e2')
   | LetRec({ name = x; args = ys; body = e1 }, e2) ->
       LetRec({ name = x; args = ys; body = const_wrapper env e1 }, const_wrapper env e2)
