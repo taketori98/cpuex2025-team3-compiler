@@ -15,6 +15,8 @@ type outchans = {
   closured: out_channel option;
   virtualed: out_channel option;
   alloced: out_channel option;
+  before_cse : out_channel option;
+  after_cse : out_channel option;
  }
 
 let close_all inchan outchans =
@@ -24,7 +26,9 @@ let close_all inchan outchans =
   (match outchans.normalized with | Some oc -> close_out oc | None -> ());
   (match outchans.closured with | Some oc -> close_out oc | None -> ());
   (match outchans.virtualed with | Some oc -> close_out oc | None -> ());
-  (match outchans.alloced with | Some oc -> close_out oc | None -> ())
+  (match outchans.alloced with | Some oc -> close_out oc | None -> ());
+  (match outchans.before_cse with | Some oc -> close_out oc | None -> ());
+  (match outchans.after_cse with | Some oc -> close_out oc | None -> ())
 
 let lexbuf outchans l =
   Id.counter := 0;
@@ -53,9 +57,17 @@ let lexbuf outchans l =
   (match outchans.normalized with
   | Some oc -> KNormal.print_node 0 normalized oc
   | None -> ());
+  let alphaed = Alpha.f normalized in
+  (match outchans.before_cse with
+  | Some oc -> KNormal.print_node 0 alphaed oc
+  | None -> ());
+  let cseed = Cse.f alphaed in
+  (match outchans.after_cse with
+  | Some oc -> KNormal.print_node 0 cseed oc
+  | None -> ());
   let closured = (Closure.f
        (iter !limit
-          (Alpha.f normalized))) in
+          (cseed))) in
   (match outchans.closured with
   | Some oc -> Closure.print_prog 0 closured oc
   | None -> ());
@@ -77,7 +89,9 @@ let string s =
       normalized = None;
       closured = None;
       virtualed = None;
-      alloced = None
+      alloced = None;
+      before_cse = None;
+      after_cse = None
     } in
   lexbuf outchan (Lexing.from_string s) (* 文字列をコンパイルして標準出力に表示する (caml2html: main_string) *)
 
@@ -90,6 +104,8 @@ let file f opt = (* ファイルをコンパイルしてファイルに出力す
     closured = if String.contains opt 'c' then Some(open_out (f ^ ".closured")) else None;
     virtualed = if String.contains opt 'v' then Some(open_out (f ^ ".virtualed")) else None;
     alloced = if String.contains opt 'a' then Some(open_out (f ^ ".alloced")) else None;
+    before_cse = Some(open_out (f ^ ".before_CSE"));
+    after_cse = Some(open_out (f ^ ".after_CSE"));
   } in
   try
     lexbuf outchans (Lexing.from_channel inchan);
