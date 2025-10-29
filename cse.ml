@@ -50,11 +50,13 @@ and cse_reducer env = function
             let new_env = CseMap.add expr x env in
             Let((x, t), Loc(expr, pos_start, pos_end), cse_wrapper new_env e2)
       else
-        Let((x, t), node, cse_wrapper env e2)
+        Let((x, t), node, cse_wrapper CseMap.empty e2)
   | IfEq(x, y, e1, e2) -> IfEq(x, y, cse_wrapper env e1, cse_wrapper env e2)
   | IfLE(x, y, e1, e2) -> IfLE(x, y, cse_wrapper env e1, cse_wrapper env e2)
   | LetRec({ name = xt; args = yts; body = e1 }, e2) ->
       LetRec({ name = xt; args = yts; body = cse_wrapper env e1 }, cse_wrapper env e2)
   | LetTuple(xts, y, e) ->
       LetTuple(xts, y, cse_wrapper env e)
-  | e -> cse_reducer env e
+  | e -> e
+
+let f = cse_wrapper CseMap.empty
