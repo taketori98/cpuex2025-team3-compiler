@@ -53,6 +53,8 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.Neg(x) -> Ans(make_loc (Neg(x)))
   | Closure.Add(x, y) -> Ans(make_loc (Add(x, V(y))))
   | Closure.Sub(x, y) -> Ans(make_loc (Sub(x, V(y))))
+  | Closure.Mul(x, y) -> Ans(make_loc (Mul(x, V(y))))
+  | Closure.Div(x, y) -> Ans(make_loc (Div(x, V(y))))
   | Closure.FNeg(x) -> Ans(make_loc (FNeg(x)))
   | Closure.FAdd(x, y) -> Ans(make_loc (FAdd(x, y)))
   | Closure.FSub(x, y) -> Ans(make_loc (FSub(x, y)))
@@ -60,12 +62,12 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.FDiv(x, y) -> Ans(make_loc (FDiv(x, y)))
   | Closure.IfEq(x, y, e1, e2) ->
       (match M.find x env with
-      | Type.Bool | Type.Int -> Ans(make_loc (IfEq(x, V(y), t_generator_wrapper env e1, t_generator_wrapper env e2)))
+      | Type.Bool | Type.Int -> Ans(make_loc (IfEq(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))
       | Type.Float -> Ans(make_loc (IfFEq(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))
       | _ -> failwith "equality supported only for bool, int, and float")
   | Closure.IfLE(x, y, e1, e2) ->
       (match M.find x env with
-      | Type.Bool | Type.Int -> Ans(make_loc (IfLE(x, V(y), t_generator_wrapper env e1, t_generator_wrapper env e2)))
+      | Type.Bool | Type.Int -> Ans(make_loc (IfLE(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))
       | Type.Float -> Ans(make_loc (IfFLE(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))
       | _ -> failwith "inequality supported only for bool, int, and float")
   | Closure.Let((x, t1), e1, e2) ->
