@@ -2,7 +2,7 @@ open Asm
 
 let rec simm_t env = function (* 命令列の16bit即値最適化 (caml2html: simm13_g) *)
   | Ans(node) -> Ans(simm_node env node)
-  | Let((x, t), Loc(Li(i), pos_start, pos_end), e) when -32768 <= i && i < 32768 ->
+  | Let((x, t), Loc(Li(i), pos_start, pos_end), e) when -512 <= i && i < 512 ->
       (* Format.eprintf "found simm16 %s = %d@." x i; *)
       let e' = simm_t (M.add x i env) e in
       if List.mem x (fv e') then Let((x, t), Loc(Li(i), pos_start, pos_end), e') else
@@ -25,12 +25,6 @@ and simm_exp env = function (* 各命令の16bit即値最適化 (caml2html: simm
   | Stw(x, y, V(z)) when M.mem z env -> Stw(x, y, C(M.find z env))
   | Lfd(x, V(y)) when M.mem y env -> Lfd(x, C(M.find y env))
   | Stfd(x, y, V(z)) when M.mem z env -> Stfd(x, y, C(M.find z env))
-  | IfEq(x, V(y), e1, e2) when M.mem y env -> IfEq(x, C(M.find y env), simm_t env e1, simm_t env e2)
-  | IfLE(x, V(y), e1, e2) when M.mem y env -> IfLE(x, C(M.find y env), simm_t env e1, simm_t env e2)
-  | IfGE(x, V(y), e1, e2) when M.mem y env -> IfGE(x, C(M.find y env), simm_t env e1, simm_t env e2)
-  | IfEq(x, V(y), e1, e2) when M.mem x env -> IfEq(y, C(M.find x env), simm_t env e1, simm_t env e2)
-  | IfLE(x, V(y), e1, e2) when M.mem x env -> IfGE(y, C(M.find x env), simm_t env e1, simm_t env e2)
-  | IfGE(x, V(y), e1, e2) when M.mem x env -> IfLE(y, C(M.find x env), simm_t env e1, simm_t env e2)
   | IfEq(x, y', e1, e2) -> IfEq(x, y', simm_t env e1, simm_t env e2)
   | IfLE(x, y', e1, e2) -> IfLE(x, y', simm_t env e1, simm_t env e2)
   | IfGE(x, y', e1, e2) -> IfGE(x, y', simm_t env e1, simm_t env e2)

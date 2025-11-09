@@ -46,10 +46,10 @@ let rec alloc dest cont regenv x t =
   assert (not (M.mem x regenv));
   let all =
     match t with
-    | Type.Unit -> ["%r0"] (* dummy *)
+    | Type.Unit -> ["%x0"] (* dummy *)
     | Type.Float -> allfregs
     | _ -> allregs in
-  if all = ["%r0"] then Alloc("%r0") else (* [XX] ad hoc optimization *)
+  if all = ["%x0"] then Alloc("%x0") else (* [XX] ad hoc optimization *)
   if is_reg x then Alloc(x) else
   let free = fv cont in
   try
@@ -129,7 +129,10 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
   | Neg(x) -> (Ans(make_loc (Neg(find x Type.Int regenv))), regenv)
   | Add(x, y') -> (Ans(make_loc (Add(find x Type.Int regenv, find' y' regenv))), regenv)
   | Sub(x, y') -> (Ans(make_loc (Sub(find x Type.Int regenv, find' y' regenv))), regenv)
+  | Mul(x, y') -> (Ans(make_loc (Mul(find x Type.Int regenv, find' y' regenv))), regenv)
+  | Div(x, y') -> (Ans(make_loc (Div(find x Type.Int regenv, find' y' regenv))), regenv)
   | Slw(x, y') -> (Ans(make_loc (Slw(find x Type.Int regenv, find' y' regenv))), regenv)
+  | Srw(x, y') -> (Ans(make_loc (Srw(find x Type.Int regenv, find' y' regenv))), regenv)
   | Lwz(x, y') -> (Ans(make_loc (Lwz(find x Type.Int regenv, find' y' regenv))), regenv)
   | Stw(x, y, z') -> (Ans(make_loc (Stw(find x Type.Int regenv, find y Type.Int regenv, find' z' regenv))), regenv)
   | FMr(x) -> (Ans(make_loc (FMr(find x Type.Float regenv))), regenv)
@@ -140,9 +143,9 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
   | FDiv(x, y) -> (Ans(make_loc (FDiv(find x Type.Float regenv, find y Type.Float regenv))), regenv)
   | Lfd(x, y') -> (Ans(make_loc (Lfd(find x Type.Int regenv, find' y' regenv))), regenv)
   | Stfd(x, y, z') -> (Ans(make_loc (Stfd(find x Type.Float regenv, find y Type.Int regenv, find' z' regenv))), regenv)
-  | IfEq(x, y', e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfEq(find x Type.Int regenv, find' y' regenv, e1', e2')) e1 e2 pos_start pos_end
-  | IfLE(x, y', e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfLE(find x Type.Int regenv, find' y' regenv, e1', e2')) e1 e2 pos_start pos_end
-  | IfGE(x, y', e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfGE(find x Type.Int regenv, find' y' regenv, e1', e2')) e1 e2 pos_start pos_end
+  | IfEq(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfEq(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
+  | IfLE(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfLE(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
+  | IfGE(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfGE(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
   | IfFEq(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfFEq(find x Type.Float regenv, find y Type.Float regenv, e1', e2')) e1 e2 pos_start pos_end
   | IfFLE(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfFLE(find x Type.Float regenv, find y Type.Float regenv, e1', e2')) e1 e2 pos_start pos_end
   | CallCls(x, ys, zs) as exp ->

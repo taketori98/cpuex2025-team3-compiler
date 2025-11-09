@@ -7,31 +7,34 @@ type t = (* 命令の列 (caml2html: sparcasm_t) *)
 and node = Loc of exp * Lexing.position * Lexing.position
 and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *)
   | Nop
-  | Li of int
-  | FLi of Id.l
-  | SetL of Id.l
-  | Mr of Id.t
-  | Neg of Id.t
-  | Add of Id.t * id_or_imm
-  | Sub of Id.t * id_or_imm
-  | Slw of Id.t * id_or_imm
-  | Lwz of Id.t * id_or_imm
-  | Stw of Id.t * Id.t * id_or_imm
-  | FMr of Id.t
-  | FNeg of Id.t
-  | FAdd of Id.t * Id.t
-  | FSub of Id.t * Id.t
-  | FMul of Id.t * Id.t
-  | FDiv of Id.t * Id.t
-  | Lfd of Id.t * id_or_imm
-  | Stfd of Id.t * Id.t * id_or_imm
-  | Comment of string
+  | Li of int (* load immediate、疑似命令 *)
+  | FLi of Id.l (* load float immediate、疑似命令 *)
+  | SetL of Id.l (* set label、疑似命令 *)
+  | Mr of Id.t (* move register、疑似命令 *)
+  | Neg of Id.t (* negate、疑似命令 *)
+  | Add of Id.t * id_or_imm (* add *)
+  | Sub of Id.t * id_or_imm (* subtract *)
+  | Mul of Id.t * id_or_imm (* multiply、どこかで左シフトにする *)
+  | Div of Id.t * id_or_imm (* divide、どこかで右シフトにする *)
+  | Slw of Id.t * id_or_imm (* shift left word *)
+  | Srw of Id.t * id_or_imm (* shift right word *)
+  | Lwz of Id.t * id_or_imm (* load word, オリジナルはlwzなので要修正 *)
+  | Stw of Id.t * Id.t * id_or_imm (* store word *)
+  | FMr of Id.t (* floating move register、疑似命令? *)
+  | FNeg of Id.t (* floating negate、疑似命令 *)
+  | FAdd of Id.t * Id.t (* floating add *)
+  | FSub of Id.t * Id.t (* floating subtract *)
+  | FMul of Id.t * Id.t (* floating multiply *)
+  | FDiv of Id.t * Id.t (* floating divide *)
+  | Lfd of Id.t * id_or_imm (* load floating double *)
+  | Stfd of Id.t * Id.t * id_or_imm (* store floating double *)
+  | Comment of string (* コメント *)
   (* virtual instructions *)
-  | IfEq of Id.t * id_or_imm * t * t
-  | IfLE of Id.t * id_or_imm * t * t
-  | IfGE of Id.t * id_or_imm * t * t (* 左右対称ではないので必要 *)
-  | IfFEq of Id.t * Id.t * t * t
-  | IfFLE of Id.t * Id.t * t * t
+  | IfEq of Id.t * Id.t * t * t (* beq, bne *)
+  | IfLE of Id.t * Id.t * t * t (* ble, bgt *)
+  | IfGE of Id.t * Id.t * t * t (* bge, blt *)
+  | IfFEq of Id.t * Id.t * t * t (* feq *)
+  | IfFLE of Id.t * Id.t * t * t (* fle *)
   (* closure address, integer arguments, and float arguments *)
   | CallCls of Id.t * Id.t list * Id.t list
   | CallDir of Id.l * Id.t list * Id.t list
@@ -44,20 +47,18 @@ type prog = Prog of (Id.l * float) list * fundef list * t
 let fletd(x, e1, e2) = Let((x, Type.Float), e1, e2)
 let seq(e1, e2) = Let((Id.gentmp Type.Unit, Type.Unit), e1, e2)
 
-let regs = (* Array.init 27 (fun i -> Printf.sprintf "_R_%d" i) *)
-  [| "%r2"; "%r5"; "%r6"; "%r7"; "%r8"; "%r9"; "%r10";
-     "%r11"; "%r12"; "%r13"; "%r14"; "%r15"; "%r16"; "%r17"; "%r18";
-     "%r19"; "%r20"; "%r21"; "%r22"; "%r23"; "%r24"; "%r25"; "%r26";
-     "%r27"; "%r28"; "%r29"; "%r30" |]
+let regs = (* s/tは一旦区別しない *)
+  [| "%x5"; "%x6"; "%x7"; "%x8"; "%x9"; "%x10"; "%x11"; "%x12"; "%x13"; "%x14"; "%x15"; |]
 let fregs = Array.init 32 (fun i -> Printf.sprintf "%%f%d" i)
 let allregs = Array.to_list regs
 let allfregs = Array.to_list fregs
-let reg_cl = regs.(Array.length regs - 1) (* closure address (caml2html: sparcasm_regcl) *)
-let reg_sw = regs.(Array.length regs - 2) (* temporary for swap *)
+let reg_ra = "%x1" (* return address *)
+let reg_sp = "%x2" (* stack pointer *)
+let reg_hp = "%x3" (* heap pointer (caml2html: sparcasm_reghp) *)
+let reg_tmp = "%x4" (* [XX] ad hoc *)
+let reg_cl = "%x5" (* closure address (caml2html: sparcasm_regcl) *)
+let reg_sw = "%x8" (* temporary for swap *)
 let reg_fsw = fregs.(Array.length fregs - 1) (* temporary for swap *)
-let reg_sp = "%r3" (* stack pointer *)
-let reg_hp = "%r4" (* heap pointer (caml2html: sparcasm_reghp) *)
-let reg_tmp = "%r31" (* [XX] ad hoc *)
 let is_reg x = (x.[0] = '%')
 
 (* super-tenuki *)
@@ -72,10 +73,10 @@ let fv_id_or_imm = function V(x) -> [x] | _ -> []
 let rec fv_exp = function
   | Nop | Li(_) | FLi(_) | SetL(_) | Comment(_) | Restore(_) -> []
   | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Save(x, _) -> [x]
-  | Add(x, y') | Sub(x, y') | Slw(x, y') | Lfd(x, y') | Lwz(x, y') -> x :: fv_id_or_imm y'
+  | Add(x, y') | Sub(x, y') | Mul(x, y') | Div(x, y') | Slw(x, y') | Srw(x, y') | Lfd(x, y') | Lwz(x, y') -> x :: fv_id_or_imm y'
   | Stw(x, y, z') | Stfd(x, y, z') -> x :: y :: fv_id_or_imm z'
   | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) -> [x; y]
-  | IfEq(x, y', e1, e2) | IfLE(x, y', e1, e2) | IfGE(x, y', e1, e2) ->  x :: fv_id_or_imm y' @ remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
+  | IfEq(x, y, e1, e2) | IfLE(x, y, e1, e2) | IfGE(x, y, e1, e2) ->  x :: y :: remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
   | IfFEq(x, y, e1, e2) | IfFLE(x, y, e1, e2) -> x :: y :: remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
   | CallCls(x, ys, zs) -> x :: ys @ zs
   | CallDir(_, ys, zs) -> ys @ zs
@@ -122,8 +123,14 @@ and print_exp indent exp outchan =
   | Add(x, C(i)) -> Printf.fprintf outchan "%sAdd %s, %d\n" pad x i
   | Sub(x, V(y)) -> Printf.fprintf outchan "%sSub %s, %s\n" pad x y
   | Sub(x, C(i)) -> Printf.fprintf outchan "%sSub %s, %d\n" pad x i
+  | Mul(x, V(y)) -> Printf.fprintf outchan "%sMul %s, %s\n" pad x y
+  | Mul(x, C(i)) -> Printf.fprintf outchan "%sMul %s, %d\n" pad x i
+  | Div(x, V(y)) -> Printf.fprintf outchan "%sDiv %s, %s\n" pad x y
+  | Div(x, C(i)) -> Printf.fprintf outchan "%sDiv %s, %d\n" pad x i
   | Slw(x, V(y)) -> Printf.fprintf outchan "%sSlw %s, %s\n" pad x y
   | Slw(x, C(i)) -> Printf.fprintf outchan "%sSlw %s, %d\n" pad x i
+  | Srw(x, V(y)) -> Printf.fprintf outchan "%sSrw %s, %s\n" pad x y
+  | Srw(x, C(i)) -> Printf.fprintf outchan "%sSrw %s, %d\n" pad x i
   | Lwz(x, V(y)) -> Printf.fprintf outchan "%sLwz %s, %s\n" pad x y
   | Lwz(x, C(i)) -> Printf.fprintf outchan "%sLwz %s, %d\n" pad x i
   | Stw(x, y, V(z)) -> Printf.fprintf outchan "%sStw %s, %s, %s\n" pad x y z
@@ -139,33 +146,18 @@ and print_exp indent exp outchan =
   | Stfd(x, y, V(z)) -> Printf.fprintf outchan "%sStfd %s, %s, %s\n" pad x y z
   | Stfd(x, y, C(i)) -> Printf.fprintf outchan "%sStfd %s, %s, %d\n" pad x y i
   | Comment(s) -> Printf.fprintf outchan "%s# %s\n" pad s
-  | IfEq(x, V(y), e1, e2) ->
+  | IfEq(x, y, e1, e2) ->
       Printf.fprintf outchan "%sIfEq (%s, %s) then\n" pad x y;
       print_t (indent + default_indent) e1 outchan;
       Printf.fprintf outchan "%selse\n" pad;
       print_t (indent + default_indent) e2 outchan
-  | IfEq(x, C(i), e1, e2) ->
-      Printf.fprintf outchan "%sIfEq (%s, %d) then\n" pad x i;
-      print_t (indent + default_indent) e1 outchan;
-      Printf.fprintf outchan "%selse\n" pad;
-      print_t (indent + default_indent) e2 outchan
-  | IfLE(x, V(y), e1, e2) ->
+  | IfLE(x, y, e1, e2) ->
       Printf.fprintf outchan "%sIfLE (%s, %s) then\n" pad x y;
       print_t (indent + default_indent) e1 outchan;
       Printf.fprintf outchan "%selse\n" pad;
       print_t (indent + default_indent) e2 outchan
-  | IfLE(x, C(i), e1, e2) ->
-      Printf.fprintf outchan "%sIfLE (%s, %d) then\n" pad x i;
-      print_t (indent + default_indent) e1 outchan;
-      Printf.fprintf outchan "%selse\n" pad;
-      print_t (indent + default_indent) e2 outchan
-  | IfGE(x, V(y), e1, e2) ->
+  | IfGE(x, y, e1, e2) ->
       Printf.fprintf outchan "%sIfGE (%s, %s) then\n" pad x y;
-      print_t (indent + default_indent) e1 outchan;
-      Printf.fprintf outchan "%selse\n" pad;
-      print_t (indent + default_indent) e2 outchan
-  | IfGE(x, C(i), e1, e2) ->
-      Printf.fprintf outchan "%sIfGE (%s, %d) then\n" pad x i;
       print_t (indent + default_indent) e1 outchan;
       Printf.fprintf outchan "%selse\n" pad;
       print_t (indent + default_indent) e2 outchan
