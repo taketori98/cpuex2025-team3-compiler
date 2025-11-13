@@ -20,6 +20,20 @@ let rec arg_wrapper env subst app_idx = function
 and arg_flatter env subst app_idx pos_start pos_end expr =
   let make_knode expr = make_knode_base expr pos_start pos_end in
   match expr with
+  | IfEq (x, y, e1, e2) ->
+    let (new_subnode1, _) = arg_wrapper env subst app_idx e1 in
+    let (new_subnode2, _) = arg_wrapper env subst app_idx e2 in
+    let new_expr = IfEq(x, y, new_subnode1, new_subnode2) in
+    (new_expr, subst)
+  | IfLE (x, y, e1, e2) ->
+    let (new_subnode1, _) = arg_wrapper env subst app_idx e1 in
+    let (new_subnode2, _) = arg_wrapper env subst app_idx e2 in
+    let new_expr = IfLE(x, y, new_subnode1, new_subnode2) in
+    (new_expr, subst)
+  | Let((x, t), e1, e2) ->
+    let (new_e1, new_subst) = arg_wrapper env subst app_idx e1 in
+    let (new_e2, _) = arg_wrapper env new_subst app_idx e2 in
+    (Let((x, t), new_e1, new_e2), new_subst)
   | LetRec({ name = (x, t); args = yts; body = e1 }, e2) ->
     let new_env = M.add_list yts env in
     let (new_e1, new_subst) = arg_wrapper new_env subst app_idx e1 in
@@ -47,7 +61,7 @@ and arg_flatter env subst app_idx pos_start pos_end expr =
     (* e1に対してとりあえず何について変換したかの情報をもらってくる *)
     (* e2についてはf (1, 2)をf 1 2のように変換 *)
     (* f aとなっていた場合どうするか? let (tmp1, tmp2) = aを挟むしか無いかも *)
-  | LetTuple(xts, y, e) as old_expr ->
+  | LetTuple(xts, y, e) ->
       (match (M.find_opt y env) with
       | Some y_t ->
         (match M.find_opt y subst with
@@ -76,7 +90,10 @@ and arg_flatter env subst app_idx pos_start pos_end expr =
             Let((y, y_t), tupled_arg, new_expr)
           in (inserted_let, new_subst)
         )
-      | None -> (old_expr, subst)
+      | None ->
+        let (new_subnode, _) = arg_wrapper env subst app_idx e in
+        let new_expr = LetTuple(xts, y, new_subnode) in
+        (new_expr, subst)
       )
       (*
       引数たちの中にyと一致するものがあるかを見る
