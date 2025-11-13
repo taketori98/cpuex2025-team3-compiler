@@ -17,7 +17,8 @@ type outchans = {
   alloced: out_channel option;
   before_cse : out_channel option;
   before_tace : out_channel option;
-  after_tace: out_channel option
+  after_tace: out_channel option;
+  after_iter: out_channel option
  }
 
 let close_all inchan outchans =
@@ -30,7 +31,8 @@ let close_all inchan outchans =
   (match outchans.alloced with | Some oc -> close_out oc | None -> ());
   (match outchans.before_cse with | Some oc -> close_out oc | None -> ());
   (match outchans.before_tace with | Some oc -> close_out oc | None -> ());
-  (match outchans.after_tace with | Some oc -> close_out oc | None -> ())
+  (match outchans.after_tace with | Some oc -> close_out oc | None -> ());
+  (match outchans.after_iter with | Some oc -> close_out oc | None -> ())
 
 let lexbuf outchans l =
   Id.counter := 0;
@@ -71,9 +73,13 @@ let lexbuf outchans l =
   (match outchans.after_tace with
   | Some oc -> KNormal.print_node 0 aflatterned oc
   | None -> ());
-  let closured = (Closure.f
-       (iter !limit
-          (aflatterned))) in
+  let itered =
+    iter !limit
+      (aflatterned) in
+  (match outchans.after_iter with
+  | Some oc -> KNormal.print_node 0 itered oc
+  | None -> ());
+  let closured = Closure.f itered in
   (match outchans.closured with
   | Some oc -> Closure.print_prog 0 closured oc
   | None -> ());
@@ -98,7 +104,8 @@ let string s =
       alloced = None;
       before_cse = None;
       before_tace = None;
-      after_tace = None
+      after_tace = None;
+      after_iter = None
     } in
   lexbuf outchan (Lexing.from_string s) (* 文字列をコンパイルして標準出力に表示する (caml2html: main_string) *)
 
@@ -115,7 +122,8 @@ let file f opt = (* ファイルをコンパイルしてファイルに出力す
     after_cse = Some(open_out (f ^ ".after_CSE")); *)
     before_cse = None;
     before_tace = Some(open_out (f ^ ".before_TACE"));
-    after_tace = Some(open_out (f ^ ".after_TACE"))
+    after_tace = Some(open_out (f ^ ".after_TACE"));
+    after_iter = Some(open_out (f ^ ".after_ITER"))
   } in
   try
     lexbuf outchans (Lexing.from_channel inchan);
