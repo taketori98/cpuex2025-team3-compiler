@@ -3,7 +3,7 @@ let limit = ref 1000
 let rec iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *)
   Format.eprintf "iteration %d@." n;
   if n = 0 then e else
-  let e' = Elim.wrapper (ConstFold.f (Inline.f (Assoc.wrapper (Beta.f e)))) in
+  let e' = ArgFlat.f (Elim.wrapper (ConstFold.f (Inline.f (Assoc.wrapper (Beta.f e))))) in
   if e = e' then e else
   iter (n - 1) e'
 
@@ -16,7 +16,8 @@ type outchans = {
   virtualed: out_channel option;
   alloced: out_channel option;
   before_cse : out_channel option;
-  after_cse : out_channel option;
+  before_tace : out_channel option;
+  after_tace: out_channel option
  }
 
 let close_all inchan outchans =
@@ -28,13 +29,14 @@ let close_all inchan outchans =
   (match outchans.virtualed with | Some oc -> close_out oc | None -> ());
   (match outchans.alloced with | Some oc -> close_out oc | None -> ());
   (match outchans.before_cse with | Some oc -> close_out oc | None -> ());
-  (match outchans.after_cse with | Some oc -> close_out oc | None -> ())
+  (match outchans.before_tace with | Some oc -> close_out oc | None -> ());
+  (match outchans.after_tace with | Some oc -> close_out oc | None -> ())
 
 let lexbuf outchans l =
   Id.counter := 0;
   Typing.extenv := M.empty;
   (* 以下中間出力に対応 *)
-  let parsed = 
+  let parsed =
     try
       MyParser.exp MyLexer.token l
     with
@@ -45,7 +47,7 @@ let lexbuf outchans l =
   (match outchans.parsed with
   | Some oc -> Syntax.print_node 0 parsed oc
   | None -> ());
-  let typed = 
+  let typed =
     try
       Typing.f parsed
     with
@@ -62,12 +64,16 @@ let lexbuf outchans l =
   | Some oc -> KNormal.print_node 0 alphaed oc
   | None -> ());
   let cseed = Cse.f alphaed in
-  (match outchans.after_cse with
+  (match outchans.before_tace with
   | Some oc -> KNormal.print_node 0 cseed oc
+  | None -> ());
+  let aflatterned = ArgFlat.f cseed in
+  (match outchans.after_tace with
+  | Some oc -> KNormal.print_node 0 aflatterned oc
   | None -> ());
   let closured = (Closure.f
        (iter !limit
-          (cseed))) in
+          (aflatterned))) in
   (match outchans.closured with
   | Some oc -> Closure.print_prog 0 closured oc
   | None -> ());
@@ -91,7 +97,8 @@ let string s =
       virtualed = None;
       alloced = None;
       before_cse = None;
-      after_cse = None
+      before_tace = None;
+      after_tace = None
     } in
   lexbuf outchan (Lexing.from_string s) (* 文字列をコンパイルして標準出力に表示する (caml2html: main_string) *)
 
@@ -104,8 +111,11 @@ let file f opt = (* ファイルをコンパイルしてファイルに出力す
     closured = if String.contains opt 'c' then Some(open_out (f ^ ".closured")) else None;
     virtualed = if String.contains opt 'v' then Some(open_out (f ^ ".virtualed")) else None;
     alloced = if String.contains opt 'a' then Some(open_out (f ^ ".alloced")) else None;
-    before_cse = Some(open_out (f ^ ".before_CSE"));
-    after_cse = Some(open_out (f ^ ".after_CSE"));
+    (* before_cse = Some(open_out (f ^ ".before_CSE"));
+    after_cse = Some(open_out (f ^ ".after_CSE")); *)
+    before_cse = None;
+    before_tace = Some(open_out (f ^ ".before_TACE"));
+    after_tace = Some(open_out (f ^ ".after_TACE"))
   } in
   try
     lexbuf outchans (Lexing.from_channel inchan);

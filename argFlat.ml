@@ -125,7 +125,7 @@ and arg_flatter env subst app_idx pos_start pos_end expr =
     | None -> (old_expr, subst))
   | e -> (e, subst)
 
-let f = arg_wrapper M.empty M.empty M.empty
+let f = fun e -> fst (arg_wrapper M.empty M.empty M.empty e)
 
 (*
     環境としてfのyargsの情報たちをもっておく
