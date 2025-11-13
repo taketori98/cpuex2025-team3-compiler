@@ -55,8 +55,8 @@ and arg_flatter env subst app_idx pos_start pos_end expr =
     let Fun(_, old_x_t2) = t in
     let new_x_t = Fun ((List.map (fun (_, t) -> t) new_args), old_x_t2) in
     let new_app_idx = M.add x current_app_idx app_idx in
-    let (new_e2, _) = arg_wrapper env subst new_app_idx e2 in
-    (LetRec({ name = (x, new_x_t); args = new_args; body = new_e1 }, new_e2), subst)
+    let (new_e2, _) = arg_wrapper new_env new_subst new_app_idx e2 in
+    (LetRec({ name = (x, new_x_t); args = new_args; body = new_e1 }, new_e2), new_subst)
     (* yts: (x, t) list *)
     (* e1に対してとりあえず何について変換したかの情報をもらってくる *)
     (* e2についてはf (1, 2)をf 1 2のように変換 *)

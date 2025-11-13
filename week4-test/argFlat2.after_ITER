@@ -1,0 +1,19 @@
+LetRec f.8: (Int * Int * Int -> Int) (Ti21: Int, Ti25: Int, Ti26: Int) =
+  Let (Ti7.20, Int) =
+    Add (Ti21, Ti25)
+  in
+    Add (Ti7.20, Ti26)
+in
+  Let (Ti1.12, Int) =
+    Int 1
+  in
+    Let (Ti2.14, Int) =
+      Int 2
+    in
+      Let (Ti3.15, Int) =
+        Int 3
+      in
+        Let (Ti6.10, Int) =
+          App (f.8, [Ti1.12, Ti2.14, Ti3.15])
+        in
+          ExtFunApp (print_int, [Ti6.10])

@@ -1,0 +1,16 @@
+LetRec f
+  Arg a
+  LetTuple
+    x
+    y
+    Var a
+    Add
+      Var x
+      Var y
+  App
+    Var print_int
+    App
+      Var f
+      Tuple
+        Int 1
+        Int 2
