@@ -21,19 +21,19 @@ and arg_flatter env subst app_idx pos_start pos_end expr =
   let make_knode expr = make_knode_base expr pos_start pos_end in
   match expr with
   | IfEq (x, y, e1, e2) ->
-    let (new_subnode1, _) = arg_wrapper env subst app_idx e1 in
-    let (new_subnode2, _) = arg_wrapper env subst app_idx e2 in
+    let (new_subnode1, subst1) = arg_wrapper env subst app_idx e1 in
+    let (new_subnode2, subst2) = arg_wrapper env subst1 app_idx e2 in
     let new_expr = IfEq(x, y, new_subnode1, new_subnode2) in
-    (new_expr, subst)
+    (new_expr, subst2)
   | IfLE (x, y, e1, e2) ->
-    let (new_subnode1, _) = arg_wrapper env subst app_idx e1 in
-    let (new_subnode2, _) = arg_wrapper env subst app_idx e2 in
+    let (new_subnode1, subst1) = arg_wrapper env subst app_idx e1 in
+    let (new_subnode2, subst2) = arg_wrapper env subst1 app_idx e2 in
     let new_expr = IfLE(x, y, new_subnode1, new_subnode2) in
-    (new_expr, subst)
+    (new_expr, subst2)
   | Let((x, t), e1, e2) ->
-    let (new_e1, new_subst) = arg_wrapper env subst app_idx e1 in
-    let (new_e2, _) = arg_wrapper env new_subst app_idx e2 in
-    (Let((x, t), new_e1, new_e2), new_subst)
+    let (new_e1, subst1) = arg_wrapper env subst app_idx e1 in
+    let (new_e2, subst2) = arg_wrapper env subst1 app_idx e2 in
+    (Let((x, t), new_e1, new_e2), subst2)
   | LetRec({ name = (x, t); args = yts; body = e1 }, e2) ->
     let new_env = M.add_list yts env in
     let (new_e1, new_subst) = arg_wrapper new_env subst app_idx e1 in
@@ -80,14 +80,14 @@ and arg_flatter env subst app_idx pos_start pos_end expr =
             List.map (fun (_, t) -> (Id.gentmp t, t)) xts
           in
           let new_subst = M.add y target subst in
-          let new_expr =
+          let new_node =
             List.fold_right2
             (fun (x, t) target acc -> make_knode (Let((x, t), make_knode (Var(fst target)), acc)))
             xts target e
           in
           let tupled_arg = make_knode (Tuple (List.map (fun (x, _) -> x) target)) in
           let inserted_let =
-            Let((y, y_t), tupled_arg, new_expr)
+            Let((y, y_t), tupled_arg, new_node)
           in (inserted_let, new_subst)
         )
       | None ->
