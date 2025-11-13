@@ -38,7 +38,8 @@ and arg_flatter env subst app_idx pos_start pos_end expr =
         (List.mapi (fun i (id, y_t) -> (i, id, y_t)) yts)
         ([], IdxMap.empty)
     in
-    let new_x_t = Type.Tuple (List.map (fun (_, t) -> t) new_args) in
+    let Fun(_, old_x_t2) = t in
+    let new_x_t = Fun ((List.map (fun (_, t) -> t) new_args), old_x_t2) in
     let new_app_idx = M.add x current_app_idx app_idx in
     let (new_e2, _) = arg_wrapper env subst new_app_idx e2 in
     (LetRec({ name = (x, new_x_t); args = new_args; body = new_e1 }, new_e2), subst)
