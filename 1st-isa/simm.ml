@@ -1,6 +1,6 @@
 open Asm
 
-let rec simm_t env = function (* 命令列の16bit即値最適化 (caml2html: simm13_g) *)
+let rec simm_t env = function (* 命令列の10bit即値最適化 (caml2html: simm13_g) *)
   | Ans(node) -> Ans(simm_node env node)
   | Let((x, t), Loc(Li(i), pos_start, pos_end), e) when -512 <= i && i < 512 ->
       (* Format.eprintf "found simm16 %s = %d@." x i; *)
@@ -16,10 +16,12 @@ and simm_node env = function
   | Loc(e, pos_start, pos_end) ->
       let e' = simm_exp env e in
       Loc(e', pos_start, pos_end)
-and simm_exp env = function (* 各命令の16bit即値最適化 (caml2html: simm13_gprime) *)
+and simm_exp env = function (* 各命令の10bit即値最適化 (caml2html: simm13_gprime) *)
   | Add(x, V(y)) when M.mem y env -> Add(x, C(M.find y env))
   | Add(x, V(y)) when M.mem x env -> Add(y, C(M.find x env))
   | Sub(x, V(y)) when M.mem y env -> Sub(x, C(M.find y env))
+  | Xor(x, V(y)) when M.mem y env -> Xor(x, C(M.find y env))
+  | Xor(x, V(y)) when M.mem x env -> Xor(y, C(M.find x env))
   | Slw(x, V(y)) when M.mem y env -> Slw(x, C(M.find y env))
   | Lwz(x, V(y)) when M.mem y env -> Lwz(x, C(M.find y env))
   | Stw(x, y, V(z)) when M.mem z env -> Stw(x, y, C(M.find z env))
@@ -32,8 +34,8 @@ and simm_exp env = function (* 各命令の16bit即値最適化 (caml2html: simm
   | IfFLE(x, y, e1, e2) -> IfFLE(x, y, simm_t env e1, simm_t env e2)
   | e -> e
 
-let h { name = l; args = xs; fargs = ys; body = e; ret = t } = (* トップレベル関数の16bit即値最適化 *)
+let h { name = l; args = xs; fargs = ys; body = e; ret = t } = (* トップレベル関数の10bit即値最適化 *)
   { name = l; args = xs; fargs = ys; body = simm_t M.empty e; ret = t }
 
-let f (Prog(data, fundefs, e)) = (* プログラム全体の16bit即値最適化 *)
+let f (Prog(data, fundefs, e)) = (* プログラム全体の10bit即値最適化 *)
   Prog(data, List.map h fundefs, simm_t M.empty e)

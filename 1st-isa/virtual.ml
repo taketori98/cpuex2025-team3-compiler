@@ -60,6 +60,7 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.FSub(x, y) -> Ans(make_loc (FSub(x, y)))
   | Closure.FMul(x, y) -> Ans(make_loc (FMul(x, y)))
   | Closure.FDiv(x, y) -> Ans(make_loc (FDiv(x, y)))
+  | Closure.Xor(x, y) -> Ans(make_loc (Xor(x, V(y))))
   | Closure.IfEq(x, y, e1, e2) ->
       (match M.find x env with
       | Type.Bool | Type.Int -> Ans(make_loc (IfEq(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))

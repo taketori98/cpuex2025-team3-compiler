@@ -13,6 +13,7 @@ and expr =
   | FSub of Id.t * Id.t
   | FMul of Id.t * Id.t
   | FDiv of Id.t * Id.t
+  | Xor of Id.t * Id.t
   | IfEq of Id.t * Id.t * node * node
   | IfLE of Id.t * Id.t * node * node
   | Let of (Id.t * Type.t) * node * node

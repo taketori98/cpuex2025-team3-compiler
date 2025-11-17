@@ -12,6 +12,7 @@ exception MyParseError of int * int
 %token <int> INT
 %token <float> FLOAT
 %token NOT
+%token XOR
 %token MINUS
 %token PLUS
 %token AST
@@ -53,6 +54,7 @@ exception MyParseError of int * int
 %left EQUAL LESS_GREATER LESS GREATER LESS_EQUAL GREATER_EQUAL
 %left PLUS MINUS PLUS_DOT MINUS_DOT
 %left AST SLASH AST_DOT SLASH_DOT
+%left XOR
 %right prec_unary_minus
 %left prec_app
 %left DOT
@@ -85,6 +87,8 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
 | NOT exp
     %prec prec_app
     { pos (Not($2)) }
+| exp XOR exp
+    { pos (Xor($1, $3)) }
 | MINUS exp
     %prec prec_unary_minus
     { pos (

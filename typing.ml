@@ -133,6 +133,10 @@ and type_infer env expr pos_start pos_end = (* 型推論ルーチン (caml2html:
     | Not(e) ->
         unify_with_context (Type.Bool, None) (type_wrapper env e) 2 e None;
         Type.Bool
+    | Xor(e1, e2) ->
+        unify_with_context (Type.Bool, None) (type_wrapper env e1) 2 e1 None;
+        unify_with_context (Type.Bool, None) (type_wrapper env e2) 2 e2 None;
+        Type.Bool
     | Neg(e) ->
         unify_with_context (Type.Int, None) (type_wrapper env e) 2 e None;
         Type.Int

@@ -15,6 +15,7 @@ and expr =
   | FSub of Id.t * Id.t
   | FMul of Id.t * Id.t
   | FDiv of Id.t * Id.t
+  | Xor of Id.t * Id.t
   | IfEq of Id.t * Id.t * node * node (* 比較 + 分岐 (caml2html: knormal_branch) *)
   | IfLE of Id.t * Id.t * node * node (* 比較 + 分岐 *)
   | Let of (Id.t * Type.t) * node * node
@@ -34,7 +35,7 @@ let rec fv_node = function
 and fv = function (* 式に出現する（自由な）変数 (caml2html: knormal_fv) *)
   | Unit | Int(_) | Float(_) | ExtArray(_) -> S.empty
   | Neg(x) | FNeg(x) -> S.singleton x
-  | Add(x, y) | Sub(x, y) | Mul(x, y) | Div(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Get(x, y) -> S.of_list [x; y]
+  | Add(x, y) | Sub(x, y) | Mul(x, y) | Div(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Xor(x, y) | Get(x, y) -> S.of_list [x; y]
   | IfEq(x, y, e1, e2) | IfLE(x, y, e1, e2) -> S.add x (S.add y (S.union (fv_node e1) (fv_node e2)))
   | Let((x, t), e1, e2) -> S.union (fv_node e1) (S.remove x (fv_node e2))
   | Var(x) -> S.singleton x
@@ -72,8 +73,11 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
   | Syntax.Int(i) -> Int(i), Type.Int
   | Syntax.Float(d) -> Float(d), Type.Float
   | Syntax.Not(n) ->
-      let expr = Syntax.If(n, make_node (Syntax.Bool(false)), make_node (Syntax.Bool(true))) in
-      knormal_applier env pos_start pos_end expr
+      knormal_applier env pos_start pos_end (Syntax.Sub(make_node (Syntax.Int(1)), n)) (* notを整数の引き算で表現 *)
+  | Syntax.Xor(n1, n2) ->
+      insert_let pos_start pos_end (knormal_wrapper env n1)
+        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+            (fun y -> Xor(x, y), Type.Int)) (* 型検査を通っているから最後はint *)
   | Syntax.Neg(n) ->
       insert_let pos_start pos_end (knormal_wrapper env n)
         (fun x -> Neg(x), Type.Int)
@@ -237,6 +241,7 @@ and print_expr indent t outchan =
   | FSub (x, y) -> Printf.fprintf outchan "%sFSub (%s, %s)\n" pad x y
   | FMul (x, y) -> Printf.fprintf outchan "%sFMul (%s, %s)\n" pad x y
   | FDiv (x, y) -> Printf.fprintf outchan "%sFDiv (%s, %s)\n" pad x y
+  | Xor (x, y) -> Printf.fprintf outchan "%sXor (%s, %s)\n" pad x y
   | IfEq (x, y, e1, e2) ->
       Printf.fprintf outchan "%sIfEq (%s, %s)\n" pad x y;
       Printf.fprintf outchan "%sthen\n" (pad ^ String.make default_indent ' ');

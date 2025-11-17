@@ -20,6 +20,7 @@ and beta_reducer env = function (* β簡約ルーチン本体 (caml2html: beta_g
   | FSub(x, y) -> FSub(find x env, find y env)
   | FMul(x, y) -> FMul(find x env, find y env)
   | FDiv(x, y) -> FDiv(find x env, find y env)
+  | Xor(x, y) -> Xor(find x env, find y env)
   | IfEq(x, y, e1, e2) -> IfEq(find x env, find y env, beta_wrapper env e1, beta_wrapper env e2)
   | IfLE(x, y, e1, e2) -> IfLE(find x env, find y env, beta_wrapper env e1, beta_wrapper env e2)
   | Let((x, t), e1, e2) -> (* letのβ簡約 (caml2html: beta_let) *)
