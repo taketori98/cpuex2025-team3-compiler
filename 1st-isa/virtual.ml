@@ -67,7 +67,7 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
       | _ -> failwith "equality supported only for bool, int, and float")
   | Closure.IfLE(x, y, e1, e2) ->
       (match M.find x env with
-      | Type.Bool | Type.Int -> Ans(make_loc (IfLE(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))
+      | Type.Bool | Type.Int -> Ans(make_loc (IfGE(y, x, t_generator_wrapper env e1, t_generator_wrapper env e2)))
       | Type.Float -> Ans(make_loc (IfFLE(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))
       | _ -> failwith "inequality supported only for bool, int, and float")
   | Closure.Let((x, t1), e1, e2) ->

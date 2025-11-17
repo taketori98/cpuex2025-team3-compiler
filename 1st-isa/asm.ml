@@ -31,7 +31,7 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
   | Comment of string (* コメント *)
   (* virtual instructions *)
   | IfEq of Id.t * Id.t * t * t (* beq, bne *)
-  | IfLE of Id.t * Id.t * t * t (* ble, bgt *)
+  | IfLE of Id.t * Id.t * t * t (* ble, bgt / isa的に不要だが一旦残しておく *)
   | IfGE of Id.t * Id.t * t * t (* bge, blt *)
   | IfFEq of Id.t * Id.t * t * t (* feq *)
   | IfFLE of Id.t * Id.t * t * t (* fle *)
@@ -48,16 +48,17 @@ let fletd(x, e1, e2) = Let((x, Type.Float), e1, e2)
 let seq(e1, e2) = Let((Id.gentmp Type.Unit, Type.Unit), e1, e2)
 
 let regs = (* s/tは一旦区別しない *)
-  [| "%x5"; "%x6"; "%x7"; "%x8"; "%x9"; "%x10"; "%x11"; "%x12"; "%x13"; "%x14"; "%x15"; |]
+  [| "%s0"; "%s1"; "%s2"; "%t0"; "%t1"; "%t2"; "%t3"; "%t4"; "%t5"; "%t6"; "%t7"; |]
 let fregs = Array.init 32 (fun i -> Printf.sprintf "%%f%d" i)
 let allregs = Array.to_list regs
 let allfregs = Array.to_list fregs
-let reg_ra = "%x1" (* return address *)
-let reg_sp = "%x2" (* stack pointer *)
-let reg_hp = "%x3" (* heap pointer (caml2html: sparcasm_reghp) *)
-let reg_tmp = "%x4" (* [XX] ad hoc *)
-let reg_cl = "%x5" (* closure address (caml2html: sparcasm_regcl) *)
-let reg_sw = "%x8" (* temporary for swap *)
+let reg_zero = "%zero" (* zero register *)
+let reg_ra = "%ra" (* return address *)
+let reg_sp = "%sp" (* stack pointer *)
+let reg_hp = "%hp" (* heap pointer (caml2html: sparcasm_reghp) *)
+let reg_tmp = "%tmp" (* [XX] ad hoc *)
+let reg_cl = "%s0" (* closure address (caml2html: sparcasm_regcl) *)
+let reg_sw = "%t0" (* temporary for swap *)
 let reg_fsw = fregs.(Array.length fregs - 1) (* temporary for swap *)
 let is_reg x = (x.[0] = '%')
 
