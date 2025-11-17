@@ -1,35 +1,35 @@
 LetRec fib: (Int -> Int) (n: Int) =
-  Let (Ti3, Int) =
+  Let (Ti2, Int) =
     Int 1
   in
-    IfLE (n, Ti3)
+    IfLE (n, Ti2)
       then
         Var n
       else
-        Let (Ti6, Int) =
-          Let (Ti5, Int) =
-            Let (Ti4, Int) =
+        Let (Ti5, Int) =
+          Let (Ti4, Int) =
+            Let (Ti3, Int) =
               Int 1
             in
-              Sub (n, Ti4)
+              Sub (n, Ti3)
           in
-            App (fib, [Ti5])
+            App (fib, [Ti4])
         in
-          Let (Ti9, Int) =
-            Let (Ti8, Int) =
-              Let (Ti7, Int) =
+          Let (Ti8, Int) =
+            Let (Ti7, Int) =
+              Let (Ti6, Int) =
                 Int 2
               in
-                Sub (n, Ti7)
+                Sub (n, Ti6)
             in
-              App (fib, [Ti8])
+              App (fib, [Ti7])
           in
-            Add (Ti6, Ti9)
+            Add (Ti5, Ti8)
 in
-  Let (Ti2, Int) =
+  Let (x, Int) =
     Let (Ti1, Int) =
-      Int 30
+      Int 10
     in
       App (fib, [Ti1])
   in
-    ExtFunApp (print_int, [Ti2])
+    Unit

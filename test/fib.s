@@ -1,61 +1,54 @@
 	.text
 	.global _min_caml_start
 	.align 2
-fib.10:
-	li	x6, 1	! line 2
-	bgt	x5, x6, ble_else.24	! line 2-3
+fib.9:
+	li	s1, 1	! line 2
+	blt	s1, s0, bge_else.23	! line 2-3
 	ret
-ble_else.24:
-	subi	x6, x5, 1	! line 3
-	sw	x5, 0(x2)	! line 3
-	mv	x4, x1	! line 3
-	mv	x5, x6	! line 3
-	sw	x4, 4(x2)	! line 3
-	addi	x2, x2, 8	! line 3
-	jal	x1, fib.10	! line 3
-	subi	x2, x2, 8	! line 3
-	lw	x4, 4(x2)	! line 3
-	mv	x1, x4	! line 3
-	lw	x6, 0(x2)	! line 3
-	subi	x6, x6, 2	! line 3
-	sw	x5, 4(x2)	! line 3
-	mv	x4, x1	! line 3
-	mv	x5, x6	! line 3
-	sw	x4, 12(x2)	! line 3
-	addi	x2, x2, 16	! line 3
-	jal	x1, fib.10	! line 3
-	subi	x2, x2, 16	! line 3
-	lw	x4, 12(x2)	! line 3
-	mv	x1, x4	! line 3
-	lw	x6, 4(x2)	! line 3
-	add	x5, x6, x5	! line 3
+bge_else.23:
+	subi	s1, s0, 1	! line 3
+	sw	s0, 0(sp)	! line 3
+	mv	tmp, ra	! line 3
+	mv	s0, s1	! line 3
+	sw	tmp, 4(sp)	! line 3
+	addi	sp, sp, 8	! line 3
+	jal	ra, fib.9	! line 3
+	subi	sp, sp, 8	! line 3
+	lw	tmp, 4(sp)	! line 3
+	mv	ra, tmp	! line 3
+	lw	s1, 0(sp)	! line 3
+	subi	s1, s1, 2	! line 3
+	sw	s0, 4(sp)	! line 3
+	mv	tmp, ra	! line 3
+	mv	s0, s1	! line 3
+	sw	tmp, 12(sp)	! line 3
+	addi	sp, sp, 16	! line 3
+	jal	ra, fib.9	! line 3
+	subi	sp, sp, 16	! line 3
+	lw	tmp, 12(sp)	! line 3
+	mv	ra, tmp	! line 3
+	lw	s1, 4(sp)	! line 3
+	add	s0, s1, s0	! line 3
 	ret
 _min_caml_start: # main entry point
 	addi sp, sp, -96
-	sw x1, 92(sp)
-	sw x5, 88(sp)
-	sw x6, 84(sp)
-	sw x7, 80(sp)
+	sw ra, 92(sp)
+	sw s0, 88(sp)
+	sw s1, 84(sp)
+	sw s2, 80(sp)
 #	main program starts
-	li	x5, 30	! line 4
-	mv	x4, x1	! line 4
-	sw	x4, 4(x2)	! line 4
-	addi	x2, x2, 8	! line 4
-	jal	x1, fib.10	! line 4
-	subi	x2, x2, 8	! line 4
-	lw	x4, 4(x2)	! line 4
-	mv	x1, x4	! line 4
-	mv	x4, x1	! line 4
-	sw	x4, 4(x2)	! line 4
-	addi	x2, x2, 8	! line 4
-	jal	x1, min_caml_print_int	! line 4
-	subi	x2, x2, 8	! line 4
-	lw	x4, 4(x2)	! line 4
-	mv	x1, x4	! line 4
+	li	s0, 10	! line 4
+	mv	tmp, ra	! line 4
+	sw	tmp, 4(sp)	! line 4
+	addi	sp, sp, 8	! line 4
+	jal	ra, fib.9	! line 4
+	subi	sp, sp, 8	! line 4
+	lw	tmp, 4(sp)	! line 4
+	mv	ra, tmp	! line 4
 #	main program ends
-	lw x1, 92(sp)
-	lw x5, 88(sp)
-	lw x6, 84(sp)
-	lw x7, 80(sp)
+	lw ra, 92(sp)
+	lw s0, 88(sp)
+	lw s1, 84(sp)
+	lw s2, 80(sp)
 	addi sp, sp, 96
 	ret
