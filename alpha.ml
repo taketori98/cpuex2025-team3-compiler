@@ -22,6 +22,7 @@ and alpha_converter env = function (* α変換ルーチン本体 (caml2html: alp
   | FSub(x, y) -> FSub(find x env, find y env)
   | FMul(x, y) -> FMul(find x env, find y env)
   | FDiv(x, y) -> FDiv(find x env, find y env)
+  | Xor(x, y) -> Xor(find x env, find y env)
   | IfEq(x, y, e1, e2) -> IfEq(find x env, find y env, alpha_wrapper env e1, alpha_wrapper env e2)
   | IfLE(x, y, e1, e2) -> IfLE(find x env, find y env, alpha_wrapper env e1, alpha_wrapper env e2)
   | Let((x, t), e1, e2) -> (* letのα変換 (caml2html: alpha_let) *)

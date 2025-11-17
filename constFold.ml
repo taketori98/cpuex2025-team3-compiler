@@ -32,6 +32,7 @@ and const_folder env = function (* 定数畳み込みルーチン本体 (caml2ht
   | FSub(x, y) when memf x env && memf y env -> Float(findf x env -. findf y env)
   | FMul(x, y) when memf x env && memf y env -> Float(findf x env *. findf y env)
   | FDiv(x, y) when memf x env && memf y env -> Float(findf x env /. findf y env)
+  | Xor(x, y) when memi x env && memi y env -> Int(findi x env lxor findi y env)
   | IfEq(x, y, e1, e2) when memi x env && memi y env -> if findi x env = findi y env then get_expr (const_wrapper env e1) else get_expr (const_wrapper env e2)
   | IfEq(x, y, e1, e2) when memf x env && memf y env -> if findf x env = findf y env then get_expr (const_wrapper env e1) else get_expr (const_wrapper env e2)
   | IfEq(x, y, e1, e2) -> IfEq(x, y, const_wrapper env e1, const_wrapper env e2)

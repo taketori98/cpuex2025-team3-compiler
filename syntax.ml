@@ -5,6 +5,7 @@ and expr = (* MinCamlの構文を表現するデータ型 (caml2html: syntax_t) 
   | Int of int
   | Float of float
   | Not of node
+  | Xor of node * node
   | Neg of node
   | Add of node * node
   | Sub of node * node
@@ -41,6 +42,10 @@ let rec print_expr indent expr outchan =
   | Not e ->
       Printf.fprintf outchan "%sNot\n" pad;
       print_node (indent + default_indent) e outchan
+  | Xor (e1, e2) ->
+      Printf.fprintf outchan "%sXor\n" pad;
+      print_node (indent + default_indent) e1 outchan;
+      print_node (indent + default_indent) e2 outchan
   | Neg e ->
       Printf.fprintf outchan "%sNeg\n" pad;
       print_node (indent + default_indent) e outchan
