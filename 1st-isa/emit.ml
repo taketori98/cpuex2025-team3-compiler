@@ -281,9 +281,9 @@ let f oc (Prog(fdata, fundefs, e)) =
   (* 戻りアドレスを一時退避 *)
   Printf.fprintf oc "\taddi sp, sp, -%d\n" frame_size;
   Printf.fprintf oc "\tsw %s, %d(sp)\n" (reg reg_ra) (frame_size - 4);
-  Printf.fprintf oc "\tsw x5, %d(sp)\n" (frame_size - 8);
-  Printf.fprintf oc "\tsw x6, %d(sp)\n" (frame_size - 12);
-  Printf.fprintf oc "\tsw x7, %d(sp)\n" (frame_size - 16);
+  Printf.fprintf oc "\tsw s0, %d(sp)\n" (frame_size - 8);
+  Printf.fprintf oc "\tsw s1, %d(sp)\n" (frame_size - 12);
+  Printf.fprintf oc "\tsw s2, %d(sp)\n" (frame_size - 16);
 
   Printf.fprintf oc "#\tmain program starts\n";
   stackset := S.empty;
@@ -293,8 +293,8 @@ let f oc (Prog(fdata, fundefs, e)) =
 
   (* フレーム復元 *)
   Printf.fprintf oc "\tlw %s, %d(sp)\n" (reg reg_ra) (frame_size - 4);
-  Printf.fprintf oc "\tlw x5, %d(sp)\n" (frame_size - 8);
-  Printf.fprintf oc "\tlw x6, %d(sp)\n" (frame_size - 12);
-  Printf.fprintf oc "\tlw x7, %d(sp)\n" (frame_size - 16);
+  Printf.fprintf oc "\tlw s0, %d(sp)\n" (frame_size - 8);
+  Printf.fprintf oc "\tlw s1, %d(sp)\n" (frame_size - 12);
+  Printf.fprintf oc "\tlw s2, %d(sp)\n" (frame_size - 16);
   Printf.fprintf oc "\taddi sp, sp, %d\n" frame_size;
   Printf.fprintf oc "\tret\n";
