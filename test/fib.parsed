@@ -19,5 +19,5 @@ LetRec fib
   Let x
     App
       Var fib
-      Int 10
+      Int 5
     Unit
