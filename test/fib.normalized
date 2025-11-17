@@ -28,7 +28,7 @@ LetRec fib: (Int -> Int) (n: Int) =
 in
   Let (x, Int) =
     Let (Ti1, Int) =
-      Int 10
+      Int 5
     in
       App (fib, [Ti1])
   in

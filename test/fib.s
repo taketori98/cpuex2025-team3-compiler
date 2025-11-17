@@ -37,7 +37,7 @@ _min_caml_start: # main entry point
 	sw s1, 84(sp)
 	sw s2, 80(sp)
 #	main program starts
-	li	s0, 10	! line 4
+	li	s0, 5	! line 4
 	mv	tmp, ra	! line 4
 	sw	tmp, 4(sp)	! line 4
 	addi	sp, sp, 8	! line 4
