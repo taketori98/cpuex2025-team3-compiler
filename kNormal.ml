@@ -73,7 +73,7 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
   | Syntax.Int(i) -> Int(i), Type.Int
   | Syntax.Float(d) -> Float(d), Type.Float
   | Syntax.Not(n) ->
-      knormal_applier env pos_start pos_end (Syntax.Sub(make_node (Syntax.Int(1)), n)) (* notを整数の引き算で表現 *)
+      knormal_applier env pos_start pos_end (Syntax.Xor(n, make_node (Syntax.Bool(true))))
   | Syntax.Xor(n1, n2) ->
       insert_let pos_start pos_end (knormal_wrapper env n1)
         (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)

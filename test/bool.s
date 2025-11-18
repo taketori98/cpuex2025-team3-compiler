@@ -8,8 +8,7 @@ f.6:
 	xor	s0, s0, s1	! line 7
 	ret
 beq_else.18:
-	li	s0, 1	! line 4
-	sub	s0, s0, s1	! line 4
+	xori	s0, s1, 1	! line 4
 	ret
 _min_caml_start: # main entry point
 	addi sp, sp, -96
