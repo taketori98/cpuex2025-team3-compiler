@@ -146,7 +146,7 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
   | Syntax.Var(x) -> (* 外部配列の参照 (caml2html: knormal_extarray) *)
       (match M.find x !Typing.extenv with
       | Type.Array(_) as t -> ExtArray x, t
-      | _ -> failwith (Printf.sprintf "external variable %s does not have an array type" x))
+      | t -> failwith (Printf.sprintf "external variable %s does not have an array type: %s" x (Type.display_type t)))
   | Syntax.LetRec({ Syntax.name = (x, t); Syntax.args = yts; Syntax.body = n1 }, n2) ->
       let env' = M.add x t env in
       let n2', t2 = knormal_wrapper env' n2 in
