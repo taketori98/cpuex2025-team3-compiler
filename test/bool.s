@@ -2,13 +2,13 @@
 	.global _min_caml_start
 	.align 2
 f.6:
-	li	s2, 0	! line 3-8
-	bne	s0, s2, beq_else.18	! line 3-8
-	xori	s0, s0, 0	! line 6
-	xor	s0, s0, s1	! line 7
+	li	s2, 0	! line 2-7
+	bne	s0, s2, beq_else.18	! line 2-7
+	xori	s0, s0, 0	! line 5
+	xor	s0, s0, s1	! line 6
 	ret
 beq_else.18:
-	xori	s0, s1, 1	! line 4
+	xori	s0, s1, 1	! line 3
 	ret
 _min_caml_start: # main entry point
 	addi sp, sp, -96
@@ -17,15 +17,15 @@ _min_caml_start: # main entry point
 	sw s1, 84(sp)
 	sw s2, 80(sp)
 #	main program starts
-	li	s0, 1	! line 10
-	li	s1, 0	! line 10
-	mv	tmp, ra	! line 10
-	sw	tmp, 4(sp)	! line 10
-	addi	sp, sp, 8	! line 10
-	jal	ra, f.6	! line 10
-	subi	sp, sp, 8	! line 10
-	lw	tmp, 4(sp)	! line 10
-	mv	ra, tmp	! line 10
+	li	s0, 1	! line 9
+	li	s1, 0	! line 9
+	mv	tmp, ra	! line 9
+	sw	tmp, 4(sp)	! line 9
+	addi	sp, sp, 8	! line 9
+	jal	ra, f.6	! line 9
+	subi	sp, sp, 8	! line 9
+	lw	tmp, 4(sp)	! line 9
+	mv	ra, tmp	! line 9
 #	main program ends
 	lw ra, 92(sp)
 	lw s0, 88(sp)

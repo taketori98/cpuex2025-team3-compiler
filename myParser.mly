@@ -87,8 +87,8 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
 | NOT exp
     %prec prec_app
     { pos (Not($2)) }
-| exp XOR exp
-    { pos (Xor($1, $3)) }
+| XOR simple_exp simple_exp
+    { pos (Xor($2, $3)) }
 | MINUS exp
     %prec prec_unary_minus
     { pos (
