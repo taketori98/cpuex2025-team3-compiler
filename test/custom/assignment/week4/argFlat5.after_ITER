@@ -1,0 +1,35 @@
+LetRec f.13: (Int * Int * Int * Int * Int * Int -> Int) (Ti35: Int, Ti36: Int, Ti39: Int, Ti40: Int, Ti41: Int, Ti42: Int) =
+  IfLE (Ti35, Ti36)
+    then
+      Let (Ti11.34, Int) =
+        Add (Ti35, Ti39)
+      in
+        Add (Ti11.34, Ti40)
+    else
+      Let (Ti12.31, Int) =
+        Add (Ti41, Ti36)
+      in
+        Add (Ti12.31, Ti42)
+in
+  Let (Ti1.25, Int) =
+    Int 1
+  in
+    Let (Ti2.26, Int) =
+      Int 2
+    in
+      Let (Ti4.23, Int) =
+        Int 3
+      in
+        Let (Ti5.24, Int) =
+          Int 4
+        in
+          Let (Ti7.21, Int) =
+            Int 5
+          in
+            Let (Ti8.22, Int) =
+              Int 6
+            in
+              Let (Ti10.17, Int) =
+                App (f.13, [Ti1.25, Ti2.26, Ti4.23, Ti5.24, Ti7.21, Ti8.22])
+              in
+                ExtFunApp (print_int, [Ti10.17])

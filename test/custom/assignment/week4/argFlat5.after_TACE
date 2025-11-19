@@ -1,0 +1,56 @@
+LetRec f.13: (Int * Int * (Int * Int) * (Int * Int) -> Int) (Ti35: Int, Ti36: Int, b.15: (Int * Int), c.16: (Int * Int)) =
+  Let (a.14, (Int * Int)) =
+    Tuple [Ti35, Ti36]
+  in
+    Let (x1.27, Int) =
+      Var Ti35
+    in
+      Let (y1.28, Int) =
+        Var Ti36
+      in
+        IfLE (x1.27, y1.28)
+          then
+            LetTuple (x2.32: Int, y2.33: Int) = b.15 in
+              Let (Ti11.34, Int) =
+                Add (x1.27, x2.32)
+              in
+                Add (Ti11.34, y2.33)
+          else
+            LetTuple (x3.29: Int, y3.30: Int) = c.16 in
+              Let (Ti12.31, Int) =
+                Add (x3.29, y1.28)
+              in
+                Add (Ti12.31, y3.30)
+in
+  Let (Ti10.17, Int) =
+    Let (Tt3.18, (Int * Int)) =
+      Let (Ti1.25, Int) =
+        Int 1
+      in
+        Let (Ti2.26, Int) =
+          Int 2
+        in
+          Tuple [Ti1.25, Ti2.26]
+    in
+      Let (Tt6.19, (Int * Int)) =
+        Let (Ti4.23, Int) =
+          Int 3
+        in
+          Let (Ti5.24, Int) =
+            Int 4
+          in
+            Tuple [Ti4.23, Ti5.24]
+      in
+        Let (Tt9.20, (Int * Int)) =
+          Let (Ti7.21, Int) =
+            Int 5
+          in
+            Let (Ti8.22, Int) =
+              Int 6
+            in
+              Tuple [Ti7.21, Ti8.22]
+        in
+          LetTuple (Ti37: Int, Ti38: Int) = Tt3.18 in
+            App (f.13, [Ti37, Ti38, Tt6.19, Tt9.20])
+  in
+    ExtFunApp (print_int, [Ti10.17])
