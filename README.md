@@ -52,6 +52,15 @@ dune exec -- mincaml --help
 
 <!-- TODO: ここに最適化をまとめた表をかく -->
 
+### ブランチ
+
+- `main`: メインブランチ。
+  - `ocaml/base`: MinCaml 改造版のベースブランチ。
+    - `ocaml/feature/xxx`: 機能開発用ブランチ。
+    - `ocaml/assignment/base`: コンパイラ実験課題用ブランチ。`~/weekxx/public` に各週の提出物を保管。
+
+※Ocaml 以外の言語(Rust など)で開発する可能性を考慮しプレフィックス`ocaml/`をつけている。
+
 ### ベース
 
 - MinCaml
