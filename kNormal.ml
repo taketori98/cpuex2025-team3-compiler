@@ -8,11 +8,14 @@ and expr =
   | Neg of Id.t
   | Add of Id.t * Id.t
   | Sub of Id.t * Id.t
+  | Mul of Id.t * Id.t
+  | Div of Id.t * Id.t
   | FNeg of Id.t
   | FAdd of Id.t * Id.t
   | FSub of Id.t * Id.t
   | FMul of Id.t * Id.t
   | FDiv of Id.t * Id.t
+  | Xor of Id.t * Id.t
   | IfEq of Id.t * Id.t * node * node (* 比較 + 分岐 (caml2html: knormal_branch) *)
   | IfLE of Id.t * Id.t * node * node (* 比較 + 分岐 *)
   | Let of (Id.t * Type.t) * node * node
@@ -32,7 +35,7 @@ let rec fv_node = function
 and fv = function (* 式に出現する（自由な）変数 (caml2html: knormal_fv) *)
   | Unit | Int(_) | Float(_) | ExtArray(_) -> S.empty
   | Neg(x) | FNeg(x) -> S.singleton x
-  | Add(x, y) | Sub(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Get(x, y) -> S.of_list [x; y]
+  | Add(x, y) | Sub(x, y) | Mul(x, y) | Div(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Xor(x, y) | Get(x, y) -> S.of_list [x; y]
   | IfEq(x, y, e1, e2) | IfLE(x, y, e1, e2) -> S.add x (S.add y (S.union (fv_node e1) (fv_node e2)))
   | Let((x, t), e1, e2) -> S.union (fv_node e1) (S.remove x (fv_node e2))
   | Var(x) -> S.singleton x
@@ -70,8 +73,11 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
   | Syntax.Int(i) -> Int(i), Type.Int
   | Syntax.Float(d) -> Float(d), Type.Float
   | Syntax.Not(n) ->
-      let expr = Syntax.If(n, make_node (Syntax.Bool(false)), make_node (Syntax.Bool(true))) in
-      knormal_applier env pos_start pos_end expr
+      knormal_applier env pos_start pos_end (Syntax.Xor(n, make_node (Syntax.Bool(true))))
+  | Syntax.Xor(n1, n2) ->
+      insert_let pos_start pos_end (knormal_wrapper env n1)
+        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+            (fun y -> Xor(x, y), Type.Int)) (* 型検査を通っているから最後はint *)
   | Syntax.Neg(n) ->
       insert_let pos_start pos_end (knormal_wrapper env n)
         (fun x -> Neg(x), Type.Int)
@@ -83,6 +89,14 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
       insert_let pos_start pos_end (knormal_wrapper env n1)
         (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
             (fun y -> Sub(x, y), Type.Int))
+  | Syntax.Mul(n1, n2) ->
+      insert_let pos_start pos_end (knormal_wrapper env n1)
+        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+            (fun y -> Mul(x, y), Type.Int))
+  | Syntax.Div(n1, n2) ->
+      insert_let pos_start pos_end (knormal_wrapper env n1)
+        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+            (fun y -> Div(x, y), Type.Int))
   | Syntax.FNeg(n) ->
       insert_let pos_start pos_end (knormal_wrapper env n)
         (fun x -> FNeg(x), Type.Float)
@@ -132,7 +146,7 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
   | Syntax.Var(x) -> (* 外部配列の参照 (caml2html: knormal_extarray) *)
       (match M.find x !Typing.extenv with
       | Type.Array(_) as t -> ExtArray x, t
-      | _ -> failwith (Printf.sprintf "external variable %s does not have an array type" x))
+      | t -> failwith (Printf.sprintf "external variable %s does not have an array type: %s" x (Type.display_type t)))
   | Syntax.LetRec({ Syntax.name = (x, t); Syntax.args = yts; Syntax.body = n1 }, n2) ->
       let env' = M.add x t env in
       let n2', t2 = knormal_wrapper env' n2 in
@@ -220,11 +234,14 @@ and print_expr indent t outchan =
   | Neg x -> Printf.fprintf outchan "%sNeg %s\n" pad x
   | Add (x, y) -> Printf.fprintf outchan "%sAdd (%s, %s)\n" pad x y
   | Sub (x, y) -> Printf.fprintf outchan "%sSub (%s, %s)\n" pad x y
+  | Mul (x, y) -> Printf.fprintf outchan "%sMul (%s, %s)\n" pad x y
+  | Div (x, y) -> Printf.fprintf outchan "%sDiv (%s, %s)\n" pad x y
   | FNeg x -> Printf.fprintf outchan "%sFNeg %s\n" pad x
   | FAdd (x, y) -> Printf.fprintf outchan "%sFAdd (%s, %s)\n" pad x y
   | FSub (x, y) -> Printf.fprintf outchan "%sFSub (%s, %s)\n" pad x y
   | FMul (x, y) -> Printf.fprintf outchan "%sFMul (%s, %s)\n" pad x y
   | FDiv (x, y) -> Printf.fprintf outchan "%sFDiv (%s, %s)\n" pad x y
+  | Xor (x, y) -> Printf.fprintf outchan "%sXor (%s, %s)\n" pad x y
   | IfEq (x, y, e1, e2) ->
       Printf.fprintf outchan "%sIfEq (%s, %s)\n" pad x y;
       Printf.fprintf outchan "%sthen\n" (pad ^ String.make default_indent ' ');
