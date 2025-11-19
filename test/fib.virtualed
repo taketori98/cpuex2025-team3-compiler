@@ -1,0 +1,42 @@
+Function fib.10:
+  Args: [n.11]
+  FArgs: []
+  Ret: Int
+  Body:
+    Let (Ti3.14, Int) =
+      Li 1
+    in
+      Ans
+        IfLE (n.11, Ti3.14) then
+          Ans
+            Mr n.11
+        else
+          Let (Ti4.20, Int) =
+            Li 1
+          in
+            Let (Ti5.19, Int) =
+              Sub n.11, Ti4.20
+            in
+              Let (Ti6.15, Int) =
+                CallDir (fib.10, [Ti5.19], [])
+              in
+                Let (Ti7.18, Int) =
+                  Li 2
+                in
+                  Let (Ti8.17, Int) =
+                    Sub n.11, Ti7.18
+                  in
+                    Let (Ti9.16, Int) =
+                      CallDir (fib.10, [Ti8.17], [])
+                    in
+                      Ans
+                        Add Ti6.15, Ti9.16
+Main:
+  Let (Ti1.13, Int) =
+    Li 30
+  in
+    Let (Ti2.12, Int) =
+      CallDir (fib.10, [Ti1.13], [])
+    in
+      Ans
+        CallDir (min_caml_print_int, [Ti2.12], [])
