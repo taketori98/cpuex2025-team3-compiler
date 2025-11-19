@@ -137,14 +137,18 @@ let () = (* ここからコンパイラの実行が開始される (caml2html: m
   let static_specs = [
     ("-inline", Arg.Int(fun i -> Inline.threshold := i), "maximum size of functions inlined");
     ("-iter", Arg.Int(fun i -> limit := i), "maximum number of optimizations iterated");
-    ("-dump", Arg.String(fun s -> dump_option := s), "output stages: p=parsed n=normalized i=itered c=closured v=virtualed a=alloced")
+    ("-dump", Arg.String(fun s -> dump_option := s),
+    Printf.sprintf "output stages: " ^
+      (String.concat "" (List.map (fun (c, name) -> Printf.sprintf "%c=%s " c name) dump_targets)))
   ] in
   Arg.parse
-    (iter_specs @ static_specs)
+    (static_specs @ iter_specs)
     (fun s -> files := !files @ [s])
     ("Mitou Min-Caml Compiler (C) Eijiro Sumii\n" ^
      Printf.sprintf "usage:
-      %s [-inline m] [-iter n] [-dump pnicva] ...filenames without \".ml\"..." Sys.argv.(0));
+      %s [-inline m] [-iter n] [-dump %s] ...filenames without \".ml\"...\n"
+      Sys.argv.(0)
+      (String.concat "" (List.map (fun (c, _) -> Printf.sprintf "%c" c) dump_targets)));
   List.iter
     (fun f -> ignore (file f !dump_option iter_is_enabled))
     !files
