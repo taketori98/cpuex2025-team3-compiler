@@ -1,0 +1,22 @@
+LetRec f
+  Arg a
+  LetTuple
+    x
+    y
+    Var a
+    Tuple
+      Var x
+      Var y
+      Var a
+  LetTuple
+    p
+    q
+    r
+    App
+      Var f
+      Tuple
+        Int 1
+        Int 2
+    App
+      Var print_int
+      Var p

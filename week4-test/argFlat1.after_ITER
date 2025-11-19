@@ -1,0 +1,13 @@
+LetRec f.5: (Int * Int -> Int) (Ti13: Int, Ti14: Int) =
+  Add (Ti13, Ti14)
+in
+  Let (Ti1.9, Int) =
+    Int 1
+  in
+    Let (Ti2.10, Int) =
+      Int 2
+    in
+      Let (Ti4.7, Int) =
+        App (f.5, [Ti1.9, Ti2.10])
+      in
+        ExtFunApp (print_int, [Ti4.7])

@@ -1,0 +1,47 @@
+LetRec f: ((Int * Int) * (Int * Int) * (Int * Int) -> Int) (a: (Int * Int), b: (Int * Int), c: (Int * Int)) =
+  LetTuple (x1: Int, y1: Int) = a in
+    IfLE (x1, y1)
+      then
+        LetTuple (x2: Int, y2: Int) = b in
+          Let (Ti11, Int) =
+            Add (x1, x2)
+          in
+            Add (Ti11, y2)
+      else
+        LetTuple (x3: Int, y3: Int) = c in
+          Let (Ti12, Int) =
+            Add (y1, x3)
+          in
+            Add (Ti12, y3)
+in
+  Let (Ti10, Int) =
+    Let (Tt3, (Int * Int)) =
+      Let (Ti1, Int) =
+        Int 1
+      in
+        Let (Ti2, Int) =
+          Int 2
+        in
+          Tuple [Ti1, Ti2]
+    in
+      Let (Tt6, (Int * Int)) =
+        Let (Ti4, Int) =
+          Int 3
+        in
+          Let (Ti5, Int) =
+            Int 4
+          in
+            Tuple [Ti4, Ti5]
+      in
+        Let (Tt9, (Int * Int)) =
+          Let (Ti7, Int) =
+            Int 5
+          in
+            Let (Ti8, Int) =
+              Int 6
+            in
+              Tuple [Ti7, Ti8]
+        in
+          App (f, [Tt3, Tt6, Tt9])
+  in
+    ExtFunApp (print_int, [Ti10])

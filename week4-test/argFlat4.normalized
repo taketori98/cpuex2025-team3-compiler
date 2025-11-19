@@ -1,0 +1,18 @@
+LetRec f: ((Int * Int) -> (Int * Int * (Int * Int))) (a: (Int * Int)) =
+  LetTuple (x: Int, y: Int) = a in
+    Tuple [x, y, a]
+in
+  Let (Tt4, (Int * Int * (Int * Int))) =
+    Let (Tt3, (Int * Int)) =
+      Let (Ti1, Int) =
+        Int 1
+      in
+        Let (Ti2, Int) =
+          Int 2
+        in
+          Tuple [Ti1, Ti2]
+    in
+      App (f, [Tt3])
+  in
+    LetTuple (p: Int, q: Int, r: (Int * Int)) = Tt4 in
+      ExtFunApp (print_int, [p])
