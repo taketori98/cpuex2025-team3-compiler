@@ -41,7 +41,11 @@ dune exec -- mincaml --help
 
 #### 生成されたファイルの削除
 
-`bash clean.sh (sourcefile)`で削除できる。
+以下のコマンドを実行することで生成された中間ファイル等を削除できる。
+
+```bash
+bash clean.sh (sourcefile)
+```
 
 - sourcefile を`cpuex.ml`または`cpuex`という形式で指定した場合は中間ファイルすべてを削除する。
   - この場合、`--with-asm`オプションをつけることで`*.s`も併せて削除できる。
