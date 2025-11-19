@@ -93,12 +93,18 @@ let close_all inchan outchans =
   ) outchans.others
 
 let file f dump_option iter_is_enabled = (* ファイルをコンパイルしてファイルに出力する (caml2html: main_file) *)
-  let inchan = open_in (f ^ ".ml") in
+  let filename =
+    if Filename.check_suffix f ".ml" then
+      Filename.chop_suffix f ".ml"
+    else
+      f
+  in
+  let inchan = open_in (filename ^ ".ml") in
   let outchans = {
-    s = open_out (f ^ ".s");
+    s = open_out (filename ^ ".s");
     others = List.filter_map (fun (symbol, name) ->
       if String.contains dump_option symbol
-        then Some (name, open_out (f ^ "." ^ name))
+        then Some (name, open_out (filename ^ "." ^ name))
         else None
     ) dump_targets
   } in
