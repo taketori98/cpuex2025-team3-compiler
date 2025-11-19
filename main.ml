@@ -1,36 +1,52 @@
-let limit = ref 1000
-
-let rec iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *)
-  Format.eprintf "iteration %d@." n;
-  if n = 0 then e else
-  let e' = ArgFlat.f (Elim.wrapper (ConstFold.f (Inline.f (Assoc.wrapper (Beta.f e))))) in
-  if e = e' then e else
-  iter (n - 1) e'
-
 (* 出力チャネルの型 *)
 type outchans = {
   s : out_channel;
   others : (string * out_channel) list;
 }
 
-let output_files = ["parsed"; "normalized"; "itered"; "closured"; "virtualed"; "alloced"]
+let dump_targets = [
+  ('p', "parsed");
+  ('n', "normalized");
+  ('i', "itered");
+  ('c', "closured");
+  ('v', "virtualed");
+  ('a', "alloced")
+]
 
-let close_all inchan outchans =
-  close_in inchan;
-  close_out outchans.s;
-  List.iter (fun (_, oc) ->
-    close_out oc
-  ) outchans.others
-
-let output_opt outchans name f =
+let dump_opt outchans name f =
   match List.assoc_opt name outchans.others with
   | Some oc -> f oc
   | None -> ()
 
-let lexbuf outchans l =
+let iter_targets =
+  [
+    ("beta", Beta.f);
+    ("assoc", Assoc.wrapper);
+    ("inline", Inline.f);
+    ("constfold", ConstFold.f);
+    ("elim", Elim.wrapper);
+    ("cse", Cse.f);
+    ("argflat", ArgFlat.f)
+  ]
+
+let limit = ref 1000
+
+let rec iter n iter_is_enabled e = (* 最適化処理をくりかえす (caml2html: main_iter) *)
+  Format.eprintf "iteration %d@." n;
+  if n = 0 then e else
+  let e' = List.fold_left
+    (fun acc (name, func) ->
+      if !(List.assoc name iter_is_enabled) then
+        func acc
+      else
+        acc
+    ) e iter_targets in
+  if e = e' then e else
+  iter (n - 1) iter_is_enabled e'
+
+let lexbuf outchans l iter_is_enabled =
   Id.counter := 0;
   Typing.extenv := M.empty;
-  (* 以下中間出力に対応 *)
   let parsed =
     try
       MyParser.exp MyLexer.token l
@@ -39,7 +55,7 @@ let lexbuf outchans l =
         Printf.eprintf "%s\n" msg;
         exit 1
     in
-  output_opt outchans "parsed" (Syntax.print_node 0 parsed);
+  dump_opt outchans "parsed" (Syntax.print_node 0 parsed);
   let typed =
     try
       Typing.f parsed
@@ -49,21 +65,17 @@ let lexbuf outchans l =
         exit 1
   in
   let normalized = KNormal.f typed in
-  output_opt outchans "normalized" (KNormal.print_node 0 normalized);
+  dump_opt outchans "normalized" (KNormal.print_node 0 normalized);
   let alphaed = Alpha.f normalized in
-  let cseed = Cse.f alphaed in
-  let aflatterned = ArgFlat.f cseed in
-  let itered =
-    iter !limit
-      (aflatterned) in
-  output_opt outchans "itered" (KNormal.print_node 0 itered);
+  let itered = iter !limit iter_is_enabled (alphaed) in
+  dump_opt outchans "itered" (KNormal.print_node 0 itered);
   let closured = Closure.f itered in
-  output_opt outchans "closured" (Closure.print_prog 0 closured);
+  dump_opt outchans "closured" (Closure.print_prog 0 closured);
   let virtualed = Virtual.f closured in
-  output_opt outchans "virtualed" (Asm.print_prog 0 virtualed);
-  let alloced = RegAlloc.f
-    (Simm.f virtualed) in
-  output_opt outchans "alloced" (Asm.print_prog 0 alloced);
+  dump_opt outchans "virtualed" (Asm.print_prog 0 virtualed);
+  let simmed = Simm.f virtualed in
+  let alloced = RegAlloc.f simmed in
+  dump_opt outchans "alloced" (Asm.print_prog 0 alloced);
   Emit.f outchans.s alloced
 
 let string s =
@@ -73,18 +85,25 @@ let string s =
   } in
   lexbuf outchan (Lexing.from_string s) (* 文字列をコンパイルして標準出力に表示する (caml2html: main_string) *)
 
-let file f outopt = (* ファイルをコンパイルしてファイルに出力する (caml2html: main_file) *)
+let close_all inchan outchans =
+  close_in inchan;
+  close_out outchans.s;
+  List.iter (fun (_, oc) ->
+    close_out oc
+  ) outchans.others
+
+let file f dump_option iter_is_enabled = (* ファイルをコンパイルしてファイルに出力する (caml2html: main_file) *)
   let inchan = open_in (f ^ ".ml") in
   let outchans = {
     s = open_out (f ^ ".s");
-    others = List.filter_map (fun name ->
-      if String.contains outopt (String.get name 0)
+    others = List.filter_map (fun (symbol, name) ->
+      if String.contains dump_option symbol
         then Some (name, open_out (f ^ "." ^ name))
         else None
-    ) output_files
+    ) dump_targets
   } in
   try
-    lexbuf outchans (Lexing.from_channel inchan);
+    lexbuf outchans (Lexing.from_channel inchan) iter_is_enabled;
     close_all inchan outchans;
   with
   | e ->
@@ -94,14 +113,32 @@ let file f outopt = (* ファイルをコンパイルしてファイルに出力
 let () = (* ここからコンパイラの実行が開始される (caml2html: main_entry) *)
   Printf.printf "\n";
   let files = ref [] in
-  let outopt = ref "pn" in
+  let dump_option = ref "pn" in
+  let iter_is_enabled =
+    List.map
+      (fun (name, _) -> (name, ref true)) iter_targets in
+  let iter_specs =
+    List.map
+      (fun (name, _) ->
+        let flag = "--no-" ^ name in
+        (flag,
+        Arg.Unit (fun () ->
+          match List.assoc_opt name iter_is_enabled with
+          | Some r -> r := false
+          | None -> ()),
+        "disable " ^ name ^ " optimization"))
+      iter_targets in
+  let static_specs = [
+    ("-inline", Arg.Int(fun i -> Inline.threshold := i), "maximum size of functions inlined");
+    ("-iter", Arg.Int(fun i -> limit := i), "maximum number of optimizations iterated");
+    ("-dump", Arg.String(fun s -> dump_option := s), "output stages: p=parsed n=normalized i=itered c=closured v=virtualed a=alloced")
+  ] in
   Arg.parse
-    [("-inline", Arg.Int(fun i -> Inline.threshold := i), "maximum size of functions inlined");
-     ("-iter", Arg.Int(fun i -> limit := i), "maximum number of optimizations iterated");
-     ("-out", Arg.String(fun s -> outopt := s), "output stages: p=parsed n=normalized i=itered c=closured v=virtualed a=alloced")]
+    (iter_specs @ static_specs)
     (fun s -> files := !files @ [s])
     ("Mitou Min-Caml Compiler (C) Eijiro Sumii\n" ^
-     Printf.sprintf "usage: %s [-inline m] [-iter n] [-out pnicva] ...filenames without \".ml\"..." Sys.argv.(0));
+     Printf.sprintf "usage:
+      %s [-inline m] [-iter n] [-dump pnicva] ...filenames without \".ml\"..." Sys.argv.(0));
   List.iter
-    (fun f -> ignore (file f !outopt))
+    (fun f -> ignore (file f !dump_option iter_is_enabled))
     !files
