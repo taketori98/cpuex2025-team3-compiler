@@ -1,0 +1,1 @@
+let a = (fun x -> x + 1) 5 in print_int a
