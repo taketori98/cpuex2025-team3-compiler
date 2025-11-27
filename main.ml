@@ -56,9 +56,10 @@ let lexbuf outchans l iter_is_enabled =
         exit 1
     in
   dump_opt outchans "parsed" (Syntax.print_node 0 parsed);
+  let preprocessed = Pre.pre_wrapper parsed in
   let typed =
     try
-      Typing.f parsed
+      Typing.f preprocessed
     with
       | Typing.TyErr (_, msg) ->
         Printf.eprintf "%s\n" msg;

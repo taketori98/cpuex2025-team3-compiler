@@ -1,0 +1,13 @@
+LetRec f: (Int * Int -> Int) (x: Int, z: Int) =
+  Add (x, z)
+in
+  Let (b, Int) =
+    Let (Ti1, Int) =
+      Int 1
+    in
+      Let (Ti2, Int) =
+        Int 2
+      in
+        App (f, [Ti1, Ti2])
+  in
+    Unit

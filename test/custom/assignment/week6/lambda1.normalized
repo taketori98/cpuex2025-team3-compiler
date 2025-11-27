@@ -1,0 +1,16 @@
+Let (a, Int) =
+  Let (Tf3, (Int -> Int)) =
+    LetRec Tf1: (Int -> Int) (x: Int) =
+      Let (Ti2, Int) =
+        Int 1
+      in
+        Add (x, Ti2)
+    in
+      Var Tf1
+  in
+    Let (Ti4, Int) =
+      Int 5
+    in
+      App (Tf3, [Ti4])
+in
+  ExtFunApp (print_int, [a])
