@@ -43,6 +43,3 @@ _opam/
 
 # contest files
 raytracer/
-
-# for week6
-!test/custom/assignment/week6/*.normalized
