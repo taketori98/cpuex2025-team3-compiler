@@ -170,11 +170,37 @@ and type_infer env expr pos_start pos_end = (* 型推論ルーチン (caml2html:
         let (ty, pos) = type_wrapper (M.add_list yts env) e1 in
         unify_with_context (t, None) (Type.Fun(List.map snd yts, ty), pos) 2 node (Some("let rec function type mismatch; maybe occurr check failed"));
         fst (type_wrapper env e2)
-    | App(e, es) -> (* 関数適用の型推論 (caml2html: typing_app) *)
-        let t = Type.gentyp () in
+    | EFun(args, body) -> assert false (* 本来は除去されているべき *)
+    | App(e, es) -> (* 関数適用の型推論 *)
         let args_types = List.map (fun arg -> fst (type_wrapper env arg)) es in
-        unify_with_context (type_wrapper env e) (Type.Fun(args_types, t), None) 1 e (Some("apply type mismatch; invalid argument type"));
-        t
+        let (fun_types, fun_pos) = type_wrapper env e in
+        (* 再帰的に関数引数を見ていく *)
+        let rec apply_fun_type pos fun_types args_types =
+        (match (fun_types, args_types) with
+        | t, [] -> t (* 引数を全て見たら終了 *)
+        | Type.Var({contents = Some(t)}) , _ -> apply_fun_type pos t args_types
+        | Type.Fun(param_types, ret_type), _ ->
+            let param_len = List.length param_types in
+            let args_len = List.length args_types in
+            if param_len > args_len then
+              (* 部分適用 *)
+              let (applied_param_types, remaining_param_types) = Utility.split_at args_len param_types in
+              let new_ret_type = Type.Fun(remaining_param_types, ret_type) in
+              let new_t = Type.gentyp () in
+              unify_with_context (Type.Fun(applied_param_types, new_ret_type), None) (Type.Fun(args_types, new_t), None) 1 e (Some("under application type mismatch; invalid argument type"));
+              new_ret_type
+            else
+              (* argsの方が多い場合はparamの分だけ適用して残りを再帰にかける *)
+              (* 同数の場合はargs_typesが[]になるのでどのみち終了 *)
+              let (applied_args_types, remaining_args_types) = Utility.split_at param_len args_types in
+              unify_with_context (fun_types, fun_pos) (Type.Fun(applied_args_types, ret_type), None) 1 e (Some("over application type mismatch; invalid argument type"));
+              apply_fun_type pos ret_type remaining_args_types
+        | t, _ ->
+          (* tは型変数かもしれないのでunifyしてみる *)
+          let new_t = Type.gentyp () in
+          unify_with_context (t, pos) (Type.Fun(args_types, new_t), None) 1 e (Some("apply type mismatch; invalid argument type"));
+          new_t)
+        in apply_fun_type fun_pos fun_types args_types
     | Tuple(es) -> Type.Tuple(List.map (fun arg -> fst (type_wrapper env arg)) es)
     | LetTuple(xts, e1, e2) ->
         unify_with_context (Type.Tuple(List.map snd xts), None) (type_wrapper env e1) 2 e1 (Some("let tuple function type mismatch"));

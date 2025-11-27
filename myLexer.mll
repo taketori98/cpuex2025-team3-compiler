@@ -68,6 +68,10 @@ rule token = parse
     { IN }
 | "rec"
     { REC }
+| "fun"
+    { FUN}
+| "->"
+    { ARROW }
 | ','
     { COMMA }
 | '_'

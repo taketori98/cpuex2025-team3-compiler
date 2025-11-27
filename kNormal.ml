@@ -148,18 +148,44 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
                   (fun x -> bind (xs @ [x]) n2s) in
           bind [] n2s (* left-to-right evaluation *)
       | _ -> assert false)
+  | Syntax.EFun(_, _) -> assert false (* 本来は除去されているべき *)
   | Syntax.App(n1, n2s) ->
-      (match knormal_wrapper env n1 with
-      | _, Type.Fun(_, t) as applier_n1 ->
-          insert_let pos_start pos_end applier_n1
-            (fun f ->
-              let rec bind xs = function (* "xs" are identifiers for the arguments *)
-                | [] -> App(f, xs), t
-                | n2 :: n2s ->
-                    insert_let pos_start pos_end (knormal_wrapper env n2)
-                      (fun x -> bind (xs @ [x]) n2s) in
-              bind [] n2s) (* left-to-right evaluation *)
-      | _ -> assert false)
+      let (n1_node, n1_ty) = knormal_wrapper env n1 in
+      let rec applier n1_node n1_ty n2s =
+        (match n2s with
+        | [] -> (get_expr n1_node), n1_ty
+        | _ ->
+          (match (n1_node, n1_ty) with
+          | _, Type.Fun(param_types, ret_t) as applier_n1 ->
+              let param_len = List.length param_types in
+              let arg_len = List.length n2s in
+              let insert_let_in_args args rest_params =
+                insert_let pos_start pos_end applier_n1
+                  (fun f ->
+                    let rec bind xs = function (* "xs" are identifiers for the arguments *)
+                      | [] -> App(f, xs @ rest_params), ret_t
+                      | n2 :: n2s ->
+                          insert_let pos_start pos_end (knormal_wrapper env n2)
+                            (fun x -> bind (xs @ [x]) n2s) in
+                    bind [] args) (* left-to-right evaluation *)
+              in
+              if param_len > arg_len then
+                (* 部分適用 *)
+                (let (_, remaining_params) = Utility.split_at arg_len param_types in
+                let generated_id = List.map (fun t -> (Id.gentmp t, t)) remaining_params in
+                let rest_params = List.map (fun (id, _) -> id) generated_id in
+                let (app_expr, app_ty) = insert_let_in_args n2s rest_params in
+                let fun_type = Type.Fun(remaining_params, app_ty) in
+                let fun_var = Id.gentmp fun_type in
+                let fun_def = { name = (fun_var, fun_type); args = generated_id; body = Loc(app_expr, pos_start, pos_end) } in
+                LetRec(fun_def, Loc(Var(fun_var), pos_start, pos_end)), fun_type)
+              else
+                (let (applied_args, remaining_args) = Utility.split_at param_len n2s in
+                let (app_expr, _) = insert_let_in_args applied_args [] in
+                applier (Loc(app_expr, pos_start, pos_end)) ret_t remaining_args)
+          | _ -> assert false)
+        )
+      in applier n1_node n1_ty n2s
   | Syntax.Tuple(ns) ->
       let rec bind xs ts = function (* "xs" and "ts" are identifiers and types for the elements *)
         | [] -> Tuple(xs), Type.Tuple(ts)

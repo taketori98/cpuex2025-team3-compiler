@@ -1,0 +1,19 @@
+LetRec f: (Int * Int -> Int) (x: Int, y: Int) =
+  Add (x, y)
+in
+  Let (a, (Int -> Int)) =
+    LetRec Tf3: (Int -> Int) (Ti1: Int) =
+      Let (Ti2, Int) =
+        Int 1
+      in
+        App (f, [Ti2, Ti1])
+    in
+      Var Tf3
+  in
+    Let (b, Int) =
+      Let (Ti4, Int) =
+        Int 2
+      in
+        App (a, [Ti4])
+    in
+      ExtFunApp (print_int, [b])

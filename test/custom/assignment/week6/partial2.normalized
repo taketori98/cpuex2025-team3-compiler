@@ -1,0 +1,34 @@
+LetRec f: (Int * Int -> (Int -> Int)) (x: Int, y: Int) =
+  Let (Tu1, Unit) =
+    ExtFunApp (print_int, [x])
+  in
+    LetRec Tf2: (Int -> Int) (z: Int) =
+      Let (Ti9, Int) =
+        Add (x, y)
+      in
+        Add (Ti9, z)
+    in
+      Var Tf2
+in
+  Let (a, (Int -> (Int -> Int))) =
+    LetRec Tf5: (Int -> (Int -> Int)) (Ti3: Int) =
+      Let (Ti4, Int) =
+        Int 1
+      in
+        App (f, [Ti4, Ti3])
+    in
+      Var Tf5
+  in
+    Let (b, Int) =
+      Let (Tf7, (Int -> Int)) =
+        Let (Ti6, Int) =
+          Int 2
+        in
+          App (a, [Ti6])
+      in
+        Let (Ti8, Int) =
+          Int 3
+        in
+          App (Tf7, [Ti8])
+    in
+      ExtFunApp (print_int, [b])
