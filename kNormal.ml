@@ -169,18 +169,9 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
                             (fun x -> bind (xs @ [x]) n2s) in
                     bind [] args) (* left-to-right evaluation *)
               in
-              (* 配列を2つに分割する関数 *)
-              let rec split_at n lst =
-                if n <= 0 then ([], lst)
-                else match lst with
-                  | [] -> ([], [])
-                  | x::xs ->
-                      let (a, b) = split_at (n - 1) xs in
-                      (x :: a, b)
-              in
               if param_len > arg_len then
                 (* 部分適用 *)
-                (let (_, remaining_params) = split_at arg_len param_types in
+                (let (_, remaining_params) = Utility.split_at arg_len param_types in
                 let generated_id = List.map (fun t -> (Id.gentmp t, t)) remaining_params in
                 let rest_params = List.map (fun (id, _) -> id) generated_id in
                 let (app_expr, app_ty) = insert_let_in_args n2s rest_params in
@@ -189,7 +180,7 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
                 let fun_def = { name = (fun_var, fun_type); args = generated_id; body = Loc(app_expr, pos_start, pos_end) } in
                 LetRec(fun_def, Loc(Var(fun_var), pos_start, pos_end)), fun_type)
               else
-                (let (applied_args, remaining_args) = split_at param_len n2s in
+                (let (applied_args, remaining_args) = Utility.split_at param_len n2s in
                 let (app_expr, _) = insert_let_in_args applied_args [] in
                 applier (Loc(app_expr, pos_start, pos_end)) ret_t remaining_args)
           | _ -> assert false)
