@@ -34,6 +34,7 @@ exception MyParseError of int * int
 %token LET
 %token IN
 %token REC
+%token FUN ARROW
 %token COMMA
 %token ARRAY_CREATE
 %token DOT
@@ -136,6 +137,17 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
 | LET REC fundef IN exp
     %prec prec_let
     { pos (LetRec($3, $5)) }
+| FUN formal_args ARROW exp
+    %prec prec_let
+    // {
+    //     let ty = Type.gentyp () in
+    //     let newvar = Id.gentmp (Type.Fun([], Type.Unit)) in
+    //     let fundef = { name = (newvar, ty); args = $2; body = $4 } in
+    //     pos (LetRec(fundef, pos (Var(newvar))))
+    // }
+    {
+        pos (EFun($2, $4))
+    }
 | simple_exp actual_args
     %prec prec_app
     { pos (App($1, $2)) }

@@ -9,7 +9,7 @@
 
 (copy_files
  (files x86/*)
- (enabled_if (or (= %{profile} x86) (= %{profile} dev) (= %{profile} release)))
+ (enabled_if (= %{profile} x86))
  (alias to_x86))
 
 (copy_files
@@ -24,7 +24,7 @@
 
 (copy_files
  (files 1st-isa/*)
- (enabled_if (= %{profile} 1st))
+ (enabled_if (or (= %{profile} 1st) (= %{profile} dev) (= %{profile} release)))
  (alias to_1st))
 
 (env

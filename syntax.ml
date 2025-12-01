@@ -22,6 +22,7 @@ and expr = (* MinCamlの構文を表現するデータ型 (caml2html: syntax_t) 
   | Let of (Id.t * Type.t) * node * node
   | Var of Id.t
   | LetRec of fundef * node
+  | EFun of (Id.t * Type.t) list * node
   | App of node * node list
   | Tuple of node list
   | LetTuple of (Id.t * Type.t) list * node * node
@@ -113,6 +114,13 @@ let rec print_expr indent expr outchan =
       ) fundef.args;
       print_node (indent + default_indent) fundef.body outchan;
       print_node (indent + default_indent) e outchan
+  | EFun (args, body) ->
+      Printf.fprintf outchan "%sEFun\n" pad;
+      List.iter (fun (arg_id, arg_ty) ->
+        (* Printf.fprintf outchan "%s  Arg (%s, %s)\n" pad arg_id (Type.display_type arg_ty) *)
+        Printf.fprintf outchan "%s  Arg %s\n" pad arg_id
+      ) args;
+      print_node (indent + default_indent) body outchan
   | App (e, args) ->
       Printf.fprintf outchan "%sApp\n" pad;
       print_node (indent + default_indent) e outchan;

@@ -176,7 +176,7 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         Printf.fprintf oc "\tjalr\tx0, 0(%s)\t%s\n" (reg reg_sw) line_msg;
     | Tail, CallDir(Id.L(x), ys, zs) -> (* 末尾呼び出し *)
         generator_args oc [] ys zs line_msg;
-        Printf.fprintf oc "\tjal\t%s\t%s\n" x line_msg;
+        Printf.fprintf oc "\tjal\t%s, %s\t%s\n" (reg reg_ra) x line_msg;
     | NonTail(a), CallCls(x, ys, zs) ->
         Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg reg_tmp) (reg reg_ra) line_msg;
         generator_args oc [(x, reg_cl)] ys zs line_msg;
@@ -221,7 +221,7 @@ and generator_non_tail_if oc x y dest e1 e2 line_msg b bn =
   let stackset_back = !stackset in
   generator_all oc (dest, e1);
   let stackset1 = !stackset in
-  Printf.fprintf oc "\tjal\t%s\t%s\n" b_cont line_msg;
+  Printf.fprintf oc "\tjal\t%s, %s\t%s\n" (reg reg_ra) b_cont line_msg;
   Printf.fprintf oc "%s:\n" b_else;
   stackset := stackset_back;
   generator_all oc (dest, e2);
