@@ -32,45 +32,55 @@ let rec normalize theta =
   else if theta >= 2.0 *. pi then normalize (theta -. 2.0 *. pi)
   else theta
 in
-let sin_reduce_to_pi_quarter theta =
+let rec sin_reduce_to_pi_quarter theta =
   if theta > (pi /. 4.0) then cos_taylor ( (pi /. 2.0) -. theta )
   else sin_taylor theta
 in
-let sin_reduce_to_pi_half theta =
+let rec sin_reduce_to_pi_half theta =
   if theta > (pi /. 2.0) then sin_reduce_to_pi_quarter (pi -. theta)
   else sin_reduce_to_pi_quarter theta
 in
-let sin_reduce_to_pi theta =
+let rec sin_reduce_to_pi theta =
   if theta > pi then sin_reduce_to_pi_half (theta -. pi)
   else sin_reduce_to_pi_half theta
 in
-let sin theta =
+let rec sin theta =
   let theta_norm = normalize theta in
   sin_reduce_to_pi theta_norm
 in
-let cos_reduce_to_pi_quarter theta =
+let rec cos_reduce_to_pi_quarter theta =
   if theta > (pi /. 4.0) then sin_taylor ( (pi /. 2.0) -. theta )
   else cos_taylor theta
 in
-let cos_reduce_to_pi_half theta =
+let rec cos_reduce_to_pi_half theta =
   if theta > (pi /. 2.0) then cos_reduce_to_pi_quarter (pi -. theta)
   else cos_reduce_to_pi_quarter theta
 in
-let cos_reduce_to_pi theta =
+let rec cos_reduce_to_pi theta =
   if theta > pi then -. cos_reduce_to_pi_half (theta -. pi)
   else cos_reduce_to_pi_half theta
 in
-let cos theta =
+let rec cos theta =
   let theta_norm = normalize theta in
   cos_reduce_to_pi theta_norm
 in
-let atan_reduce x =
+let rec atan_reduce x =
   if x > 2.4375 then (pi /. 2.0) -. atan_taylor (1.0 /. x)
   else if x > 0.4375 then (pi /. 4.0) +. atan_taylor ( (x -. 1.0) /. (x +. 1.0) )
   else atan_taylor x
 in
-let atan x =
+let rec atan x =
   if x < 0.0 then -. (atan_reduce (-. x))
   else atan_reduce x
 in
-()
+(* sqrtはfdivがあるからハードのほうが嬉しいかも? *)
+let rec sqrt x =
+  let relative_err_target = 0.00000095367431640625 in
+  let rec sqrt_iter guess =
+    let next_val = guess -. (fsqr guess -. x) /. (2.0 *. guess) in
+    let err = abs_float (next_val -. guess) in
+    if (err < relative_err_target) then next_val
+    else sqrt_iter next_val
+  in
+  sqrt_iter (x /. 2.0)
+in ()
