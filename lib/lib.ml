@@ -87,6 +87,7 @@ in
 (* print_intをprint_charで *)
 (* 0以上かつ3桁の整数のみ、divやmodは使わないでセルフ実装 *)
 let rec print_int n =
+  let rec convert_num_to_char n = 48 + n in
   let rec get_hundreds_and_rest n count =
     if n >= 100 then get_hundreds_and_rest (n - 100) (count + 1)
     else (count, n)
@@ -97,7 +98,10 @@ let rec print_int n =
     else (count, n)
   in
   let (tens, units) = get_tens_and_rest rest_after_hundreds 0 in
-  if hundreds > 0 then print_char (hundreds + 48) else ();
-  if hundreds > 0 || tens > 0 then print_char (tens + 48) else ();
-  print_char (units + 48)
+  if hundreds > 0 then (
+    print_char (convert_num_to_char hundreds);
+    print_char (convert_num_to_char tens)
+  ) else ();
+  if tens > 0 then (print_char (convert_num_to_char tens)) else ();
+  print_char (convert_num_to_char units)
 in ()
