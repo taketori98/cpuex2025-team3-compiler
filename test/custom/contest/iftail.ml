@@ -1,0 +1,1 @@
+let rec f x = if x = 0 then () else f (x - 1) in let x = f 5 in ()
