@@ -160,3 +160,16 @@ and print_node indent node outchan =
         pos_start.Lexing.pos_lnum (pos_start.Lexing.pos_cnum - pos_start.Lexing.pos_bol)
         pos_end.Lexing.pos_lnum (pos_end.Lexing.pos_cnum - pos_end.Lexing.pos_bol);
       print_expr (indent + default_indent) e outchan *)
+
+let rec concat_syntax_wrapper n1 n2 =
+    match n1 with
+    | Loc(e1, pos_start, pos_end) ->
+        concat_syntax e1 n2 pos_start pos_end
+and concat_syntax e n pos_start pos_end =
+    match e with
+    | Let(xt, n1, n2) ->
+        Loc(Let(xt, n1, concat_syntax_wrapper n2 n), pos_start, pos_end)
+    | LetRec(fundef, n1) ->
+        Loc(LetRec(fundef, concat_syntax_wrapper n1 n), pos_start, pos_end)
+    | Unit -> n
+    | _ -> failwith "concat_syntax: not supported syntax"

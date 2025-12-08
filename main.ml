@@ -45,9 +45,11 @@ let rec iter n iter_is_enabled e = (* 最適化処理をくりかえす (caml2ht
   iter (n - 1) iter_is_enabled e'
 
 let lexbuf outchans l iter_is_enabled =
+  let lib = open_in "lib/lib.ml" in
+  let global = open_in "raytracer/globals.ml" in
   Id.counter := 0;
   Typing.extenv := M.empty;
-  let parsed =
+  let lex_and_parse l =
     try
       MyParser.exp MyLexer.token l
     with
@@ -55,8 +57,17 @@ let lexbuf outchans l iter_is_enabled =
         Printf.eprintf "%s\n" msg;
         exit 1
     in
-  dump_opt outchans "parsed" (Syntax.print_node 0 parsed);
-  let preprocessed = Pre.pre_wrapper parsed in
+  let input_parsed = lex_and_parse l in
+  let lib_parsed = lex_and_parse (Lexing.from_channel lib) in
+  let global_parsed = lex_and_parse (Lexing.from_channel global) in
+  let concat_parsed =
+    Syntax.concat_syntax_wrapper
+      lib_parsed
+      (Syntax.concat_syntax_wrapper
+        global_parsed
+        input_parsed) in
+  dump_opt outchans "parsed" (Syntax.print_node 0 concat_parsed);
+  let preprocessed = Pre.pre_wrapper concat_parsed in
   let typed =
     try
       Typing.f preprocessed
@@ -70,7 +81,14 @@ let lexbuf outchans l iter_is_enabled =
   let alphaed = Alpha.f normalized in
   let itered = iter !limit iter_is_enabled (alphaed) in
   dump_opt outchans "itered" (KNormal.print_node 0 itered);
-  let closured = Closure.f itered in
+  let closured =
+    try
+      Closure.f itered
+    with
+      | Failure msg ->
+        Printf.eprintf "%s\n" msg;
+        exit 1
+  in
   dump_opt outchans "closured" (Closure.print_prog 0 closured);
   let virtualed = Virtual.f closured in
   dump_opt outchans "virtualed" (Asm.print_prog 0 virtualed);

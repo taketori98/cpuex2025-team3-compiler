@@ -98,7 +98,12 @@ and closure_converter env known = function (* クロージャ変換ルーチン�
          let e1' = closure_wrapper (M.add_list yts env') known e1 in
          known, e1') in
       let zs = S.elements (S.diff (fv_node e1') (S.add x (S.of_list (List.map fst yts)))) in (* 自由変数のリスト *)
-      let zts = List.map (fun z -> (z, M.find z env')) zs in (* ここで自由変数zの型を引くために引数envが必要 *)
+      let zts = List.map (fun z ->
+        try
+          (z, M.find z env')
+        with Not_found ->
+          failwith (Printf.sprintf "closure: free variable %s not found in env (function %s)@." z x)
+      ) zs in (* ここで自由変数zの型を引くために引数envが必要 *)
       toplevel := { name = (Id.L(x), t); args = yts; formal_fv = zts; body = e1' } :: !toplevel; (* トップレベル関数を追加 *)
       let e2' = closure_wrapper env' known' e2 in
       if S.mem x (fv_node e2') then (* xが変数としてe2'に出現するか *)
