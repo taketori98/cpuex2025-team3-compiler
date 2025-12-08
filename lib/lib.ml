@@ -83,4 +83,21 @@ let rec sqrt x =
     else sqrt_iter next_val
   in
   sqrt_iter (x /. 2.0)
+in
+(* print_intをprint_charで *)
+(* 0以上かつ3桁の整数のみ、divやmodは使わないでセルフ実装 *)
+let rec print_int n =
+  let rec get_hundreds_and_rest n count =
+    if n >= 100 then get_hundreds_and_rest (n - 100) (count + 1)
+    else (count, n)
+  in
+  let (hundreds, rest_after_hundreds) = get_hundreds_and_rest n 0 in
+  let rec get_tens_and_rest n count =
+    if n >= 10 then get_tens_and_rest (n - 10) (count + 1)
+    else (count, n)
+  in
+  let (tens, units) = get_tens_and_rest rest_after_hundreds 0 in
+  if hundreds > 0 then print_char (hundreds + 48) else ();
+  if hundreds > 0 || tens > 0 then print_char (tens + 48) else ();
+  print_char (units + 48)
 in ()
