@@ -114,9 +114,9 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | NonTail(x), FSub(y, z) -> Printf.fprintf oc "\tfsub\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
     | NonTail(x), FMul(y, z) -> Printf.fprintf oc "\tfmul\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
     | NonTail(x), FDiv(y, z) -> Printf.fprintf oc "\tfdiv\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
-    | NonTail(x), Lfd(y, V(z)) -> Printf.fprintf oc "\tflwx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), Lfd(y, V(z)) -> failwith "unimplemented lfd with V" () (* simm.mlの変換で消えているはず *)
     | NonTail(x), Lfd(y, C(z)) -> Printf.fprintf oc "\tflw\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
-    | NonTail(_), Stfd(x, y, V(z)) -> Printf.fprintf oc "\tfswx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(_), Stfd(x, y, V(z)) -> failwith "unimplemented stfd with V" () (* simm.mlの変換で消えているはず *)
     | NonTail(_), Stfd(x, y, C(z)) -> Printf.fprintf oc "\tfsw\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
     | NonTail(_), Comment(s) -> Printf.fprintf oc "#\t%s\n" s
     (* 退避の仮想命令の実装 (caml2html: emit_save) *)
