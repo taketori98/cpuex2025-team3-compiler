@@ -70,29 +70,34 @@ let rec iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *
   if e = e' then e else
   iter (n - 1) e'
 
-let lexbuf outchans l =
+let lexbuf outchans l ml_name =
   Id.counter := 0;
   Typing.extenv := M.empty;
-  let lex_and_parse l =
+  let lex_and_parse l ml_name =
     try
       MyParser.exp MyLexer.token l
     with
       | Failure msg ->
-        Printf.eprintf "%s\n" msg;
+        Printf.eprintf "file: %s\n%s\n" ml_name msg;
         exit 1
     in
-  let input_parsed = lex_and_parse l in
+  let input_parsed = lex_and_parse l ml_name in
   let concat_parsed =
     List.fold_right
       (fun af acc ->
         if !(af.enabled) then
           let inchan = open_in af.path in
-          let parsed = lex_and_parse (Lexing.from_channel inchan) in
+          let parsed = lex_and_parse (Lexing.from_channel inchan) af.path in
           close_in inchan;
           Syntax.concat_syntax_wrapper parsed acc
         else
           acc
       ) additional_files input_parsed in
+  (*
+    ここより下ではあたかも1ファイルに結合されているかのように扱う
+    TODO: 行数の情報は保持されているがどのファイルの情報かが失われているので修正
+    つまり今はどのファイルのstart, endか分からない
+  *)
   dump_opt outchans "parsed" (Syntax.print_node 0 concat_parsed);
   let preprocessed = Pre.pre_wrapper concat_parsed in
   let typed =
@@ -100,7 +105,7 @@ let lexbuf outchans l =
       Typing.f preprocessed
     with
       | Typing.TyErr (_, msg) ->
-        Printf.eprintf "%s\n" msg;
+        Printf.eprintf "file: %s\n%s\n" ml_name msg;
         exit 1
   in
   let normalized = KNormal.f typed in
@@ -113,7 +118,7 @@ let lexbuf outchans l =
       Closure.f itered
     with
       | Failure msg ->
-        Printf.eprintf "%s\n" msg;
+        Printf.eprintf "file: %s\n%s\n" ml_name msg;
         exit 1
   in
   dump_opt outchans "closured" (Closure.print_prog 0 closured);
@@ -124,12 +129,12 @@ let lexbuf outchans l =
   dump_opt outchans "alloced" (Asm.print_prog 0 alloced);
   Emit.f outchans.s alloced
 
-let string s =
+let string s = (* 文字列をコンパイルして標準出力に表示する (caml2html: main_string) *)
   let outchan = {
     s = stdout;
     others = [];
   } in
-  lexbuf outchan (Lexing.from_string s) (* 文字列をコンパイルして標準出力に表示する (caml2html: main_string) *)
+  lexbuf outchan (Lexing.from_string s) "input_string"
 
 let close_all inchan outchans =
   close_in inchan;
@@ -155,7 +160,7 @@ let file f dump_option = (* ファイルをコンパイルしてファイルに�
     ) dump_targets
   } in
   try
-    lexbuf outchans (Lexing.from_channel inchan);
+    lexbuf outchans (Lexing.from_channel inchan) (filename ^ ".ml");
     close_all inchan outchans;
   with
   | e ->
