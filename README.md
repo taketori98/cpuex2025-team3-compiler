@@ -65,6 +65,11 @@ bash clean.sh (sourcefile)
 
 ※Ocaml 以外の言語(Rust など)で開発する可能性を考慮しプレフィックス`ocaml/`をつけている。
 
+### コンテストファイル
+
+`/raytracer`ディレクトリ内に`minrt.s`が置かれるのでそれがレイトレ用のアセンブリとなる。
+開発時は他のファイルも同ディレクトリにあるが、当該ファイルの著作権の問題(および将来的に Public Repository にする可能性)を考慮し、それらは gitignore の対象としている。
+
 ### ベース
 
 - MinCaml
