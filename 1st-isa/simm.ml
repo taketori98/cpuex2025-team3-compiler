@@ -36,8 +36,7 @@ and simm_exp env = function (* 各命令の10bit即値最適化 (caml2html: simm
 
 (* 即値最適化の結果Lw,Swの即値最適化が出来なかった場合はaddを挟む *)
 let rec convert_lw_and_sw_t t =
-  let t' = simm_t M.empty t in
-  let converter node base =
+  let converter node =
     match node with
     | Loc(exp, pos_start, pos_end) ->
         let make_loc e = Loc(e, pos_start, pos_end) in
@@ -58,13 +57,15 @@ let rec convert_lw_and_sw_t t =
             let target = Id.genid "simm_sw" in
             Let((target, Type.Int), make_loc (Add(y, V(z))),
             Ans(make_loc (Stfd(x, target, C(0)))))
-        | _ -> base
+        | _ -> Ans(convert_lw_and_sw_node node)
   in
-  match t' with
-  | Ans(node) -> converter node (Ans (convert_lw_and_sw_node node))
+  match t with
+  | Ans(node) -> converter node
   | Let(xt, node, e) ->
-      (* virtual.mlにおけるGet/Putの変換の定義からletの中にはVがついているものは残らないはず *)
-      Let(xt, convert_lw_and_sw_node node, convert_lw_and_sw_t e)
+    let t' = converter node in
+    match t' with
+    | Ans(node) -> Let(xt, node, convert_lw_and_sw_t e)
+    | Let(yt, node', e') -> Let(xt, node', (Let(yt, node', convert_lw_and_sw_t e)))
 and convert_lw_and_sw_node node =
   match node with
   | Loc(exp, pos_start, pos_end) ->
@@ -79,7 +80,7 @@ and convert_lw_and_sw_exp = function
   | e -> e
 
 let h { name = l; args = xs; fargs = ys; body = e; ret = t } = (* トップレベル関数の10bit即値最適化 *)
-  { name = l; args = xs; fargs = ys; body = convert_lw_and_sw_t e; ret = t }
+  { name = l; args = xs; fargs = ys; body = convert_lw_and_sw_t (simm_t M.empty e); ret = t }
 
 let f (Prog(data, fundefs, e)) = (* プログラム全体の10bit即値最適化 *)
   Prog(data, List.map h fundefs, convert_lw_and_sw_t (simm_t M.empty e))
