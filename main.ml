@@ -18,35 +18,59 @@ let dump_opt outchans name f =
   | Some oc -> f oc
   | None -> ()
 
-let iter_targets =
-  [
-    ("beta", Beta.f);
-    ("assoc", Assoc.wrapper);
-    ("inline", Inline.f);
-    ("constfold", ConstFold.f);
-    ("elim", Elim.wrapper);
-    ("cse", Cse.f);
-    ("argflat", ArgFlat.f)
-  ]
+(* 最適化の各種名称とそれらが有効かどうか *)
+type iter_target = {
+  name : string;
+  func : KNormal.node -> KNormal.node;
+  enabled: bool ref;
+}
+
+let iter_targets = [
+  {name = "beta"; func = Beta.f; enabled = ref true};
+  {name = "assoc"; func = Assoc.wrapper; enabled = ref true};
+  {name = "inline"; func = Inline.f; enabled = ref true};
+  {name = "constfold"; func = ConstFold.f; enabled = ref true};
+  {name = "elim"; func = Elim.wrapper; enabled = ref true};
+  {name = "cse"; func = Cse.f; enabled = ref true};
+  {name = "argflat"; func = ArgFlat.f; enabled = ref true};
+]
 
 let limit = ref 1000
 
-let rec iter n iter_is_enabled e = (* 最適化処理をくりかえす (caml2html: main_iter) *)
+(* lib/globalsといった追加ファイルの情報とそれらが有効かどうか *)
+type additional_file = {
+  name : string;
+  path : string;
+  enabled: bool ref;
+}
+
+let additional_files = [
+  {
+    name = "lib";
+    path = "lib/lib.ml";
+    enabled = ref true;
+  };
+  {
+    name = "globals";
+    path = "raytracer/globals.ml";
+    enabled = ref true;
+  }
+]
+
+let rec iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *)
   Format.eprintf "iteration %d@." n;
   if n = 0 then e else
   let e' = List.fold_left
-    (fun acc (name, func) ->
-      if !(List.assoc name iter_is_enabled) then
-        func acc
+    (fun acc (target: iter_target) ->
+      if !(target.enabled) then
+        target.func acc
       else
         acc
     ) e iter_targets in
   if e = e' then e else
-  iter (n - 1) iter_is_enabled e'
+  iter (n - 1) e'
 
-let lexbuf outchans l iter_is_enabled =
-  let lib = open_in "lib/lib.ml" in
-  let global = open_in "raytracer/globals.ml" in
+let lexbuf outchans l =
   Id.counter := 0;
   Typing.extenv := M.empty;
   let lex_and_parse l =
@@ -58,14 +82,17 @@ let lexbuf outchans l iter_is_enabled =
         exit 1
     in
   let input_parsed = lex_and_parse l in
-  let lib_parsed = lex_and_parse (Lexing.from_channel lib) in
-  let global_parsed = lex_and_parse (Lexing.from_channel global) in
   let concat_parsed =
-    Syntax.concat_syntax_wrapper
-      lib_parsed
-      (Syntax.concat_syntax_wrapper
-        global_parsed
-        input_parsed) in
+    List.fold_right
+      (fun af acc ->
+        if !(af.enabled) then
+          let inchan = open_in af.path in
+          let parsed = lex_and_parse (Lexing.from_channel inchan) in
+          close_in inchan;
+          Syntax.concat_syntax_wrapper parsed acc
+        else
+          acc
+      ) additional_files input_parsed in
   dump_opt outchans "parsed" (Syntax.print_node 0 concat_parsed);
   let preprocessed = Pre.pre_wrapper concat_parsed in
   let typed =
@@ -79,7 +106,7 @@ let lexbuf outchans l iter_is_enabled =
   let normalized = KNormal.f typed in
   dump_opt outchans "normalized" (KNormal.print_node 0 normalized);
   let alphaed = Alpha.f normalized in
-  let itered = iter !limit iter_is_enabled (alphaed) in
+  let itered = iter !limit (alphaed) in
   dump_opt outchans "itered" (KNormal.print_node 0 itered);
   let closured =
     try
@@ -111,7 +138,7 @@ let close_all inchan outchans =
     close_out oc
   ) outchans.others
 
-let file f dump_option iter_is_enabled = (* ファイルをコンパイルしてファイルに出力する (caml2html: main_file) *)
+let file f dump_option = (* ファイルをコンパイルしてファイルに出力する (caml2html: main_file) *)
   let filename =
     if Filename.check_suffix f ".ml" then
       Filename.chop_suffix f ".ml"
@@ -128,7 +155,7 @@ let file f dump_option iter_is_enabled = (* ファイルをコンパイルして
     ) dump_targets
   } in
   try
-    lexbuf outchans (Lexing.from_channel inchan) iter_is_enabled;
+    lexbuf outchans (Lexing.from_channel inchan);
     close_all inchan outchans;
   with
   | e ->
@@ -139,35 +166,38 @@ let () = (* ここからコンパイラの実行が開始される (caml2html: m
   Printf.printf "\n";
   let files = ref [] in
   let dump_option = ref "pn" in
-  let iter_is_enabled =
-    List.map
-      (fun (name, _) -> (name, ref true)) iter_targets in
   let iter_specs =
     List.map
-      (fun (name, _) ->
-        let flag = "--no-" ^ name in
+      (fun (target: iter_target) ->
+        let flag = "--no-" ^ target.name in
         (flag,
-        Arg.Unit (fun () ->
-          match List.assoc_opt name iter_is_enabled with
-          | Some r -> r := false
-          | None -> ()),
-        "disable " ^ name ^ " optimization"))
+        Arg.Unit (fun () -> if !(target.enabled) then () else target.enabled := false),
+        "disable " ^ target.name ^ " optimization"))
       iter_targets in
+  let additional_files_specs =
+    List.map
+      (fun af ->
+        let flag = "--without-" ^ af.name in
+        (flag,
+         Arg.Unit (fun () -> af.enabled := false),
+         "disable including additional file " ^ af.name))
+      additional_files in
   let static_specs = [
     ("-inline", Arg.Int(fun i -> Inline.threshold := i), "maximum size of functions inlined");
-    ("-iter", Arg.Int(fun i -> limit := i), "maximum number of optimizations iterated");
+    ("-maxiter", Arg.Int(fun i -> limit := i), "maximum number of optimizations iterated");
     ("-dump", Arg.String(fun s -> dump_option := s),
     Printf.sprintf "output stages: " ^
-      (String.concat "" (List.map (fun (c, name) -> Printf.sprintf "%c=%s " c name) dump_targets)))
+      (String.concat "" (List.map (fun (c, name) -> Printf.sprintf "%c=%s " c name) dump_targets)));
+    ("--no-iter", Arg.Unit (fun () ->
+      List.iter (fun (target: iter_target) -> target.enabled := false) iter_targets), "disable all optimizations");
   ] in
   Arg.parse
-    (static_specs @ iter_specs)
+    (static_specs @ iter_specs @ additional_files_specs)
     (fun s -> files := !files @ [s])
     ("Mitou Min-Caml Compiler (C) Eijiro Sumii\n" ^
      Printf.sprintf "usage:
-      %s [-inline m] [-iter n] [-dump %s] ...filenames without \".ml\"...\n"
-      Sys.argv.(0)
+      dune exec -- mincaml [-inline m] [-maxiter n] [-dump %s] filenames\n"
       (String.concat "" (List.map (fun (c, _) -> Printf.sprintf "%c" c) dump_targets)));
   List.iter
-    (fun f -> ignore (file f !dump_option iter_is_enabled))
+    (fun f -> ignore (file f !dump_option))
     !files
