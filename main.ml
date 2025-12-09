@@ -176,7 +176,7 @@ let () = (* ここからコンパイラの実行が開始される (caml2html: m
       (fun (target: iter_target) ->
         let flag = "--no-" ^ target.name in
         (flag,
-        Arg.Unit (fun () -> if !(target.enabled) then () else target.enabled := false),
+        Arg.Unit (fun () -> if !(target.enabled) then target.enabled := false else ()),
         "disable " ^ target.name ^ " optimization"))
       iter_targets in
   let additional_files_specs =
