@@ -93,6 +93,8 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | NonTail(x), Sub(y, C(z)) -> Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg x) (reg y) z line_msg
     | NonTail(x), Slw(y, V(z)) -> Printf.fprintf oc "\tslw\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
     | NonTail(x), Slw(y, C(z)) -> Printf.fprintf oc "\tslwi\t%s, %s, %d\t%s\n" (reg x) (reg y) z line_msg
+    | NonTail(x), Srw(y, V(z)) -> Printf.fprintf oc "\tsra\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(x), Srw(y, C(z)) -> Printf.fprintf oc "\tsrai\t%s, %s, %d\t%s\n" (reg x) (reg y) z line_msg
     | NonTail(x), Lwz(y, V(z)) -> Printf.fprintf oc "\tlwzx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
     | NonTail(x), Lwz(y, C(z)) -> Printf.fprintf oc "\tlwz\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
     | NonTail(_), Stw(x, y, V(z)) -> Printf.fprintf oc "\tstwx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
@@ -127,7 +129,7 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | Tail, (Nop | Stw _ | Stfd _ | Comment _ | Save _) ->
         generator oc (NonTail(Id.gentmp Type.Unit), node);
         Printf.fprintf oc "\tblr\n";
-    | Tail, (Li _ | SetL _ | Mr _ | Neg _ | Add _ | Sub _ | Slw _ | Lwz _) ->
+    | Tail, (Li _ | SetL _ | Mr _ | Neg _ | Add _ | Sub _ | Slw _ | Srw | Lwz _) ->
         generator oc (NonTail(regs.(0)), node);
         Printf.fprintf oc "\tblr\n";
     | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _) ->

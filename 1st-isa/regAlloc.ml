@@ -129,8 +129,6 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
   | Neg(x) -> (Ans(make_loc (Neg(find x Type.Int regenv))), regenv)
   | Add(x, y') -> (Ans(make_loc (Add(find x Type.Int regenv, find' y' regenv))), regenv)
   | Sub(x, y') -> (Ans(make_loc (Sub(find x Type.Int regenv, find' y' regenv))), regenv)
-  | Mul(x, y') -> (Ans(make_loc (Mul(find x Type.Int regenv, find' y' regenv))), regenv)
-  | Div(x, y') -> (Ans(make_loc (Div(find x Type.Int regenv, find' y' regenv))), regenv)
   | Xor(x, y') -> (Ans(make_loc (Xor(find x Type.Int regenv, find' y' regenv))), regenv)
   | Slw(x, y') -> (Ans(make_loc (Slw(find x Type.Int regenv, find' y' regenv))), regenv)
   | Srw(x, y') -> (Ans(make_loc (Srw(find x Type.Int regenv, find' y' regenv))), regenv)

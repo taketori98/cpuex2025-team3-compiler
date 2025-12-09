@@ -14,8 +14,6 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
   | Neg of Id.t (* negate、疑似命令 *)
   | Add of Id.t * id_or_imm (* add *)
   | Sub of Id.t * id_or_imm (* subtract *)
-  | Mul of Id.t * id_or_imm (* multiply、どこかで左シフトにする *)
-  | Div of Id.t * id_or_imm (* divide、どこかで右シフトにする *)
   | Xor of Id.t * id_or_imm (* exclusive or *)
   | Slw of Id.t * id_or_imm (* shift left word *)
   | Srw of Id.t * id_or_imm (* shift right word *)
@@ -75,7 +73,7 @@ let fv_id_or_imm = function V(x) -> [x] | _ -> []
 let rec fv_exp = function
   | Nop | Li(_) | FLi(_) | SetL(_) | Comment(_) | Restore(_) -> []
   | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Save(x, _) -> [x]
-  | Add(x, y') | Sub(x, y') | Mul(x, y') | Div(x, y') | Xor(x, y') | Slw(x, y') | Srw(x, y') | Lfd(x, y') | Lwz(x, y') -> x :: fv_id_or_imm y'
+  | Add(x, y') | Sub(x, y') | Xor(x, y') | Slw(x, y') | Srw(x, y') | Lfd(x, y') | Lwz(x, y') -> x :: fv_id_or_imm y'
   | Stw(x, y, z') | Stfd(x, y, z') -> x :: y :: fv_id_or_imm z'
   | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) -> [x; y]
   | IfEq(x, y, e1, e2) | IfLE(x, y, e1, e2) | IfGE(x, y, e1, e2) ->  x :: y :: remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
@@ -125,10 +123,6 @@ and print_exp indent exp outchan =
   | Add(x, C(i)) -> Printf.fprintf outchan "%sAdd %s, %d\n" pad x i
   | Sub(x, V(y)) -> Printf.fprintf outchan "%sSub %s, %s\n" pad x y
   | Sub(x, C(i)) -> Printf.fprintf outchan "%sSub %s, %d\n" pad x i
-  | Mul(x, V(y)) -> Printf.fprintf outchan "%sMul %s, %s\n" pad x y
-  | Mul(x, C(i)) -> Printf.fprintf outchan "%sMul %s, %d\n" pad x i
-  | Div(x, V(y)) -> Printf.fprintf outchan "%sDiv %s, %s\n" pad x y
-  | Div(x, C(i)) -> Printf.fprintf outchan "%sDiv %s, %d\n" pad x i
   | Xor(x, V(y)) -> Printf.fprintf outchan "%sXor %s, %s\n" pad x y
   | Xor(x, C(i)) -> Printf.fprintf outchan "%sXor %s, %d\n" pad x i
   | Slw(x, V(y)) -> Printf.fprintf outchan "%sSlw %s, %s\n" pad x y

@@ -5,6 +5,24 @@ let addtyp x = (x, Type.gentyp ())
 (* pos: 各exprに位置情報を保持させるための関数 *)
 let pos x = Loc(x, Parsing.symbol_start_pos (), Parsing.symbol_end_pos ())
 exception MyParseError of int * int
+
+let error_msg add_msg =
+    let start_pos = Parsing.symbol_start_pos () in
+    let end_pos = Parsing.symbol_end_pos () in
+    let line_msg =
+        match start_pos.pos_lnum, end_pos.pos_lnum with
+        | n1, n2 when n1 = n2 -> Printf.sprintf "line %d" n1
+        | n1, n2 -> Printf.sprintf "line %d-%d" n1 n2
+    in
+    Printf.sprintf "Parse error at %s, characters %d-%d%s"
+        line_msg
+        (start_pos.pos_cnum - start_pos.pos_bol)
+        (end_pos.pos_cnum - end_pos.pos_bol)
+        (
+            match add_msg with
+            | "" -> ""
+            | msg -> "\n" ^ msg
+        )
 %}
 
 /* (* 字句を表すデータ型の定義 (caml2html: parser_token) *) */
@@ -102,9 +120,25 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
 | exp MINUS exp
     { pos (Sub($1, $3)) }
 | exp AST exp
-    { pos (Mul($1, $3)) }
+    {
+        match $3 with
+        | Loc (Int n, _, _) ->
+            (match Utility.is_power_of_two n 0 with
+            | Some count -> pos (Sll($1, pos (Int count)))
+            | None -> failwith (error_msg "The multiplier must be a power of two.")
+            )
+        | _ -> failwith (error_msg "The multiplier must be an integer constant.")
+    }
 | exp SLASH exp
-    { pos (Div($1, $3)) }
+    {
+        match $3 with
+        | Loc (Int n, _, _) ->
+            (match Utility.is_power_of_two n 0 with
+            | Some count -> pos (Sra($1, pos (Int count)))
+            | None -> failwith (error_msg "The divisor must be a power of two.")
+            )
+        | _ -> failwith (error_msg "The divisor must be an integer constant.")
+    }
 | exp EQUAL exp
     { pos (Eq($1, $3)) }
 | exp LESS_GREATER exp
@@ -139,15 +173,7 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
     { pos (LetRec($3, $5)) }
 | FUN formal_args ARROW exp
     %prec prec_let
-    // {
-    //     let ty = Type.gentyp () in
-    //     let newvar = Id.gentmp (Type.Fun([], Type.Unit)) in
-    //     let fundef = { name = (newvar, ty); args = $2; body = $4 } in
-    //     pos (LetRec(fundef, pos (Var(newvar))))
-    // }
-    {
-        pos (EFun($2, $4))
-    }
+    { pos (EFun($2, $4)) }
 | simple_exp actual_args
     %prec prec_app
     { pos (App($1, $2)) }
@@ -164,20 +190,7 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
     %prec prec_app
     { pos (Array($2, $3)) }
 | error
-    { failwith
-        (let start_pos = Parsing.symbol_start_pos () in
-        let end_pos = Parsing.symbol_end_pos () in
-        let line_msg =
-            match start_pos.pos_lnum, end_pos.pos_lnum with
-            | n1, n2 when n1 = n2 -> Printf.sprintf "line %d" n1
-            | n1, n2 -> Printf.sprintf "line %d-%d" n1 n2
-        in
-        Printf.sprintf "Parse error at %s, characters %d-%d"
-          line_msg
-          (start_pos.pos_cnum - start_pos.pos_bol)
-          (end_pos.pos_cnum - end_pos.pos_bol);
-        )
-    }
+    { failwith (error_msg "")  }
 
 fundef:
 | IDENT formal_args EQUAL exp

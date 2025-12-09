@@ -6,11 +6,11 @@ and expr = (* MinCamlの構文を表現するデータ型 (caml2html: syntax_t) 
   | Float of float
   | Not of node
   | Xor of node * node
+  | Sll of node * node
+  | Sra of node * node
   | Neg of node
   | Add of node * node
   | Sub of node * node
-  | Mul of node * node
-  | Div of node * node
   | FNeg of node
   | FAdd of node * node
   | FSub of node * node
@@ -47,6 +47,14 @@ let rec print_expr indent expr outchan =
       Printf.fprintf outchan "%sXor\n" pad;
       print_node (indent + default_indent) e1 outchan;
       print_node (indent + default_indent) e2 outchan
+  | Sll (e1, e2) ->
+      Printf.fprintf outchan "%sSll\n" pad;
+      print_node (indent + default_indent) e1 outchan;
+      print_node (indent + default_indent) e2 outchan
+  | Sra (e1, e2) ->
+      Printf.fprintf outchan "%sSra\n" pad;
+      print_node (indent + default_indent) e1 outchan;
+      print_node (indent + default_indent) e2 outchan
   | Neg e ->
       Printf.fprintf outchan "%sNeg\n" pad;
       print_node (indent + default_indent) e outchan
@@ -56,14 +64,6 @@ let rec print_expr indent expr outchan =
       print_node (indent + default_indent) e2 outchan
   | Sub (e1, e2) ->
       Printf.fprintf outchan "%sSub\n" pad;
-      print_node (indent + default_indent) e1 outchan;
-      print_node (indent + default_indent) e2 outchan
-  | Mul (e1, e2) ->
-      Printf.fprintf outchan "%sMul\n" pad;
-      print_node (indent + default_indent) e1 outchan;
-      print_node (indent + default_indent) e2 outchan
-  | Div (e1, e2) ->
-      Printf.fprintf outchan "%sDiv\n" pad;
       print_node (indent + default_indent) e1 outchan;
       print_node (indent + default_indent) e2 outchan
   | FNeg e ->
