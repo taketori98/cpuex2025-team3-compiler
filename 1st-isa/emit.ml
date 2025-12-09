@@ -103,9 +103,9 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | NonTail(x), Slw(y, C(z)) -> Printf.fprintf oc "\tslli\t%s, %s, %d\t%s\n" (reg x) (reg y) z line_msg
     | NonTail(x), Srw(y, V(z)) -> Printf.fprintf oc "\tsrl\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
     | NonTail(x), Srw(y, C(z)) -> Printf.fprintf oc "\tsrli\t%s, %s, %d\t%s\n" (reg x) (reg y) z line_msg
-    | NonTail(x), Lwz(y, V(z)) -> Printf.fprintf oc "\tlwx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg (* 一旦疑似命令として吐くようにするが後でそもそもこうならないようにしておきたい *)
+    | NonTail(x), Lwz(y, V(z)) -> failwith "unimplemented lwz with V" () (* simm.mlの変換で消えているはず *)
     | NonTail(x), Lwz(y, C(z)) -> Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
-    | NonTail(_), Stw(x, y, V(z)) -> Printf.fprintf oc "\tswx\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
+    | NonTail(_), Stw(x, y, V(z)) -> failwith "unimplemented stw with V" () (* simm.mlの変換で消えているはず *)
     | NonTail(_), Stw(x, y, C(z)) -> Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
     | NonTail(x), FMr(y) when x = y -> ()
     | NonTail(x), FMr(y) -> Printf.fprintf oc "\tfmv\t%s, %s\t%s\n" (reg x) (reg y) line_msg

@@ -34,8 +34,52 @@ and simm_exp env = function (* 各命令の10bit即値最適化 (caml2html: simm
   | IfFLE(x, y, e1, e2) -> IfFLE(x, y, simm_t env e1, simm_t env e2)
   | e -> e
 
+(* 即値最適化の結果Lw,Swの即値最適化が出来なかった場合はaddを挟む *)
+let rec convert_lw_and_sw_t t =
+  let t' = simm_t M.empty t in
+  let converter node base =
+    match node with
+    | Loc(exp, pos_start, pos_end) ->
+        let make_loc e = Loc(e, pos_start, pos_end) in
+        match exp with
+        | Lwz(x, V(y)) ->
+            let target = Id.genid "simm_lw" in
+            Let((target, Type.Int), make_loc (Add(x, V(y))),
+            Ans(make_loc (Lwz(target, C(0)))))
+        | Stw(x, y, V(z)) ->
+            let target = Id.genid "simm_sw" in
+            Let((target, Type.Int), make_loc (Add(y, V(z))),
+            Ans(make_loc (Stw(x, target, C(0)))))
+        | Lfd(x, V(y)) ->
+            let target = Id.genid "simm_lw" in
+            Let((target, Type.Int), make_loc (Add(x, V(y))),
+            Ans(make_loc (Lfd(target, C(0)))))
+        | Stfd(x, y, V(z)) ->
+            let target = Id.genid "simm_sw" in
+            Let((target, Type.Int), make_loc (Add(y, V(z))),
+            Ans(make_loc (Stfd(x, target, C(0)))))
+        | _ -> base
+  in
+  match t' with
+  | Ans(node) -> converter node (Ans (convert_lw_and_sw_node node))
+  | Let(xt, node, e) ->
+      (* virtual.mlにおけるGet/Putの変換の定義からletの中にはVがついているものは残らないはず *)
+      Let(xt, convert_lw_and_sw_node node, convert_lw_and_sw_t e)
+and convert_lw_and_sw_node node =
+  match node with
+  | Loc(exp, pos_start, pos_end) ->
+      let exp' = convert_lw_and_sw_exp exp in
+      Loc(exp', pos_start, pos_end)
+and convert_lw_and_sw_exp = function
+  | IfEq(x, y', e1, e2) -> IfEq(x, y', convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
+  | IfLE(x, y', e1, e2) -> IfLE(x, y', convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
+  | IfGE(x, y', e1, e2) -> IfGE(x, y', convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
+  | IfFEq(x, y, e1, e2) -> IfFEq(x, y, convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
+  | IfFLE(x, y, e1, e2) -> IfFLE(x, y, convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
+  | e -> e
+
 let h { name = l; args = xs; fargs = ys; body = e; ret = t } = (* トップレベル関数の10bit即値最適化 *)
-  { name = l; args = xs; fargs = ys; body = simm_t M.empty e; ret = t }
+  { name = l; args = xs; fargs = ys; body = convert_lw_and_sw_t e; ret = t }
 
 let f (Prog(data, fundefs, e)) = (* プログラム全体の10bit即値最適化 *)
-  Prog(data, List.map h fundefs, simm_t M.empty e)
+  Prog(data, List.map h fundefs, convert_lw_and_sw_t (simm_t M.empty e))
