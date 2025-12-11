@@ -1,0 +1,32 @@
+Let (a, Int) =
+  Let (Ti1, Int) =
+    Int 1
+  in
+    Let (Ti2, Int) =
+      Int 2
+    in
+      Add (Ti1, Ti2)
+in
+  Let (b, Float) =
+    Let (Td3, Float) =
+      Float 1.000000
+    in
+      Let (Td4, Float) =
+        Float 2.000000
+      in
+        FAdd (Td3, Td4)
+  in
+    Let (c, Bool) =
+      Let (Ti5, Int) =
+        Int 1
+      in
+        Let (Ti6, Int) =
+          Int 0
+        in
+          IfEq (Ti5, Ti6)
+            then
+              Int 0
+            else
+              Int 1
+    in
+      Unit

@@ -61,7 +61,7 @@ let lexbuf outchans l iter_is_enabled =
     try
       Typing.f preprocessed
     with
-      | Typing.TyErr (_, msg) ->
+      | Typing.TyErr (_, msg) | Failure msg ->
         Printf.eprintf "%s\n" msg;
         exit 1
   in

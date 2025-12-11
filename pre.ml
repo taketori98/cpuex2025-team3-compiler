@@ -18,6 +18,7 @@ and pre_processor pos_start pos_end = function
   | FSub(e1, e2) -> FSub(pre_wrapper e1, pre_wrapper e2)
   | FMul(e1, e2) -> FMul(pre_wrapper e1, pre_wrapper e2)
   | FDiv(e1, e2) -> FDiv(pre_wrapper e1, pre_wrapper e2)
+  | AAdd(e1, e2) -> AAdd(pre_wrapper e1, pre_wrapper e2)
   | Eq(e1, e2) -> Eq(pre_wrapper e1, pre_wrapper e2)
   | LE(e1, e2) -> LE(pre_wrapper e1, pre_wrapper e2)
   | If(e1, e2, e3) -> If(pre_wrapper e1, pre_wrapper e2, pre_wrapper e3)

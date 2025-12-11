@@ -102,6 +102,11 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
       insert_let pos_start pos_end (knormal_wrapper env n1)
         (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
             (fun y -> FDiv(x, y), Type.Float))
+  | Syntax.AAdd(n1, n2) ->
+      (* Typing.deref_nodeよりOr(n1,n2)として渡されている *)
+      (* if (n1, true, n2)と変換 *)
+      let new_expr = Syntax.If(n1, make_node (Syntax.Bool(true)), n2) in
+      knormal_applier env pos_start pos_end new_expr
   | Syntax.Eq _ | Syntax.LE _ as cmp ->
       let new_expr = Syntax.If(make_node cmp, make_node (Syntax.Bool(true)), make_node (Syntax.Bool(false)) ) in
       knormal_applier env pos_start pos_end new_expr

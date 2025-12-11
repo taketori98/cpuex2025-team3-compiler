@@ -18,6 +18,7 @@ exception MyParseError of int * int
 %token PLUS_DOT
 %token AST_DOT
 %token SLASH_DOT
+%token ADHOC_PLUS
 %token EQUAL
 %token LESS_GREATER
 %token LESS_EQUAL
@@ -50,7 +51,7 @@ exception MyParseError of int * int
 %nonassoc prec_tuple
 %left COMMA
 %left EQUAL LESS_GREATER LESS GREATER LESS_EQUAL GREATER_EQUAL
-%left PLUS MINUS PLUS_DOT MINUS_DOT
+%left PLUS MINUS PLUS_DOT MINUS_DOT ADHOC_PLUS
 %left AST_DOT SLASH_DOT
 %right prec_unary_minus
 %left prec_app
@@ -121,6 +122,8 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
     { pos (FMul($1, $3)) }
 | exp SLASH_DOT exp
     { pos (FDiv($1, $3)) }
+| exp ADHOC_PLUS exp
+    { pos (AAdd($1, $3)) }
 | LET IDENT EQUAL exp IN exp
     %prec prec_let
     { pos (Let(addtyp $2, $4, $6)) }

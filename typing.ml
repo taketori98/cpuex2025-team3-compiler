@@ -26,32 +26,44 @@ let rec deref_typ = function (* 型変数を中身でおきかえる関数 (caml
 let rec deref_id_typ (x, t) = (x, deref_typ t)
 
 let rec deref_node = function
-  | Loc(e, pos1, pos2, ty) -> Loc(deref_term e, pos1, pos2, ty)
+  | Loc(e, pos1, pos2, ty) -> Loc(deref_term e, pos1, pos2, ty), ty
 and deref_term = function
-  | Not(e) -> Not(deref_node e)
-  | Neg(e) -> Neg(deref_node e)
-  | Add(e1, e2) -> Add(deref_node e1, deref_node e2)
-  | Sub(e1, e2) -> Sub(deref_node e1, deref_node e2)
-  | Eq(e1, e2) -> Eq(deref_node e1, deref_node e2)
-  | LE(e1, e2) -> LE(deref_node e1, deref_node e2)
-  | FNeg(e) -> FNeg(deref_node e)
-  | FAdd(e1, e2) -> FAdd(deref_node e1, deref_node e2)
-  | FSub(e1, e2) -> FSub(deref_node e1, deref_node e2)
-  | FMul(e1, e2) -> FMul(deref_node e1, deref_node e2)
-  | FDiv(e1, e2) -> FDiv(deref_node e1, deref_node e2)
-  | If(e1, e2, e3) -> If(deref_node e1, deref_node e2, deref_node e3)
-  | Let(xt, e1, e2) -> Let(deref_id_typ xt, deref_node e1, deref_node e2)
+  | Not(e) -> Not(fst (deref_node e))
+  | Neg(e) -> Neg(fst (deref_node e))
+  | Add(e1, e2) -> Add(fst (deref_node e1), fst (deref_node e2))
+  | Sub(e1, e2) -> Sub(fst (deref_node e1), fst (deref_node e2))
+  | Eq(e1, e2) -> Eq(fst (deref_node e1), fst (deref_node e2))
+  | LE(e1, e2) -> LE(fst (deref_node e1), fst (deref_node e2))
+  | FNeg(e) -> FNeg(fst (deref_node e))
+  | FAdd(e1, e2) -> FAdd(fst (deref_node e1), fst (deref_node e2))
+  | FSub(e1, e2) -> FSub(fst (deref_node e1), fst (deref_node e2))
+  | FMul(e1, e2) -> FMul(fst (deref_node e1), fst (deref_node e2))
+  | FDiv(e1, e2) -> FDiv(fst (deref_node e1), fst (deref_node e2))
+  | AAdd(e1, e2) ->
+    let e1', t1 = deref_node e1 in
+    let e2', t2 = deref_node e2 in
+    (match (!t1, !t2) with
+    | (Some (Type.Int), Some (Type.Int)) ->
+        Add(e1', e2')
+    | (Some (Type.Float), Some (Type.Float)) ->
+        FAdd(e1', e2')
+    | (Some (Type.Bool), Some (Type.Bool)) ->
+        (* OrがないのでKNormalではAAddをあたかもOrとして扱う *)
+        AAdd(e1', e2')
+    | _ -> failwith "Type error in ad-hoc addition after dereferencing")
+  | If(e1, e2, e3) -> If(fst (deref_node e1), fst (deref_node e2), fst (deref_node e3))
+  | Let(xt, e1, e2) -> Let(deref_id_typ xt, fst (deref_node e1), fst (deref_node e2))
   | LetRec({ name = xt; args = yts; body = e1 }, e2) ->
       LetRec({ name = deref_id_typ xt;
                args = List.map deref_id_typ yts;
-               body = deref_node e1 },
-             deref_node e2)
-  | App(e, es) -> App(deref_node e, List.map deref_node es)
-  | Tuple(es) -> Tuple(List.map deref_node es)
-  | LetTuple(xts, e1, e2) -> LetTuple(List.map deref_id_typ xts, deref_node e1, deref_node e2)
-  | Array(e1, e2) -> Array(deref_node e1, deref_node e2)
-  | Get(e1, e2) -> Get(deref_node e1, deref_node e2)
-  | Put(e1, e2, e3) -> Put(deref_node e1, deref_node e2, deref_node e3)
+               body = fst (deref_node e1) },
+             fst (deref_node e2))
+  | App(e, es) -> App(fst (deref_node e), List.map (fun x -> fst (deref_node x)) es)
+  | Tuple(es) -> Tuple(List.map (fun x -> fst (deref_node x)) es)
+  | LetTuple(xts, e1, e2) -> LetTuple(List.map deref_id_typ xts, fst (deref_node e1), fst (deref_node e2))
+  | Array(e1, e2) -> Array(fst (deref_node e1), fst (deref_node e2))
+  | Get(e1, e2) -> Get(fst (deref_node e1), fst (deref_node e2))
+  | Put(e1, e2, e3) -> Put(fst (deref_node e1), fst (deref_node e2), fst (deref_node e3))
   | e -> e
 
 let rec occur r1 = function (* occur check (caml2html: typing_occur) *)
@@ -113,7 +125,7 @@ let unify_with_context (t1, pos1) (t2, pos2) error_target node error_msg =
     | None -> ""
     in
     let full_msg = pos_msg ^ base_msg ^ additional_msg in
-    raise (TyErr(deref_node node, full_msg))
+    raise (TyErr(fst (deref_node node), full_msg))
 
 (* node対応 *)
 let rec type_wrapper env node =
@@ -145,6 +157,12 @@ and type_infer env expr pos_start pos_end old_ty = (* 型推論ルーチン (cam
         unify_with_context (Type.Float, None) (type_wrapper env e1) 2 e1 None;
         unify_with_context (Type.Float, None) (type_wrapper env e2) 2 e2 None;
         Type.Float
+    | AAdd(e1, e2) ->
+        let t1 = type_wrapper env e1 in
+        let t2 = type_wrapper env e2 in
+        (* ここでは一旦array同士とかも許容する *)
+        unify_with_context t1 t2 2 node (Some("ad-hoc addition between different types"));
+        fst t1
     | Eq(e1, e2) | LE(e1, e2) ->
         unify_with_context (type_wrapper env e1) (type_wrapper env e2) 2 node (Some("equality/inequality between different types"));
         Type.Bool
@@ -230,4 +248,4 @@ let f node =
   (try unify Type.Unit (fst (type_wrapper M.empty node))
   with UnifyErr _ -> failwith "top level does not have type unit");
   extenv := M.map deref_typ !extenv;
-  deref_node node
+  fst (deref_node node)

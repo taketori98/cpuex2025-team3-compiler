@@ -44,6 +44,8 @@ rule token = parse
     { AST_DOT }
 | "/."
     { SLASH_DOT }
+| "++"
+    { ADHOC_PLUS }
 | '='
     { EQUAL }
 | "<>"
