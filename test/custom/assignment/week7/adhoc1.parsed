@@ -1,13 +1,51 @@
-Let a
-  AAdd
-    Int 1
-    Int 2
-  Let b
+LetRec adhoc
+  Arg i1
+  Arg i2
+  Arg f1
+  Arg f2
+  Let i3
     AAdd
-      Float 1.000000
-      Float 2.000000
-    Let c
+      Var i1
+      Var i2
+    Let f3
       AAdd
-        Bool true
-        Bool false
-      Unit
+        Var f1
+        Var f2
+      Let b1
+        Not
+          LE
+            Var i3
+            Int 0
+        Let b2
+          Not
+            LE
+              Var f3
+              Float 0.000000
+          If
+            AAdd
+              Var b1
+              Var b2
+            Int 1
+            Int 0
+  Let x
+    App
+      Var adhoc
+      Int 3
+      Int 5
+      Float 2.500000
+      Float 4.500000
+    Let y
+      App
+        Var adhoc
+        Neg
+          Int 1
+        Int 1
+        Float -2.500000
+        Float 2.500000
+      Let Tu1
+        App
+          Var print_int
+          Var x
+        App
+          Var print_int
+          Var y

@@ -1,32 +1,83 @@
-Let (a, Int) =
-  Let (Ti1, Int) =
-    Int 1
+LetRec adhoc: (Int * Int * Float * Float -> Int) (i1: Int, i2: Int, f1: Float, f2: Float) =
+  Let (i3, Int) =
+    Add (i1, i2)
   in
-    Let (Ti2, Int) =
-      Int 2
+    Let (f3, Float) =
+      FAdd (f1, f2)
     in
-      Add (Ti1, Ti2)
-in
-  Let (b, Float) =
-    Let (Td3, Float) =
-      Float 1.000000
-    in
-      Let (Td4, Float) =
-        Float 2.000000
-      in
-        FAdd (Td3, Td4)
-  in
-    Let (c, Bool) =
-      Let (Ti5, Int) =
-        Int 1
-      in
-        Let (Ti6, Int) =
+      Let (b1, Bool) =
+        Let (Ti11, Int) =
           Int 0
         in
-          IfEq (Ti5, Ti6)
+          IfLE (i3, Ti11)
             then
               Int 0
             else
               Int 1
+      in
+        Let (b2, Bool) =
+          Let (Td12, Float) =
+            Float 0.000000
+          in
+            IfLE (f3, Td12)
+              then
+                Int 0
+              else
+                Int 1
+        in
+          Let (Tb14, Bool) =
+            Let (Ti13, Int) =
+              Int 0
+            in
+              IfEq (b1, Ti13)
+                then
+                  Var b2
+                else
+                  Int 1
+          in
+            Let (Ti15, Int) =
+              Int 0
+            in
+              IfEq (Tb14, Ti15)
+                then
+                  Int 0
+                else
+                  Int 1
+in
+  Let (x, Int) =
+    Let (Ti2, Int) =
+      Int 3
     in
-      Unit
+      Let (Ti3, Int) =
+        Int 5
+      in
+        Let (Td4, Float) =
+          Float 2.500000
+        in
+          Let (Td5, Float) =
+            Float 4.500000
+          in
+            App (adhoc, [Ti2, Ti3, Td4, Td5])
+  in
+    Let (y, Int) =
+      Let (Ti7, Int) =
+        Let (Ti6, Int) =
+          Int 1
+        in
+          Neg Ti6
+      in
+        Let (Ti8, Int) =
+          Int 1
+        in
+          Let (Td9, Float) =
+            Float -2.500000
+          in
+            Let (Td10, Float) =
+              Float 2.500000
+            in
+              App (adhoc, [Ti7, Ti8, Td9, Td10])
+    in
+      Let (Tu1, Unit) =
+        ExtFunApp (print_int, [x])
+      in
+        ExtFunApp (print_int, [y])
