@@ -40,17 +40,24 @@ and deref_term = function
   | FMul(e1, e2) -> FMul(fst (deref_node e1), fst (deref_node e2))
   | FDiv(e1, e2) -> FDiv(fst (deref_node e1), fst (deref_node e2))
   | AAdd(e1, e2) ->
+    (* adhoc; int+intはadd, float+floatはfadd, bool+boolはorとして扱う *)
     let e1', t1 = deref_node e1 in
     let e2', t2 = deref_node e2 in
-    (match (!t1, !t2) with
-    | (Some (Type.Int), Some (Type.Int)) ->
-        Add(e1', e2')
-    | (Some (Type.Float), Some (Type.Float)) ->
-        FAdd(e1', e2')
-    | (Some (Type.Bool), Some (Type.Bool)) ->
-        (* OrがないのでKNormalではAAddをあたかもOrとして扱う *)
-        AAdd(e1', e2')
-    | _ -> failwith "Type error in ad-hoc addition after dereferencing")
+    let rec type_check t1 t2 =
+      match (t1, t2) with
+      | (Some (Type.Int), Some (Type.Int)) ->
+          Add(e1', e2')
+      | (Some (Type.Float), Some (Type.Float)) ->
+          FAdd(e1', e2')
+      | (Some (Type.Bool), Some (Type.Bool)) ->
+          (* OrがないのでKNormalではAAddをあたかもOrとして扱う *)
+          AAdd(e1', e2')
+      | (Some (Type.Var({contents = Some(t1')})), _) ->
+          type_check (Some t1') (t2)
+      | (_, Some (Type.Var({contents = Some(t2')}))) ->
+          type_check (t1) (Some t2')
+      | _ -> failwith "Ad-hoc addition between incompatible types"
+    in type_check (!t1) (!t2)
   | If(e1, e2, e3) -> If(fst (deref_node e1), fst (deref_node e2), fst (deref_node e3))
   | Let(xt, e1, e2) -> Let(deref_id_typ xt, fst (deref_node e1), fst (deref_node e2))
   | LetRec({ name = xt; args = yts; body = e1 }, e2) ->
