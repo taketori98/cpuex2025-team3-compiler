@@ -1,4 +1,4 @@
-type node = Loc of expr * Lexing.position * Lexing.position
+type node = Loc of expr * Lexing.position * Lexing.position * Type.t option ref
 and expr = (* MinCamlの構文を表現するデータ型 (caml2html: syntax_t) *)
   | Unit
   | Bool of bool
@@ -138,7 +138,7 @@ and print_node indent node outchan =
   let pad = String.make indent ' ' in
   let default_indent = 2 in
   match node with
-  | Loc (e, _, _) ->
+  | Loc (e, _, _, _) ->
       print_expr indent e outchan
   (* | Loc (e, pos_start, pos_end) ->
       Printf.fprintf outchan "%sLoc (from %d:%d to %d:%d)\n" pad

@@ -26,7 +26,7 @@ let rec deref_typ = function (* 型変数を中身でおきかえる関数 (caml
 let rec deref_id_typ (x, t) = (x, deref_typ t)
 
 let rec deref_node = function
-  | Loc(e, pos1, pos2) -> Loc(deref_term e, pos1, pos2)
+  | Loc(e, pos1, pos2, ty) -> Loc(deref_term e, pos1, pos2, ty)
 and deref_term = function
   | Not(e) -> Not(deref_node e)
   | Neg(e) -> Neg(deref_node e)
@@ -118,11 +118,12 @@ let unify_with_context (t1, pos1) (t2, pos2) error_target node error_msg =
 (* node対応 *)
 let rec type_wrapper env node =
     match node with
-    | Loc(e, pos_start, pos_end) ->
-        let ty = type_infer env e pos_start pos_end in
+    | Loc(e, pos_start, pos_end, old_ty) ->
+        let ty = type_infer env e pos_start pos_end old_ty in
+        old_ty := Some(ty);
         (ty, Some(pos_start, pos_end))
-and type_infer env expr pos_start pos_end = (* 型推論ルーチン (caml2html: typing_g) *)
-    let node = Loc(expr, pos_start, pos_end) in
+and type_infer env expr pos_start pos_end old_ty = (* 型推論ルーチン (caml2html: typing_g) *)
+    let node = Loc(expr, pos_start, pos_end, old_ty) in
     match expr with
     | Unit -> Type.Unit
     | Bool(_) -> Type.Bool

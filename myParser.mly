@@ -3,7 +3,7 @@
 open Syntax
 let addtyp x = (x, Type.gentyp ())
 (* pos: 各exprに位置情報を保持させるための関数 *)
-let pos x = Loc(x, Parsing.symbol_start_pos (), Parsing.symbol_end_pos ())
+let pos x = Loc(x, Parsing.symbol_start_pos (), Parsing.symbol_end_pos (), ref None)
 exception MyParseError of int * int
 %}
 
@@ -88,7 +88,7 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
     %prec prec_unary_minus
     { pos (
         match $2 with
-        | Loc (Float(f), _, _) -> Float(-.f) (* -1.23などは型エラーではないので別扱い *)
+        | Loc (Float(f), _, _, _) -> Float(-.f) (* -1.23などは型エラーではないので別扱い *)
         | e -> Neg(e)
     ) }
 | exp PLUS exp /* (* 足し算を構文解析するルール (caml2html: parser_add) *) */
