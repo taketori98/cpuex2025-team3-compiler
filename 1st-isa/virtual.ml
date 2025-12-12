@@ -27,7 +27,7 @@ let expand xts ini addf addi =
     ini
     (fun (offset, acc) x ->
       let offset = align offset in
-      (offset + 8, addf x offset acc))
+      (offset + 4, addf x offset acc))
     (fun (offset, acc) x t ->
       (offset + 4, addi x t offset acc))
 
@@ -130,7 +130,7 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
       (match M.find x env with
       | Type.Array(Type.Unit) -> Ans(make_loc (Nop))
       | Type.Array(Type.Float) ->
-          Let((offset, Type.Int), make_loc (Slw(y, C(3))),
+          Let((offset, Type.Int), make_loc (Slw(y, C(2))), (* 浮動小数点は単精度 *)
               Ans(make_loc (Lfd(x, V(offset)))))
       | Type.Array(_) ->
           Let((offset, Type.Int), make_loc (Slw(y, C(2))),
@@ -141,7 +141,7 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
       (match M.find x env with
       | Type.Array(Type.Unit) -> Ans(make_loc (Nop))
       | Type.Array(Type.Float) ->
-          Let((offset, Type.Int), make_loc (Slw(y, C(3))),
+          Let((offset, Type.Int), make_loc (Slw(y, C(2))),
               Ans(make_loc (Stfd(z, x, V(offset)))))
       | Type.Array(_) ->
           Let((offset, Type.Int), make_loc (Slw(y, C(2))),
