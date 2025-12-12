@@ -255,7 +255,7 @@ let generator_func oc { name = Id.L(x); args = _; fargs = _; body = e; ret = _ }
   generator_all oc (Tail, e)
 
 let f oc (Prog(fdata, fundefs, e)) =
-  let frame_size = 96 in
+  let frame_size = 32 in (* 仮のspのサイズ、多分後で変更する *)
   Format.eprintf "generating assembly...@.";
 
   (* データセクション *)
@@ -285,9 +285,11 @@ let f oc (Prog(fdata, fundefs, e)) =
   (* 戻りアドレスを一時退避 *)
   Printf.fprintf oc "\taddi sp, sp, -%d\n" frame_size;
   Printf.fprintf oc "\tsw %s, %d(sp)\n" (reg reg_ra) (frame_size - 4);
-  Printf.fprintf oc "\tsw s0, %d(sp)\n" (frame_size - 8);
+
+  (* callee-save registerは一旦なしと扱う *)
+  (* Printf.fprintf oc "\tsw s0, %d(sp)\n" (frame_size - 8);
   Printf.fprintf oc "\tsw s1, %d(sp)\n" (frame_size - 12);
-  Printf.fprintf oc "\tsw s2, %d(sp)\n" (frame_size - 16);
+  Printf.fprintf oc "\tsw s2, %d(sp)\n" (frame_size - 16); *)
 
   Printf.fprintf oc "#\tmain program starts\n";
   stackset := S.empty;
@@ -297,8 +299,8 @@ let f oc (Prog(fdata, fundefs, e)) =
 
   (* フレーム復元 *)
   Printf.fprintf oc "\tlw %s, %d(sp)\n" (reg reg_ra) (frame_size - 4);
-  Printf.fprintf oc "\tlw s0, %d(sp)\n" (frame_size - 8);
+  (* Printf.fprintf oc "\tlw s0, %d(sp)\n" (frame_size - 8);
   Printf.fprintf oc "\tlw s1, %d(sp)\n" (frame_size - 12);
-  Printf.fprintf oc "\tlw s2, %d(sp)\n" (frame_size - 16);
+  Printf.fprintf oc "\tlw s2, %d(sp)\n" (frame_size - 16); *)
   Printf.fprintf oc "\taddi sp, sp, %d\n" frame_size;
   Printf.fprintf oc "\tret\n";
