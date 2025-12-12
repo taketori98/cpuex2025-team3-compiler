@@ -98,6 +98,19 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.AppCls(x, ys) ->
       let (int, float) = separate (List.map (fun y -> (y, M.find y env)) ys) in
       Ans(make_loc (CallCls(x, int, float)))
+  | Closure.AppDir(Id.L("min_caml_read_int"), [x]) -> Ans(make_loc (Read))
+  | Closure.AppDir(Id.L("min_caml_read_float"), [x]) -> Ans(make_loc (FRead))
+  | Closure.AppDir(Id.L("min_caml_print_char"), [x]) -> Ans(make_loc (Print x))
+  | Closure.AppDir(Id.L("min_caml_fhalf"), [x]) -> Ans(make_loc (FHalf x))
+  | Closure.AppDir(Id.L("min_caml_fsqr"), [x]) -> Ans(make_loc (FSqr x))
+  | Closure.AppDir(Id.L("min_caml_fabs"), [x]) -> Ans(make_loc (FAbs x))
+  | Closure.AppDir(Id.L("min_caml_fless"), [x]) -> Ans(make_loc (FLess x))
+  | Closure.AppDir(Id.L("min_caml_fiszero"), [x]) -> Ans(make_loc (FIszero x))
+  | Closure.AppDir(Id.L("min_caml_fispos"), [x]) -> Ans(make_loc (FIspos x))
+  | Closure.AppDir(Id.L("min_caml_fisneg"), [x]) -> Ans(make_loc (FIsneg x))
+  | Closure.AppDir(Id.L("min_caml_floor"), [x]) -> Ans(make_loc (Floor x))
+  | Closure.AppDir(Id.L("min_caml_ftoi"), [x]) -> Ans(make_loc (FToi x))
+  | Closure.AppDir(Id.L("min_caml_itof"), [x]) -> Ans(make_loc (ITof x))
   | Closure.AppDir(Id.L(x), ys) ->
       let (int, float) = separate (List.map (fun y -> (y, M.find y env)) ys) in
       Ans(make_loc (CallDir(Id.L(x), int, float)))

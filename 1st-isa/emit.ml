@@ -118,6 +118,19 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | NonTail(x), Lfd(y, C(z)) -> Printf.fprintf oc "\tflw\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
     | NonTail(_), Stfd(x, y, V(z)) -> failwith "unimplemented stfd with V" () (* simm.mlの変換で消えているはず *)
     | NonTail(_), Stfd(x, y, C(z)) -> Printf.fprintf oc "\tfsw\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
+    | NonTail(x), Read -> Printf.fprintf oc "\tcall\tread_int %s\t%s\n" (reg x) line_msg
+    | NonTail(x), FRead -> Printf.fprintf oc "\tcall\tread_float %s\t%s\n" (reg x) line_msg
+    | NonTail(_), Print x -> Printf.fprintf oc "\tcall\tprint_char %s\t%s\n" (reg x) line_msg
+    | NonTail(x), FHalf y -> Printf.fprintf oc "\tfhalf\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FSqr y -> Printf.fprintf oc "\tfsqr\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FAbs y -> Printf.fprintf oc "\tfabs\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FLess y -> Printf.fprintf oc "\tfless\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FIszero y -> Printf.fprintf oc "\tfiszero\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FIspos y -> Printf.fprintf oc "\tfispos\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FIsneg y -> Printf.fprintf oc "\tfisneg\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), Floor y -> Printf.fprintf oc "\tfloor\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FToi y -> Printf.fprintf oc "\tftoi\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), ITof y -> Printf.fprintf oc "\titof\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(_), Comment(s) -> Printf.fprintf oc "#\t%s\n" s
     (* 退避の仮想命令の実装 (caml2html: emit_save) *)
     | NonTail(_), Save(x, y) when List.mem x allregs && not (S.mem y !stackset) ->
@@ -134,13 +147,13 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         assert (List.mem x allfregs);
         Printf.fprintf oc "\tflw\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
     (* 末尾だったら計算結果を第一レジスタにセットしてリターン (caml2html: emit_tailret) *)
-    | Tail, (Nop | Stw _ | Stfd _ | Comment _ | Save _) ->
+    | Tail, (Nop | Stw _ | Stfd _ | Read | FRead | Comment _ | Save _) ->
         generator oc (NonTail(Id.gentmp Type.Unit), node);
         Printf.fprintf oc "\tret\n";
-    | Tail, (Li _ | SetL _ | Mr _ | Neg _ | Add _ | Sub _ | Xor _ | Slw _ | Lwz _) ->
+    | Tail, (Li _ | SetL _ | Mr _ | Neg _ | Add _ | Sub _ | Xor _ | Slw _ | Lwz _ | Print _ | ITof _) ->
         generator oc (NonTail(regs.(0)), node);
         Printf.fprintf oc "\tret\n";
-    | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _) ->
+    | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _ | FHalf _ | FSqr _ | FAbs _ | FLess _ | FIszero _ | FIspos _ | FIsneg _ | Floor _ | FToi _) ->
         generator oc (NonTail(fregs.(0)), node);
         Printf.fprintf oc "\tret\n";
     | Tail, (Restore(x)) ->

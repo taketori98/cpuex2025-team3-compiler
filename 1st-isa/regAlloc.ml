@@ -124,7 +124,7 @@ and unspill dest cont regenv node = (* 使用される変数をスタックか�
 and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ割り当て (caml2html: regalloc_gprime) *)
   let make_loc exp = Loc(exp, pos_start, pos_end) in
   function
-  | Nop | Li _ | SetL _ | Comment _ | Restore _ | FLi _ as exp -> (Ans(make_loc exp), regenv)
+  | Nop | Li _ | SetL _ | Comment _ | Restore _ | FLi _ | Read | FRead as exp -> (Ans(make_loc exp), regenv)
   | Mr(x) -> (Ans(make_loc (Mr(find x Type.Int regenv))), regenv)
   | Neg(x) -> (Ans(make_loc (Neg(find x Type.Int regenv))), regenv)
   | Add(x, y') -> (Ans(make_loc (Add(find x Type.Int regenv, find' y' regenv))), regenv)
@@ -158,6 +158,17 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
       else
         alloc_exp_call dest cont regenv exp (fun ys zs -> CallDir(Id.L(x), ys, zs)) ys zs pos_start pos_end
   | Save(x, y) -> assert false
+  | Print(x) -> (Ans(make_loc (Print(find x Type.Int regenv))), regenv)
+  | FHalf(x) -> (Ans(make_loc (FHalf(find x Type.Float regenv))), regenv)
+  | FSqr(x) -> (Ans(make_loc (FSqr(find x Type.Float regenv))), regenv)
+  | FAbs(x) -> (Ans(make_loc (FAbs(find x Type.Float regenv))), regenv)
+  | FLess(x) -> (Ans(make_loc (FLess(find x Type.Float regenv))), regenv)
+  | FIszero(x) -> (Ans(make_loc (FIszero(find x Type.Float regenv))), regenv)
+  | FIspos(x) -> (Ans(make_loc (FIspos(find x Type.Float regenv))), regenv)
+  | FIsneg(x) -> (Ans(make_loc (FIsneg(find x Type.Float regenv))), regenv)
+  | Floor(x) -> (Ans(make_loc (Floor(find x Type.Float regenv))), regenv)
+  | FToi(x) -> (Ans(make_loc (FToi(find x Type.Float regenv))), regenv)
+  | ITof(x) -> (Ans(make_loc (ITof(find x Type.Int regenv))), regenv)
 and alloc_exp_if dest cont regenv exp constr e1 e2 pos_start pos_end = (* ifのレジスタ割り当て (caml2html: regalloc_if) *)
   let (e1', regenv1) = alloc_t dest cont regenv e1 in
   let (e2', regenv2) = alloc_t dest cont regenv e2 in

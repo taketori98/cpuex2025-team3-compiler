@@ -39,6 +39,20 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
   | CallDir of Id.l * Id.t list * Id.t list
   | Save of Id.t * Id.t (* レジスタ変数の値をスタック変数へ保存 (caml2html: sparcasm_save) *)
   | Restore of Id.t (* スタック変数から値を復元 (caml2html: sparcasm_restore) *)
+  (* 新たにハードウェア実装する命令たち *)
+  | Read
+  | FRead
+  | Print of Id.t (* 即値最適化は一旦しない *)
+  | FHalf of Id.t
+  | FSqr of Id.t
+  | FAbs of Id.t
+  | FLess of Id.t
+  | FIszero of Id.t
+  | FIspos of Id.t
+  | FIsneg of Id.t
+  | Floor of Id.t
+  | FToi of Id.t
+  | ITof of Id.t
 type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret : Type.t }
 (* プログラム全体 = 浮動小数点数テーブル + トップレベル関数 + メインの式 (caml2html: sparcasm_prog) *)
 type prog = Prog of (Id.l * float) list * fundef list * t
@@ -71,8 +85,8 @@ let rec remove_and_uniq xs = function
 let fv_id_or_imm = function V(x) -> [x] | _ -> []
 
 let rec fv_exp = function
-  | Nop | Li(_) | FLi(_) | SetL(_) | Comment(_) | Restore(_) -> []
-  | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Save(x, _) -> [x]
+  | Nop | Li(_) | FLi(_) | Read | FRead | SetL(_) | Comment(_) | Restore(_) -> []
+  | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Print(x) | FHalf(x) | FSqr(x) | FAbs(x) | FLess(x) | FIszero(x) | FIspos(x) | FIsneg(x) | Floor(x) | FToi(x) | ITof(x) | Save(x, _) -> [x]
   | Add(x, y') | Sub(x, y') | Xor(x, y') | Slw(x, y') | Srw(x, y') | Lfd(x, y') | Lwz(x, y') -> x :: fv_id_or_imm y'
   | Stw(x, y, z') | Stfd(x, y, z') -> x :: y :: fv_id_or_imm z'
   | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) -> [x; y]
@@ -175,6 +189,19 @@ and print_exp indent exp outchan =
       Printf.fprintf outchan "%sCallDir (%s, [%s], [%s])\n" pad l (Id.pp_list ys) (Id.pp_list zs)
   | Save(x, y) -> Printf.fprintf outchan "%sSave %s, %s\n" pad x y
   | Restore(x) -> Printf.fprintf outchan "%sRestore %s\n" pad x
+  | Read -> Printf.fprintf outchan "%sRead\n" pad
+  | FRead -> Printf.fprintf outchan "%sFRead\n" pad
+  | Print(x) -> Printf.fprintf outchan "%sPrint %s\n" pad x
+  | FHalf(x) -> Printf.fprintf outchan "%sFHalf %s\n" pad x
+  | FSqr(x) -> Printf.fprintf outchan "%sFSqr %s\n" pad x
+  | FAbs(x) -> Printf.fprintf outchan "%sFAbs %s\n" pad x
+  | FLess(x) -> Printf.fprintf outchan "%sFLess %s\n" pad x
+  | FIszero(x) -> Printf.fprintf outchan "%sFIszero %s\n" pad x
+  | FIspos(x) -> Printf.fprintf outchan "%sFIspos %s\n" pad x
+  | FIsneg(x) -> Printf.fprintf outchan "%sFIsneg %s\n" pad x
+  | Floor(x) -> Printf.fprintf outchan "%sFloor %s\n" pad x
+  | FToi(x) -> Printf.fprintf outchan "%sFToi %s\n" pad x
+  | ITof(x) -> Printf.fprintf outchan "%sITof %s\n" pad x
 
 let print_fundef indent { name = Id.L(l); args = xs; fargs = ys; body = e; ret = t } outchan =
   let pad = String.make indent ' ' in
