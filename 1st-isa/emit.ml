@@ -118,9 +118,9 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | NonTail(x), Lfd(y, C(z)) -> Printf.fprintf oc "\tflw\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
     | NonTail(_), Stfd(x, y, V(z)) -> failwith "unimplemented stfd with V" () (* simm.mlの変換で消えているはず *)
     | NonTail(_), Stfd(x, y, C(z)) -> Printf.fprintf oc "\tfsw\t%s, %d(%s)\t%s\n" (reg x) z (reg y) line_msg
-    | NonTail(x), Read -> Printf.fprintf oc "\tcall\tread_int %s\t%s\n" (reg x) line_msg
-    | NonTail(x), FRead -> Printf.fprintf oc "\tcall\tread_float %s\t%s\n" (reg x) line_msg
-    | NonTail(_), Print x -> Printf.fprintf oc "\tcall\tprint_char %s\t%s\n" (reg x) line_msg
+    | NonTail(x), Read -> Printf.fprintf oc "\tread_int %s\t%s\n" (reg x) line_msg
+    | NonTail(x), FRead -> Printf.fprintf oc "\tread_float %s\t%s\n" (reg x) line_msg
+    | NonTail(_), Print x -> Printf.fprintf oc "\tprint_char %s\t%s\n" (reg x) line_msg
     | NonTail(x), FHalf y -> Printf.fprintf oc "\tfhalf\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(x), FSqr y -> Printf.fprintf oc "\tfsqr\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(x), FAbs y -> Printf.fprintf oc "\tfabs\t%s, %s\t%s\n" (reg x) (reg y) line_msg
