@@ -278,8 +278,7 @@ let f oc (Prog(fdata, fundefs, e)) =
       (fun (Id.L(x), d) ->
         Printf.fprintf oc "\t.align 2\n";
         Printf.fprintf oc "%s:\t # %f\n" x d;
-        Printf.fprintf oc "\t.word\t%ld\n" (gethi d);
-        Printf.fprintf oc "\t.word\t%ld\n" (getlo d))
+        Printf.fprintf oc "\t.word\t%ld\n" (Int32.bits_of_float d))
       fdata);
 
   (* テキストセクション *)
