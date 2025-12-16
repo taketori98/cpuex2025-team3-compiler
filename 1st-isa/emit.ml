@@ -186,7 +186,7 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | Tail, CallCls(x, ys, zs) -> (* 末尾呼び出し (caml2html: emit_tailcall) *)
         generator_args oc [(x, reg_cl)] ys zs line_msg;
         Printf.fprintf oc "\tlw\t%s, 0(%s)\t%s\n" (reg reg_sw) (reg reg_cl) line_msg;
-        Printf.fprintf oc "\tjalr\tx0, 0(%s)\t%s\n" (reg reg_sw) line_msg;
+        Printf.fprintf oc "\tjalr\tx0, %s, 0\t%s\n" (reg reg_sw) line_msg;
     | Tail, CallDir(Id.L(x), ys, zs) -> (* 末尾呼び出し *)
         generator_args oc [] ys zs line_msg;
         Printf.fprintf oc "\tjal\tx0, \t%s\t%s\n" x line_msg;
@@ -197,7 +197,7 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
         Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
         Printf.fprintf oc "\tlw\t%s, 0(%s)\t%s\n" (reg reg_tmp) (reg reg_cl) line_msg;
-        Printf.fprintf oc "\tjalr\t%s, 0(%s)\t%s\n" (reg reg_ra) (reg reg_tmp) line_msg;
+        Printf.fprintf oc "\tjalr\t%s, %s, 0\t%s\n" (reg reg_ra) (reg reg_tmp) line_msg;
         Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
         Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
         if List.mem a allregs && a <> regs.(0) then
