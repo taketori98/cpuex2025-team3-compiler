@@ -24,7 +24,7 @@ if [ $# -lt 1 ] || [[ "$1" == --help ]] || [[ "$1" == -h ]] || [[ "$1" == -help 
     echo "    - This option is only effective when source-file is given"
     echo "      without extension or with the .ml extension."
     echo
-    exit 1
+    exit 0
 fi
 
 WITH_ASM=0
