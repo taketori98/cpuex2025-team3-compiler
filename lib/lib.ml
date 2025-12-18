@@ -101,7 +101,8 @@ let rec print_int n =
   if hundreds > 0 then (
     print_char (convert_num_to_char hundreds);
     print_char (convert_num_to_char tens)
+  ) else if tens > 0 then (
+    print_char (convert_num_to_char tens)
   ) else ();
-  if tens > 0 then (print_char (convert_num_to_char tens)) else ();
   print_char (convert_num_to_char units)
 in ()
