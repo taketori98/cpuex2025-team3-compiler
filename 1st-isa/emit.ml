@@ -81,6 +81,7 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         let middle = (i lsr 10) land 0x3fff in
         let lower  = i land 0x3ff in
         let r = reg x in
+        Printf.fprintf oc "\tlui\t%s, 0\t%s\n" r line_msg;
         Printf.fprintf oc "\tlmi\t%s, %d\t%s\n" r middle line_msg;
         Printf.fprintf oc "\tli\t%s, %d\t%s\n" r lower line_msg;
     | NonTail(x), Li(i) -> (* 即値が24bitを超えた場合 *)
