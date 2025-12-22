@@ -194,12 +194,12 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg reg_tmp) (reg reg_ra) line_msg;
         generator_args oc [(x, reg_cl)] ys zs line_msg;
         let ss = stacksize () in
+        Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
         Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
-        Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
         Printf.fprintf oc "\tlw\t%s, 0(%s)\t%s\n" (reg reg_tmp) (reg reg_cl) line_msg;
         Printf.fprintf oc "\tjalr\t%s, %s, 0\t%s\n" (reg reg_ra) (reg reg_tmp) line_msg;
-        Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
         Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
+        Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
         if List.mem a allregs && a <> regs.(0) then
           Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg a) (reg regs.(0)) line_msg
         else if List.mem a allfregs && a <> fregs.(0) then
@@ -209,11 +209,11 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg reg_tmp) (reg reg_ra) line_msg;
         generator_args oc [] ys zs line_msg;
         let ss = stacksize () in
-        Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
-        Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
-        Printf.fprintf oc "\tjal\t%s, %s\t%s\n" (reg reg_ra) x line_msg;
         Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
+        Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
+        Printf.fprintf oc "\tjal\t%s, %s\t%s\n" (reg reg_ra) x line_msg;
         Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
+        Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
         if List.mem a allregs && a <> regs.(0) then
           Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg a) (reg regs.(0)) line_msg
         else if List.mem a allfregs && a <> fregs.(0) then
@@ -295,7 +295,7 @@ let f oc (Prog(fdata, fundefs, e)) =
   Printf.fprintf oc "_min_caml_start: # main entry point\n";
 
   (* 戻りアドレスを一時退避 *)
-  Printf.fprintf oc "\taddi sp, sp, -%d\n" frame_size;
+  Printf.fprintf oc "\tsubi sp, sp, %d\n" frame_size;
   Printf.fprintf oc "\tsw %s, %d(sp)\n" (reg reg_ra) (frame_size - 4);
 
   (* callee-save registerは一旦なしと扱う *)
