@@ -131,7 +131,7 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | NonTail(x), FHalf y -> Printf.fprintf oc "\tfhalf\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(x), FSqr y -> Printf.fprintf oc "\tfsqr\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(x), FAbs y -> Printf.fprintf oc "\tfabs\t%s, %s\t%s\n" (reg x) (reg y) line_msg
-    | NonTail(x), FLess y -> Printf.fprintf oc "\tfless\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FLess(y, z) -> Printf.fprintf oc "\tfless\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
     | NonTail(x), FIszero y -> Printf.fprintf oc "\tfiszero\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(x), FIspos y -> Printf.fprintf oc "\tfispos\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(x), FIsneg y -> Printf.fprintf oc "\tfisneg\t%s, %s\t%s\n" (reg x) (reg y) line_msg
@@ -175,20 +175,12 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         generator_tail_if oc (reg x) (reg y) e1 e2 line_msg "ble" "bgt"
     | Tail, IfGE(x, y, e1, e2) ->
         generator_tail_if oc (reg x) (reg y) e1 e2 line_msg "bge" "blt"
-    | Tail, IfFEq(x, y, e1, e2) ->
-        generator_tail_if oc (reg x) (reg y) e1 e2 line_msg "beq" "bne"
-    | Tail, IfFLE(x, y, e1, e2) ->
-        generator_tail_if oc (reg x) (reg y) e1 e2 line_msg "ble" "bgt"
     | NonTail(z), IfEq(x, y, e1, e2) ->
         generator_non_tail_if oc (reg x) (reg y) (NonTail(z)) e1 e2 line_msg "beq" "bne"
     | NonTail(z), IfLE(x, y, e1, e2) ->
         generator_non_tail_if oc (reg x) (reg y) (NonTail(z)) e1 e2 line_msg "ble" "bgt"
     | NonTail(z), IfGE(x, y, e1, e2) ->
         generator_non_tail_if oc (reg x) (reg y) (NonTail(z)) e1 e2 line_msg "bge" "blt"
-    | NonTail(z), IfFEq(x, y, e1, e2) ->
-        generator_non_tail_if oc (reg x) (reg y) (NonTail(z)) e1 e2 line_msg "beq" "bne"
-    | NonTail(z), IfFLE(x, y, e1, e2) ->
-        generator_non_tail_if oc (reg x) (reg y) (NonTail(z)) e1 e2 line_msg "ble" "bgt"
     (* 関数呼び出しの仮想命令の実装 (caml2html: emit_call) *)
     | Tail, CallCls(x, ys, zs) -> (* 末尾呼び出し (caml2html: emit_tailcall) *)
         generator_args oc [(x, reg_cl)] ys zs line_msg;

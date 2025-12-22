@@ -3,6 +3,7 @@ open Asm
 let rec simm_t env = function (* 命令列の10bit即値最適化 (caml2html: simm13_g) *)
   | Ans(node) -> Ans(simm_node env node)
   | Let((x, t), Loc(Li(i), pos_start, pos_end), e) when -512 <= i && i < 512 ->
+      (* TODO: Li(0)を見たらxは以後zeroレジスタに置き換える? *)
       (* Format.eprintf "found simm16 %s = %d@." x i; *)
       let e' = simm_t (M.add x i env) e in
       if List.mem x (fv e') then Let((x, t), Loc(Li(i), pos_start, pos_end), e') else
@@ -30,8 +31,6 @@ and simm_exp env = function (* 各命令の10bit即値最適化 (caml2html: simm
   | IfEq(x, y', e1, e2) -> IfEq(x, y', simm_t env e1, simm_t env e2)
   | IfLE(x, y', e1, e2) -> IfLE(x, y', simm_t env e1, simm_t env e2)
   | IfGE(x, y', e1, e2) -> IfGE(x, y', simm_t env e1, simm_t env e2)
-  | IfFEq(x, y, e1, e2) -> IfFEq(x, y, simm_t env e1, simm_t env e2)
-  | IfFLE(x, y, e1, e2) -> IfFLE(x, y, simm_t env e1, simm_t env e2)
   | e -> e
 
 (* 即値最適化の結果Lw,Swの即値最適化が出来なかった場合はaddを挟む *)
@@ -75,8 +74,6 @@ and convert_lw_and_sw_exp = function
   | IfEq(x, y', e1, e2) -> IfEq(x, y', convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
   | IfLE(x, y', e1, e2) -> IfLE(x, y', convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
   | IfGE(x, y', e1, e2) -> IfGE(x, y', convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
-  | IfFEq(x, y, e1, e2) -> IfFEq(x, y, convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
-  | IfFLE(x, y, e1, e2) -> IfFLE(x, y, convert_lw_and_sw_t e1, convert_lw_and_sw_t e2)
   | e -> e
 
 let h { name = l; args = xs; fargs = ys; body = e; ret = t } = (* トップレベル関数の10bit即値最適化 *)

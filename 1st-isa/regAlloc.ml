@@ -11,8 +11,7 @@ let rec target_exp src (dest, t) = function
   | FMr(x) when x = src && is_reg dest ->
       assert (t = Type.Float);
       false, [dest]
-  | IfEq(_, _, e1, e2) | IfLE(_, _, e1, e2) | IfGE(_, _, e1, e2)
-  | IfFEq(_, _, e1, e2) | IfFLE(_, _, e1, e2) ->
+  | IfEq(_, _, e1, e2) | IfLE(_, _, e1, e2) | IfGE(_, _, e1, e2) ->
       let c1, rs1 = target_t src (dest, t) e1 in
       let c2, rs2 = target_t src (dest, t) e2 in
       c1 && c2, rs1 @ rs2
@@ -145,8 +144,6 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
   | IfEq(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfEq(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
   | IfLE(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfLE(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
   | IfGE(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfGE(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
-  | IfFEq(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfFEq(find x Type.Float regenv, find y Type.Float regenv, e1', e2')) e1 e2 pos_start pos_end
-  | IfFLE(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfFLE(find x Type.Float regenv, find y Type.Float regenv, e1', e2')) e1 e2 pos_start pos_end
   | CallCls(x, ys, zs) as exp ->
       if List.length ys > Array.length regs - 2 || List.length zs > Array.length fregs - 1 then
         failwith (Format.sprintf "cannot allocate registers for arugments to %s" x)
@@ -162,7 +159,7 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
   | FHalf(x) -> (Ans(make_loc (FHalf(find x Type.Float regenv))), regenv)
   | FSqr(x) -> (Ans(make_loc (FSqr(find x Type.Float regenv))), regenv)
   | FAbs(x) -> (Ans(make_loc (FAbs(find x Type.Float regenv))), regenv)
-  | FLess(x) -> (Ans(make_loc (FLess(find x Type.Float regenv))), regenv)
+  | FLess(x, y) -> (Ans(make_loc (FLess(find x Type.Float regenv, find y Type.Float regenv))), regenv)
   | FIszero(x) -> (Ans(make_loc (FIszero(find x Type.Float regenv))), regenv)
   | FIspos(x) -> (Ans(make_loc (FIspos(find x Type.Float regenv))), regenv)
   | FIsneg(x) -> (Ans(make_loc (FIsneg(find x Type.Float regenv))), regenv)

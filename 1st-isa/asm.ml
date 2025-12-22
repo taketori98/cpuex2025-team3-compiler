@@ -32,8 +32,8 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
   | IfEq of Id.t * Id.t * t * t (* beq, bne *)
   | IfLE of Id.t * Id.t * t * t (* ble, bgt / isa的に不要だが一旦残しておく *)
   | IfGE of Id.t * Id.t * t * t (* bge, blt *)
-  | IfFEq of Id.t * Id.t * t * t (* feq *)
-  | IfFLE of Id.t * Id.t * t * t (* fle *)
+  (* | IfFEq of Id.t * Id.t * t * t (* feq *)
+  | IfFLE of Id.t * Id.t * t * t fle *)
   (* closure address, integer arguments, and float arguments *)
   | CallCls of Id.t * Id.t list * Id.t list
   | CallDir of Id.l * Id.t list * Id.t list
@@ -46,7 +46,7 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
   | FHalf of Id.t
   | FSqr of Id.t
   | FAbs of Id.t
-  | FLess of Id.t
+  | FLess of Id.t * Id.t
   | FIszero of Id.t
   | FIspos of Id.t
   | FIsneg of Id.t
@@ -86,12 +86,11 @@ let fv_id_or_imm = function V(x) -> [x] | _ -> []
 
 let rec fv_exp = function
   | Nop | Li(_) | FLi(_) | Read | FRead | SetL(_) | Comment(_) | Restore(_) -> []
-  | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Print(x) | FHalf(x) | FSqr(x) | FAbs(x) | FLess(x) | FIszero(x) | FIspos(x) | FIsneg(x) | Floor(x) | FToi(x) | ITof(x) | Save(x, _) -> [x]
+  | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Print(x) | FHalf(x) | FSqr(x) | FAbs(x) |  FIszero(x) | FIspos(x) | FIsneg(x) | Floor(x) | FToi(x) | ITof(x) | Save(x, _) -> [x]
   | Add(x, y') | Sub(x, y') | Xor(x, y') | Slw(x, y') | Srw(x, y') | Lfd(x, y') | Lwz(x, y') -> x :: fv_id_or_imm y'
   | Stw(x, y, z') | Stfd(x, y, z') -> x :: y :: fv_id_or_imm z'
-  | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) -> [x; y]
+  | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) -> [x; y] | FLess(x, y) -> [x; y]
   | IfEq(x, y, e1, e2) | IfLE(x, y, e1, e2) | IfGE(x, y, e1, e2) ->  x :: y :: remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
-  | IfFEq(x, y, e1, e2) | IfFLE(x, y, e1, e2) -> x :: y :: remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
   | CallCls(x, ys, zs) -> x :: ys @ zs
   | CallDir(_, ys, zs) -> ys @ zs
 and fv_node = function Loc(t, _, _) -> fv_exp t
@@ -173,16 +172,6 @@ and print_exp indent exp outchan =
       print_t (indent + default_indent) e1 outchan;
       Printf.fprintf outchan "%selse\n" pad;
       print_t (indent + default_indent) e2 outchan
-  | IfFEq(x, y, e1, e2) ->
-      Printf.fprintf outchan "%sIfFEq (%s, %s) then\n" pad x y;
-      print_t (indent + default_indent) e1 outchan;
-      Printf.fprintf outchan "%selse\n" pad;
-      print_t (indent + default_indent) e2 outchan
-  | IfFLE(x, y, e1, e2) ->
-      Printf.fprintf outchan "%sIfFLE (%s, %s) then\n" pad x y;
-      print_t (indent + default_indent) e1 outchan;
-      Printf.fprintf outchan "%selse\n" pad;
-      print_t (indent + default_indent) e2 outchan
   | CallCls(x, ys, zs) ->
       Printf.fprintf outchan "%sCallCls (%s, [%s], [%s])\n" pad x (Id.pp_list ys) (Id.pp_list zs)
   | CallDir(Id.L(l), ys, zs) ->
@@ -195,7 +184,7 @@ and print_exp indent exp outchan =
   | FHalf(x) -> Printf.fprintf outchan "%sFHalf %s\n" pad x
   | FSqr(x) -> Printf.fprintf outchan "%sFSqr %s\n" pad x
   | FAbs(x) -> Printf.fprintf outchan "%sFAbs %s\n" pad x
-  | FLess(x) -> Printf.fprintf outchan "%sFLess %s\n" pad x
+  | FLess(x, y) -> Printf.fprintf outchan "%sFLess (%s, %s)\n" pad x y
   | FIszero(x) -> Printf.fprintf outchan "%sFIszero %s\n" pad x
   | FIspos(x) -> Printf.fprintf outchan "%sFIspos %s\n" pad x
   | FIsneg(x) -> Printf.fprintf outchan "%sFIsneg %s\n" pad x

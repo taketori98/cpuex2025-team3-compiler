@@ -30,8 +30,8 @@ and exp =
   | IfEq of Id.t * Id.t * t * t
   | IfLE of Id.t * Id.t * t * t
   | IfGE of Id.t * Id.t * t * t
-  | IfFEq of Id.t * Id.t * t * t
-  | IfFLE of Id.t * Id.t * t * t
+  (* | IfFEq of Id.t * Id.t * t * t
+  | IfFLE of Id.t * Id.t * t * t *)
   (* closure address, integer arguments, and float arguments *)
   | CallCls of Id.t * Id.t list * Id.t list
   | CallDir of Id.l * Id.t list * Id.t list
@@ -44,7 +44,7 @@ and exp =
   | FHalf of Id.t
   | FSqr of Id.t
   | FAbs of Id.t
-  | FLess of Id.t
+  | FLess of Id.t * Id.t
   | FIszero of Id.t
   | FIspos of Id.t
   | FIsneg of Id.t

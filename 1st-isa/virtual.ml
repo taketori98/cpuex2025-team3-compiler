@@ -64,12 +64,18 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.IfEq(x, y, e1, e2) ->
       (match M.find x env with
       | Type.Bool | Type.Int -> Ans(make_loc (IfEq(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))
-      | Type.Float -> Ans(make_loc (IfFEq(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))
-      | _ -> failwith "equality supported only for bool, int, and float")
+      (* | Type.Float -> Ans(make_loc (IfFEq(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2))) *)
+      | _ -> failwith "equality supported only for bool, int")
   | Closure.IfLE(x, y, e1, e2) ->
       (match M.find x env with
       | Type.Bool | Type.Int -> Ans(make_loc (IfGE(y, x, t_generator_wrapper env e1, t_generator_wrapper env e2)))
-      | Type.Float -> Ans(make_loc (IfFLE(x, y, t_generator_wrapper env e1, t_generator_wrapper env e2)))
+      | Type.Float ->
+        (* flessでx<yが成り立つか見る。成り立つときは1。 *)
+        let z = Id.genid "t" in
+        let w = Id.genid "t" in
+        Let((z, Type.Int), make_loc (FLess(x, y)),
+          Let((w, Type.Int), make_loc (Li(0)), (* これがsimm.mlあたりでzeroになってくれることを期待 *)
+            Ans(make_loc (IfEq(z, w, t_generator_wrapper env e2, t_generator_wrapper env e1)))))
       | _ -> failwith "inequality supported only for bool, int, and float")
   | Closure.Let((x, t1), e1, e2) ->
       let e1' = t_generator_wrapper env e1 in
@@ -104,7 +110,7 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.AppDir(Id.L("min_caml_fhalf"), [x]) -> Ans(make_loc (FHalf x))
   | Closure.AppDir(Id.L("min_caml_fsqr"), [x]) -> Ans(make_loc (FSqr x))
   | Closure.AppDir(Id.L("min_caml_fabs"), [x]) -> Ans(make_loc (FAbs x))
-  | Closure.AppDir(Id.L("min_caml_fless"), [x]) -> Ans(make_loc (FLess x))
+  | Closure.AppDir(Id.L("min_caml_fless"), [x; y]) -> Ans(make_loc (FLess(x, y)))
   | Closure.AppDir(Id.L("min_caml_fiszero"), [x]) -> Ans(make_loc (FIszero x))
   | Closure.AppDir(Id.L("min_caml_fispos"), [x]) -> Ans(make_loc (FIspos x))
   | Closure.AppDir(Id.L("min_caml_fisneg"), [x]) -> Ans(make_loc (FIsneg x))
