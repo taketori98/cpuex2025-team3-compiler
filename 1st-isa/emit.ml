@@ -75,15 +75,22 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     in
     match dest, exp with
     | NonTail(_), Nop -> ()
-    (* | NonTail(x), Li(i) when -32768 <= i && i < 32768 -> Printf.fprintf oc "\tli\t%s, %d\t%s\n" (reg x) i line_msg
-    | NonTail(x), Li(i) ->
-        let n = i lsr 16 in
-        let m = i lxor (n lsl 16) in
-        let r = reg x in
-        Printf.fprintf oc "\tlis\t%s, %d\t%s\n" r n line_msg;
-        Printf.fprintf oc "\tori\t%s, %s, %d\t%s\n" r r m line_msg; *)
-    | NonTail(x), Li(i) -> (* 一旦即値の大きさに依存せずにliを使うことにし、即値の制限を超えたら考え直す *)
+    | NonTail(x), Li(i) when -512 <= i && i < 512 -> (* 取り敢えずmincamlのppcに倣ってここで場合分け *)
         Printf.fprintf oc "\tli\t%s, %d\t%s\n" (reg x) i line_msg
+    | NonTail(x), Li(i) when -8388608 <= i && i < 8388608 -> (* 即値が10bitを超えたが24bit以内 *)
+        let middle = (i lsr 10) land 0x3fff in
+        let lower  = i land 0x3ff in
+        let r = reg x in
+        Printf.fprintf oc "\tlmi\t%s, %d\t%s\n" r middle line_msg;
+        Printf.fprintf oc "\tli\t%s, %d\t%s\n" r lower line_msg;
+    | NonTail(x), Li(i) -> (* 即値が24bitを超えた場合 *)
+        let upper  = (i lsr 24) land 0xff in
+        let middle = (i lsr 10) land 0x3fff in
+        let lower  = i land 0x3ff in
+        let r = reg x in
+        Printf.fprintf oc "\tlui\t%s, %d\t%s\n" r upper line_msg;
+        Printf.fprintf oc "\tlmi\t%s, %d\t%s\n" r middle line_msg;
+        Printf.fprintf oc "\tli\t%s, %d\t%s\n"  r lower line_msg;
     | NonTail(x), FLi(Id.L(l)) ->
         let s = load_label (reg reg_tmp) l in
         Printf.fprintf oc "%s\tflw\t%s, 0(%s)\t%s\n" s (reg x) (reg reg_tmp) line_msg
