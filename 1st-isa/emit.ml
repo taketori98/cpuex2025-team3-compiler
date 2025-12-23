@@ -270,6 +270,9 @@ let f oc (Prog(fdata, fundefs, e)) =
   let frame_size = 32 in (* 仮のspのサイズ、多分後で変更する *)
   Format.eprintf "generating assembly...@.";
 
+  Printf.fprintf oc "\t.text\n";
+  Printf.fprintf oc "\tjal\tx0, _min_caml_start\n";
+
   (* データセクション *)
   if fdata <> [] then
     (Printf.fprintf oc "\t.data\n\t.literal8\n";
@@ -284,8 +287,6 @@ let f oc (Prog(fdata, fundefs, e)) =
   Printf.fprintf oc "\t.text\n";
   Printf.fprintf oc "\t.global _min_caml_start\n";
   Printf.fprintf oc "\t.align 2\n";
-
-  Printf.fprintf oc "\tjal\tx0, _min_caml_start\n";
 
   (* 各関数の生成 *)
   List.iter (fun fundef -> generator_func oc fundef) fundefs;
