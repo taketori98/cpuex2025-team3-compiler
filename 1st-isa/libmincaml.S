@@ -6,7 +6,7 @@ min_caml_create_array:
 	mv	s2, s0
 	mv	s0, hp
 create_array_loop:
-	bne	s2, 0, create_array_cont
+	bne	s2, x0, create_array_cont
 	ret
 create_array_cont:
 	sw	s1, 0(hp)
