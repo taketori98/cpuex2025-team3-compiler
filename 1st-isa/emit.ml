@@ -36,7 +36,7 @@ let load_label r label =
     "\tlis\t%s, ha16(%s)\n\taddi\t%s, %s, lo16(%s)\n"
     r' label r' r' label *)
   Printf.sprintf
-    "\tli\t%s, %s\n"
+    "\tla\t%s, %s\n"
     r' label
 
 (* 関数呼び出しのために引数を並べ替える(register shuffling) (caml2html: emit_shuffle) *)
