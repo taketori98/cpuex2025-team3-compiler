@@ -78,7 +78,7 @@ let rec sqrt x =
   let relative_err_target = 0.00000095367431640625 in
   let rec sqrt_iter guess =
     let next_val = guess -. (fsqr guess -. x) /. (2.0 *. guess) in
-    let err = abs_float (next_val -. guess) in
+    let err = fabs (next_val -. guess) in
     if (err < relative_err_target) then next_val
     else sqrt_iter next_val
   in
