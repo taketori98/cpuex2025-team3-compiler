@@ -275,7 +275,7 @@ let f oc (Prog(fdata, fundefs, e)) =
 
   (* データセクション *)
   if fdata <> [] then
-    (Printf.fprintf oc "\t.data\n\t.literal8\n";
+    (Printf.fprintf oc "\t.data\n";
     List.iter
       (fun (Id.L(x), d) ->
         Printf.fprintf oc "\t.align 2\n";

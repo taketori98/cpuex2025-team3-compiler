@@ -115,8 +115,9 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.AppDir(Id.L("min_caml_fispos"), [x]) -> Ans(make_loc (FIspos x))
   | Closure.AppDir(Id.L("min_caml_fisneg"), [x]) -> Ans(make_loc (FIsneg x))
   | Closure.AppDir(Id.L("min_caml_floor"), [x]) -> Ans(make_loc (Floor x))
-  | Closure.AppDir(Id.L("min_caml_ftoi"), [x]) -> Ans(make_loc (FToi x))
-  | Closure.AppDir(Id.L("min_caml_itof"), [x]) -> Ans(make_loc (ITof x))
+  | Closure.AppDir(Id.L("min_caml_int_of_float"), [x]) -> Ans(make_loc (FToi x))
+  | Closure.AppDir(Id.L("min_caml_float_of_int"), [x]) -> Ans(make_loc (ITof x))
+  | Closure.AppDir(Id.L("min_caml_fneg"), [x]) -> Ans(make_loc (FNeg x))
   | Closure.AppDir(Id.L(x), ys) ->
       let (int, float) = separate (List.map (fun y -> (y, M.find y env)) ys) in
       Ans(make_loc (CallDir(Id.L(x), int, float)))

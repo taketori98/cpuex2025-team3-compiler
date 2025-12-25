@@ -61,8 +61,8 @@ let fletd(x, e1, e2) = Let((x, Type.Float), e1, e2)
 let seq(e1, e2) = Let((Id.gentmp Type.Unit, Type.Unit), e1, e2)
 
 let regs = (* s/tは一旦区別しない *)
-  [| "%s0"; "%s1"; "%s2"; "%t0"; "%t1"; "%t2"; "%t3"; "%t4"; "%t5"; "%t6"; "%t7"; |]
-let fregs = Array.init 32 (fun i -> Printf.sprintf "%%f%d" i)
+  [| "%s0"; "%s1"; "%s2"; "%t0"; "%t1"; "%t2"; "%t3"; "%t4"; "%t5"; "%t6"; |]
+let fregs = Array.init 16 (fun i -> Printf.sprintf "%%f%d" i)
 let allregs = Array.to_list regs
 let allfregs = Array.to_list fregs
 let reg_zero = "%zero" (* zero register *)
