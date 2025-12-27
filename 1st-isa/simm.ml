@@ -60,11 +60,11 @@ let rec convert_lw_and_sw_t t =
   in
   match t with
   | Ans(node) -> converter node
-  | Let(xt, node, e) ->
-    let t' = converter node in
-    match t' with
-    | Ans(node) -> Let(xt, node, convert_lw_and_sw_t e)
-    | Let(yt, node', e') -> Let(xt, node', (Let(yt, node', convert_lw_and_sw_t e)))
+  | Let(xt, node, t') ->
+    let t'' = converter node in
+    match t'' with
+    | Ans(node') -> Let(xt, node', convert_lw_and_sw_t t')
+    | Let(yt, node1, Ans(node2)) -> Let(yt, node1, Let(xt, node2, convert_lw_and_sw_t t'))
 and convert_lw_and_sw_node node =
   match node with
   | Loc(exp, pos_start, pos_end) ->
