@@ -44,3 +44,5 @@ _opam/
 # contest files
 raytracer/*
 !raytracer/minrt.s
+test/custom/contest/*
+!test/custom/contest/*.s
