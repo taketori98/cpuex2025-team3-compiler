@@ -9,12 +9,12 @@ let save x =
   stackset := S.add x !stackset;
   if not (List.mem x !stackmap) then
     stackmap := !stackmap @ [x]
-let savef x =
+(* let savef x =
   stackset := S.add x !stackset;
   if not (List.mem x !stackmap) then
     (let pad =
       if List.length !stackmap mod 2 = 0 then [] else [Id.gentmp Type.Int] in
-    stackmap := !stackmap @ pad @ [x; x])
+    stackmap := !stackmap @ pad @ [x; x]) *)
 let locate x =
   let rec loc = function
     | [] -> []
@@ -142,17 +142,17 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     (* 退避の仮想命令の実装 (caml2html: emit_save) *)
     | NonTail(_), Save(x, y) when List.mem x allregs && not (S.mem y !stackset) ->
         save y;
-        Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
+        Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg x) (-4-offset y) (reg reg_sp) line_msg
     | NonTail(_), Save(x, y) when List.mem x allfregs && not (S.mem y !stackset) ->
-        savef y;
-        Printf.fprintf oc "\tfsw\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
+        save y;
+        Printf.fprintf oc "\tfsw\t%s, %d(%s)\t%s\n" (reg x) (-4-offset y) (reg reg_sp) line_msg
     | NonTail(_), Save(x, y) -> assert (S.mem y !stackset); ()
     (* 復帰の仮想命令の実装 (caml2html: emit_restore) *)
     | NonTail(x), Restore(y) when List.mem x allregs ->
-        Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
+        Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg x) (-4-offset y) (reg reg_sp) line_msg
     | NonTail(x), Restore(y) ->
         assert (List.mem x allfregs);
-        Printf.fprintf oc "\tflw\t%s, %d(%s)\t%s\n" (reg x) (offset y) (reg reg_sp) line_msg
+        Printf.fprintf oc "\tflw\t%s, %d(%s)\t%s\n" (reg x) (-4-offset y) (reg reg_sp) line_msg
     (* 末尾だったら計算結果を第一レジスタにセットしてリターン (caml2html: emit_tailret) *)
     | Tail, (Nop | Stw _ | Stfd _ | Read | FRead | Comment _ | Save _) ->
         generator oc (NonTail(Id.gentmp Type.Unit), node);
@@ -194,10 +194,10 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         generator_args oc [(x, reg_cl)] ys zs line_msg;
         let ss = stacksize () in
         Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
-        Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
+        Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg reg_tmp) 0 (reg reg_sp) line_msg;
         Printf.fprintf oc "\tlw\t%s, 0(%s)\t%s\n" (reg reg_tmp) (reg reg_cl) line_msg;
         Printf.fprintf oc "\tjalr\t%s, %s, 0\t%s\n" (reg reg_ra) (reg reg_tmp) line_msg;
-        Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
+        Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg reg_tmp) 0 (reg reg_sp) line_msg;
         Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
         if List.mem a allregs && a <> regs.(0) then
           Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg a) (reg regs.(0)) line_msg
@@ -209,9 +209,9 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         generator_args oc [] ys zs line_msg;
         let ss = stacksize () in
         Printf.fprintf oc "\tsubi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
-        Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
+        Printf.fprintf oc "\tsw\t%s, %d(%s)\t%s\n" (reg reg_tmp) 0 (reg reg_sp) line_msg;
         Printf.fprintf oc "\tjal\t%s, %s\t%s\n" (reg reg_ra) x line_msg;
-        Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg reg_tmp) (ss - 4) (reg reg_sp) line_msg;
+        Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg reg_tmp) 0 (reg reg_sp    ) line_msg;
         Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
         if List.mem a allregs && a <> regs.(0) then
           Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg a) (reg regs.(0)) line_msg
