@@ -4616,7 +4616,7 @@ judge_intersection.2827:
 beq_else.9015:
 	la	tmp, l.6535
 	flw	f1, 0(tmp)	! line 1268
-	fless	f0, f0, f1	! line 1268
+	fless	s0, f0, f1	! line 1268
 	ret
 solve_each_element_fast.2829:
 	lw	t0, 36(t6)	! line 0
@@ -4938,7 +4938,7 @@ judge_intersection_fast.2841:
 beq_else.9037:
 	la	tmp, l.6535
 	flw	f1, 0(tmp)	! line 1357
-	fless	f0, f0, f1	! line 1357
+	fless	s0, f0, f1	! line 1357
 	ret
 get_nvector_rect.2843:
 	lw	s1, 8(t6)	! line 0
@@ -10408,7 +10408,7 @@ _min_caml_start: # main entry point
 	sw	s0, 8(t1)	! line 2166-2189
 	lw	s0, -212(sp)	! line 2166-2189
 	sw	s0, 4(t1)	! line 2166-2189
-	li	s0, 8	! line 2187
+	li	s0, 128	! line 2187
 	li	s2, 3	! line 2187
 	mv	tmp, ra	! line 2187
 	mv	s1, s0	! line 2187
