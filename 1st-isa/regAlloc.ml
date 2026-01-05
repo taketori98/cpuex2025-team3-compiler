@@ -158,6 +158,7 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
   | Print(x) -> (Ans(make_loc (Print(find x Type.Int regenv))), regenv)
   | FHalf(x) -> (Ans(make_loc (FHalf(find x Type.Float regenv))), regenv)
   | FSqr(x) -> (Ans(make_loc (FSqr(find x Type.Float regenv))), regenv)
+  | FSqrt(x) -> (Ans(make_loc (FSqrt(find x Type.Float regenv))), regenv)
   | FAbs(x) -> (Ans(make_loc (FAbs(find x Type.Float regenv))), regenv)
   | FLess(x, y) -> (Ans(make_loc (FLess(find x Type.Float regenv, find y Type.Float regenv))), regenv)
   | FIszero(x) -> (Ans(make_loc (FIszero(find x Type.Float regenv))), regenv)

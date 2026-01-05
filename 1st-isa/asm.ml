@@ -45,6 +45,7 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
   | Print of Id.t (* 即値最適化は一旦しない *)
   | FHalf of Id.t
   | FSqr of Id.t
+  | FSqrt of Id.t
   | FAbs of Id.t
   | FLess of Id.t * Id.t
   | FIszero of Id.t
@@ -86,7 +87,7 @@ let fv_id_or_imm = function V(x) -> [x] | _ -> []
 
 let rec fv_exp = function
   | Nop | Li(_) | FLi(_) | Read | FRead | SetL(_) | Comment(_) | Restore(_) -> []
-  | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Print(x) | FHalf(x) | FSqr(x) | FAbs(x) |  FIszero(x) | FIspos(x) | FIsneg(x) | Floor(x) | FToi(x) | ITof(x) | Save(x, _) -> [x]
+  | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Print(x) | FHalf(x) | FSqr(x) | FSqrt(x) | FAbs(x) |  FIszero(x) | FIspos(x) | FIsneg(x) | Floor(x) | FToi(x) | ITof(x) | Save(x, _) -> [x]
   | Add(x, y') | Sub(x, y') | Xor(x, y') | Slw(x, y') | Srw(x, y') | Lfd(x, y') | Lwz(x, y') -> x :: fv_id_or_imm y'
   | Stw(x, y, z') | Stfd(x, y, z') -> x :: y :: fv_id_or_imm z'
   | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) -> [x; y] | FLess(x, y) -> [x; y]
@@ -183,6 +184,7 @@ and print_exp indent exp outchan =
   | Print(x) -> Printf.fprintf outchan "%sPrint %s\n" pad x
   | FHalf(x) -> Printf.fprintf outchan "%sFHalf %s\n" pad x
   | FSqr(x) -> Printf.fprintf outchan "%sFSqr %s\n" pad x
+  | FSqrt(x) -> Printf.fprintf outchan "%sFSqrt %s\n" pad x
   | FAbs(x) -> Printf.fprintf outchan "%sFAbs %s\n" pad x
   | FLess(x, y) -> Printf.fprintf outchan "%sFLess (%s, %s)\n" pad x y
   | FIszero(x) -> Printf.fprintf outchan "%sFIszero %s\n" pad x

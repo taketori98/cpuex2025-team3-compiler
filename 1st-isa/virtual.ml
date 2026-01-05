@@ -109,6 +109,7 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.AppDir(Id.L("min_caml_print_char"), [x]) -> Ans(make_loc (Print x))
   | Closure.AppDir(Id.L("min_caml_fhalf"), [x]) -> Ans(make_loc (FHalf x))
   | Closure.AppDir(Id.L("min_caml_fsqr"), [x]) -> Ans(make_loc (FSqr x))
+  | Closure.AppDir(Id.L("min_caml_sqrt"), [x]) -> Ans(make_loc (FSqrt x))
   | Closure.AppDir(Id.L("min_caml_fabs"), [x]) -> Ans(make_loc (FAbs x))
   | Closure.AppDir(Id.L("min_caml_fless"), [x; y]) -> Ans(make_loc (FLess(x, y)))
   | Closure.AppDir(Id.L("min_caml_fiszero"), [x]) -> Ans(make_loc (FIszero x))

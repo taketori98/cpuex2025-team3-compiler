@@ -39,7 +39,7 @@ ASM_FILE="${SRC_ML%.ml}.s"
 
 # シミュレータのパス（例: /path/to/simulator/iss）
 SIM_PATH="../cpuex2025-team3-simulator/iss"
-DEFAULT_SLD="raytracer/sld/base.sld"
+DEFAULT_SLD="raytracer/sld/piero1.sld"
 
 # cargo run -p iss tui (sld省略) ASM_FILE
 cargo run -p iss --manifest-path "$SIM_PATH/Cargo.toml" -- tui "$DEFAULT_SLD" "$ASM_FILE"

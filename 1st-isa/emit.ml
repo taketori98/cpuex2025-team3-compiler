@@ -130,6 +130,7 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | NonTail(_), Print x -> Printf.fprintf oc "\tprint_char %s\t%s\n" (reg x) line_msg
     | NonTail(x), FHalf y -> Printf.fprintf oc "\tfhalf\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(x), FSqr y -> Printf.fprintf oc "\tfsqr\t%s, %s\t%s\n" (reg x) (reg y) line_msg
+    | NonTail(x), FSqrt y -> Printf.fprintf oc "\tfsqrt\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(x), FAbs y -> Printf.fprintf oc "\tfabs\t%s, %s\t%s\n" (reg x) (reg y) line_msg
     | NonTail(x), FLess(y, z) -> Printf.fprintf oc "\tfless\t%s, %s, %s\t%s\n" (reg x) (reg y) (reg z) line_msg
     | NonTail(x), FIszero y -> Printf.fprintf oc "\tfiszero\t%s, %s\t%s\n" (reg x) (reg y) line_msg
@@ -160,7 +161,7 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | Tail, (Li _ | SetL _ | Mr _ | Neg _ | Add _ | Sub _ | Xor _ | Slw _ | Lwz _ | Print _ | ITof _) ->
         generator oc (NonTail(regs.(0)), node);
         Printf.fprintf oc "\tret\n";
-    | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _ | FHalf _ | FSqr _ | FAbs _ | FLess _ | FIszero _ | FIspos _ | FIsneg _ | Floor _ | FToi _) ->
+    | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _ | FHalf _ | FSqr _ | FSqrt _ | FAbs _ | FLess _ | FIszero _ | FIspos _ | FIsneg _ | Floor _ | FToi _) ->
         generator oc (NonTail(fregs.(0)), node);
         Printf.fprintf oc "\tret\n";
     | Tail, (Restore(x)) ->

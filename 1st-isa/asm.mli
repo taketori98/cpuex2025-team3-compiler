@@ -43,6 +43,7 @@ and exp =
   | Print of Id.t
   | FHalf of Id.t
   | FSqr of Id.t
+  | FSqrt of Id.t
   | FAbs of Id.t
   | FLess of Id.t * Id.t
   | FIszero of Id.t

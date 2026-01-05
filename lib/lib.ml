@@ -74,8 +74,8 @@ let rec atan x =
   else atan_reduce x
 in
 (* sqrtはfdivがあるからハードのほうが嬉しいかも? *)
-let rec sqrt x =
-  let relative_err_target = 0.00000095367431640625 in
+(* let rec sqrt x =
+  let relative_err_target = 0.001 in
   let rec sqrt_iter guess =
     let next_val = guess -. (fsqr guess -. x) /. (2.0 *. guess) in
     let err = fabs (next_val -. guess) in
@@ -83,9 +83,9 @@ let rec sqrt x =
     else sqrt_iter next_val
   in
   sqrt_iter (x /. 2.0)
-in
-(* print_intをprint_charで *)
-(* 0以上かつ3桁の整数のみ、divやmodは使わないでセルフ実装 *)
+in *)
+
+(* print_int、0以上かつ3桁の整数のみ *)
 let rec print_int n =
   let rec convert_num_to_char n = 48 + n in
   let rec get_hundreds_and_rest n count =
