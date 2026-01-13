@@ -158,10 +158,10 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     | Tail, (Nop | Stw _ | Stfd _ | Read | FRead | Comment _ | Save _) ->
         generator oc (NonTail(Id.gentmp Type.Unit), node);
         Printf.fprintf oc "\tret\n";
-    | Tail, (Li _ | SetL _ | Mr _ | Neg _ | Add _ | Sub _ | Xor _ | Slw _ | Lwz _ | Print _ | FLess _ | FIszero _ | FIspos _ | FIsneg _ | Floor _ | FToi _) ->
+    | Tail, (Li _ | SetL _ | Mr _ | Neg _ | Add _ | Sub _ | Xor _ | Slw _ | Lwz _ | Print _ | FLess _ | FIszero _ | FIspos _ | FIsneg _ | FToi _) ->
         generator oc (NonTail(regs.(0)), node);
         Printf.fprintf oc "\tret\n";
-    | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _ | FHalf _ | FSqr _ | FSqrt _ | FAbs _ | ITof _) ->
+    | Tail, (FLi _ | FMr _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FDiv _ | Lfd _ | FHalf _ | FSqr _ | FSqrt _ | FAbs _ | ITof _ | Floor _ ) ->
         generator oc (NonTail(fregs.(0)), node);
         Printf.fprintf oc "\tret\n";
     | Tail, (Restore(x)) ->
