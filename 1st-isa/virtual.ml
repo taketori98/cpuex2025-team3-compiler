@@ -59,7 +59,9 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.FAdd(x, y) -> Ans(make_loc (FAdd(x, y)))
   | Closure.FSub(x, y) -> Ans(make_loc (FSub(x, y)))
   | Closure.FMul(x, y) -> Ans(make_loc (FMul(x, y)))
-  | Closure.FDiv(x, y) -> Ans(make_loc (FDiv(x, y)))
+  | Closure.FDiv(x, y) ->
+    let z = Id.genid "t" in
+    Let((z, Type.Float), make_loc (FInv y), Ans(make_loc (FMul(x, z))))
   | Closure.Xor(x, y) -> Ans(make_loc (Xor(x, V(y))))
   | Closure.IfEq(x, y, e1, e2) ->
       (match M.find x env with

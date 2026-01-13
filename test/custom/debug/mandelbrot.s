@@ -2,7 +2,7 @@
 	jal	x0, _min_caml_start
 	.data
 	.align 2
-l.444:	 # 0.000000
+l.446:	 # 0.000000
 	.word	0
 	.align 2
 l.441:	 # 4.000000
@@ -18,11 +18,11 @@ convert_num_to_char.301:
 	ret
 get_hundreds_and_rest.303:
 	li	s2, 100	! line 80
-	blt	s0, s2, bge_else.494	! line 80-81
+	blt	s0, s2, bge_else.498	! line 80-81
 	subi	s0, s0, 100	! line 80
 	addi	s1, s1, 1	! line 80
 	jal	x0, 	get_hundreds_and_rest.303	! line 80
-bge_else.494:
+bge_else.498:
 	mv	s2, hp	! line 81
 	addi	hp, hp, 8	! line 81
 	sw	s0, 4(s2)	! line 81
@@ -31,11 +31,11 @@ bge_else.494:
 	ret
 get_tens_and_rest.309:
 	li	s2, 10	! line 85
-	blt	s0, s2, bge_else.495	! line 85-86
+	blt	s0, s2, bge_else.499	! line 85-86
 	subi	s0, s0, 10	! line 85
 	addi	s1, s1, 1	! line 85
 	jal	x0, 	get_tens_and_rest.309	! line 85
-bge_else.495:
+bge_else.499:
 	mv	s2, hp	! line 86
 	addi	hp, hp, 8	! line 86
 	sw	s0, 4(s2)	! line 86
@@ -69,10 +69,10 @@ print_int.204:
 	li	s2, 0	! line 89
 	lw	t0, -4(sp)	! line 89-94
 	sw	s1, -8(sp)	! line 89-94
-	blt	s2, t0, bge_else.496	! line 89-94
-	blt	s2, s0, bge_else.498	! line 92-94
-	jal	x0, bge_cont.499	! line 92-94
-bge_else.498:
+	blt	s2, t0, bge_else.500	! line 89-94
+	blt	s2, s0, bge_else.502	! line 92-94
+	jal	x0, bge_cont.503	! line 92-94
+bge_else.502:
 	mv	tmp, ra	! line 93
 	subi	sp, sp, 16	! line 93
 	sw	tmp, 0(sp)	! line 93
@@ -81,9 +81,9 @@ bge_else.498:
 	addi	sp, sp, 16	! line 93
 	mv	ra, tmp	! line 93
 	print_char s0	! line 93
-bge_cont.499:
-	jal	x0, bge_cont.497	! line 89-94
-bge_else.496:
+bge_cont.503:
+	jal	x0, bge_cont.501	! line 89-94
+bge_else.500:
 	sw	s0, -12(sp)	! line 90
 	mv	tmp, ra	! line 90
 	mv	s0, t0	! line 90
@@ -103,7 +103,7 @@ bge_else.496:
 	addi	sp, sp, 16	! line 91
 	mv	ra, tmp	! line 91
 	print_char s0	! line 91
-bge_cont.497:
+bge_cont.501:
 	lw	s0, -8(sp)	! line 95
 	mv	tmp, ra	! line 95
 	subi	sp, sp, 16	! line 95
@@ -157,13 +157,13 @@ write_ppm_header.210:
 draw.212:
 	lw	s2, 4(t6)	! line 0
 	li	t0, 0	! line 21
-	bne	s1, t0, beq_else.500	! line 21
+	bne	s1, t0, beq_else.504	! line 21
 	li	s1, 0	! line 21
-	jal	x0, beq_cont.501	! line 21
-beq_else.500:
+	jal	x0, beq_cont.505	! line 21
+beq_else.504:
 	li	s1, 255	! line 21
-beq_cont.501:
-	bne	s0, s2, beq_else.502	! line 22-33
+beq_cont.505:
+	bne	s0, s2, beq_else.506	! line 22-33
 	sw	s1, -4(sp)	! line 23
 	mv	tmp, ra	! line 23
 	mv	s0, s1	! line 23
@@ -196,17 +196,17 @@ beq_cont.501:
 	li	s0, 10	! line 28
 	print_char s0	! line 28
 	ret
-beq_else.502:
+beq_else.506:
 	print_char s1	! line 30
 	print_char s1	! line 31
 	print_char s1	! line 32
 	ret
 iter.215:
 	lw	s1, 4(t6)	! line 0
-	blt	s0, s1, bge_else.503	! line 37-41
+	blt	s0, s1, bge_else.507	! line 37-41
 	li	s0, 0	! line 37
 	ret
-bge_else.503:
+bge_else.507:
 	fmul	f4, f0, f0	! line 38
 	fmul	f5, f1, f1	! line 38
 	fsub	f4, f4, f5	! line 38
@@ -223,10 +223,10 @@ bge_else.503:
 	flw	f5, 0(tmp)	! line 40
 	fless	s1, f0, f5	! line 40-41
 	li	s2, 0	! line 40-41
-	bne	s1, s2, beq_else.504	! line 40-41
+	bne	s1, s2, beq_else.508	! line 40-41
 	li	s0, 1	! line 40
 	ret
-beq_else.504:
+beq_else.508:
 	addi	s0, s0, 1	! line 41
 	fmv	f0, f4	! line 41
 	lw	t5, 0(t6)	! line 41
@@ -237,21 +237,23 @@ loop_j.221:
 	lw	t1, 12(t6)	! line 0
 	lw	t2, 8(t6)	! line 0
 	lw	t3, 4(t6)	! line 0
-	blt	s1, t1, bge_else.505	! line 45-49
+	blt	s1, t1, bge_else.509	! line 45-49
 	ret
-bge_else.505:
+bge_else.509:
 	itof	f1, s1	! line 47
 	itof	f2, t0	! line 47
 	fmul	f1, f1, f2	! line 47
 	itof	f2, t1	! line 47
-	fdiv	f1, f1, f2	! line 47
+	finv	f2, f2	! line 47
+	fmul	f1, f1, f2	! line 47
 	itof	f2, t0	! line 47
 	la	tmp, l.440
 	flw	f3, 0(tmp)	! line 47
-	fdiv	f2, f2, f3	! line 47
+	finv	f3, f3	! line 47
+	fmul	f2, f2, f3	! line 47
 	fsub	f3, f1, f2	! line 47
 	li	t0, 0	! line 48
-	la	tmp, l.444
+	la	tmp, l.446
 	flw	f1, 0(tmp)	! line 48
 	fsw	f0, -4(sp)	! line 48
 	sw	s0, -8(sp)	! line 48
@@ -293,18 +295,20 @@ loop_i.225:
 	lw	s1, 12(t6)	! line 0
 	lw	s2, 8(t6)	! line 0
 	lw	t0, 4(t6)	! line 0
-	blt	s0, s2, bge_else.507	! line 53-57
+	blt	s0, s2, bge_else.511	! line 53-57
 	ret
-bge_else.507:
+bge_else.511:
 	itof	f0, s0	! line 55
 	itof	f1, s1	! line 55
 	fmul	f0, f0, f1	! line 55
 	itof	f1, s2	! line 55
-	fdiv	f0, f0, f1	! line 55
+	finv	f1, f1	! line 55
+	fmul	f0, f0, f1	! line 55
 	itof	f1, s1	! line 55
 	la	tmp, l.440
 	flw	f2, 0(tmp)	! line 55
-	fdiv	f1, f1, f2	! line 55
+	finv	f2, f2	! line 55
+	fmul	f1, f1, f2	! line 55
 	fsub	f0, f0, f1	! line 55
 	li	s1, 0	! line 56
 	sw	t6, -4(sp)	! line 56

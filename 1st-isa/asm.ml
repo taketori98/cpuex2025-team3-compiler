@@ -24,7 +24,7 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
   | FAdd of Id.t * Id.t (* floating add *)
   | FSub of Id.t * Id.t (* floating subtract *)
   | FMul of Id.t * Id.t (* floating multiply *)
-  | FDiv of Id.t * Id.t (* floating divide *)
+  | FInv of Id.t (* floating inverse *)
   | Lfd of Id.t * id_or_imm (* load floating double *)
   | Stfd of Id.t * Id.t * id_or_imm (* store floating double *)
   | Comment of string (* コメント *)
@@ -87,10 +87,10 @@ let fv_id_or_imm = function V(x) -> [x] | _ -> []
 
 let rec fv_exp = function
   | Nop | Li(_) | FLi(_) | Read | FRead | SetL(_) | Comment(_) | Restore(_) -> []
-  | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Print(x) | FHalf(x) | FSqr(x) | FSqrt(x) | FAbs(x) |  FIszero(x) | FIspos(x) | FIsneg(x) | Floor(x) | FToi(x) | ITof(x) | Save(x, _) -> [x]
+  | Mr(x) | Neg(x) | FMr(x) | FNeg(x) | Print(x) | FInv(x) | FHalf(x) | FSqr(x) | FSqrt(x) | FAbs(x) |  FIszero(x) | FIspos(x) | FIsneg(x) | Floor(x) | FToi(x) | ITof(x) | Save(x, _) -> [x]
   | Add(x, y') | Sub(x, y') | Xor(x, y') | Slw(x, y') | Srw(x, y') | Lfd(x, y') | Lwz(x, y') -> x :: fv_id_or_imm y'
   | Stw(x, y, z') | Stfd(x, y, z') -> x :: y :: fv_id_or_imm z'
-  | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) -> [x; y] | FLess(x, y) -> [x; y]
+  | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FLess(x, y) -> [x; y]
   | IfEq(x, y, e1, e2) | IfLE(x, y, e1, e2) | IfGE(x, y, e1, e2) ->  x :: y :: remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
   | CallCls(x, ys, zs) -> x :: ys @ zs
   | CallDir(_, ys, zs) -> ys @ zs
@@ -152,7 +152,7 @@ and print_exp indent exp outchan =
   | FAdd(x, y) -> Printf.fprintf outchan "%sFAdd %s, %s\n" pad x y
   | FSub(x, y) -> Printf.fprintf outchan "%sFSub %s, %s\n" pad x y
   | FMul(x, y) -> Printf.fprintf outchan "%sFMul %s, %s\n" pad x y
-  | FDiv(x, y) -> Printf.fprintf outchan "%sFDiv %s, %s\n" pad x y
+  | FInv(x) -> Printf.fprintf outchan "%sFInv %s\n" pad x
   | Lfd(x, V(y)) -> Printf.fprintf outchan "%sLfd %s, %s\n" pad x y
   | Lfd(x, C(i)) -> Printf.fprintf outchan "%sLfd %s, %d\n" pad x i
   | Stfd(x, y, V(z)) -> Printf.fprintf outchan "%sStfd %s, %s, %s\n" pad x y z

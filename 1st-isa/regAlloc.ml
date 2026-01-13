@@ -138,7 +138,7 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
   | FAdd(x, y) -> (Ans(make_loc (FAdd(find x Type.Float regenv, find y Type.Float regenv))), regenv)
   | FSub(x, y) -> (Ans(make_loc (FSub(find x Type.Float regenv, find y Type.Float regenv))), regenv)
   | FMul(x, y) -> (Ans(make_loc (FMul(find x Type.Float regenv, find y Type.Float regenv))), regenv)
-  | FDiv(x, y) -> (Ans(make_loc (FDiv(find x Type.Float regenv, find y Type.Float regenv))), regenv)
+  | FInv(x) -> (Ans(make_loc (FInv(find x Type.Float regenv))), regenv)
   | Lfd(x, y') -> (Ans(make_loc (Lfd(find x Type.Int regenv, find' y' regenv))), regenv)
   | Stfd(x, y, z') -> (Ans(make_loc (Stfd(find x Type.Float regenv, find y Type.Int regenv, find' z' regenv))), regenv)
   | IfEq(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfEq(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
