@@ -84,22 +84,18 @@ in *)
 
 (* print_int、0以上かつ3桁の整数のみ *)
 let rec print_int n =
-  let rec convert_num_to_char n = 48 + n in
-  let rec get_hundreds_and_rest n count =
-    if n >= 100 then get_hundreds_and_rest (n - 100) (count + 1)
-    else (count, n)
+  let rec convert_num_to_char n = n + 48 in
+  let rec rest cnt n flag =
+    if n >= 10 then rest (cnt + 1) (n - 10) flag
+    else
+      ((if flag then print_char (convert_num_to_char cnt)
+      else (if cnt > 0 then print_char (convert_num_to_char cnt) else ()));
+      print_char (convert_num_to_char n))
   in
-  let (hundreds, rest_after_hundreds) = get_hundreds_and_rest n 0 in
-  let rec get_tens_and_rest n count =
-    if n >= 10 then get_tens_and_rest (n - 10) (count + 1)
-    else (count, n)
-  in
-  let (tens, units) = get_tens_and_rest rest_after_hundreds 0 in
-  if hundreds > 0 then (
-    print_char (convert_num_to_char hundreds);
-    print_char (convert_num_to_char tens)
-  ) else if tens > 0 then (
-    print_char (convert_num_to_char tens)
-  ) else ();
-  print_char (convert_num_to_char units)
+  let rec hundred cnt n flag =
+    if n >= 100 then hundred (cnt + 1) (n - 100) true
+    else
+      ((if cnt > 0 then print_char (convert_num_to_char cnt) else ());
+      rest 0 n flag)
+  in hundred 0 n false
 in ()
