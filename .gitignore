@@ -46,3 +46,6 @@ raytracer/*
 !raytracer/minrt.s
 test/custom/contest/*
 !test/custom/contest/*.s
+
+# bash
+simulator.sh
