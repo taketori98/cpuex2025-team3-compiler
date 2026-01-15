@@ -28,7 +28,7 @@ and target_node src dest = function
 and target_t src dest = function (* register targeting (caml2html: regalloc_target) *)
   | Ans(node) -> target_node src dest node
   | Let(xt, node, e) ->
-      let c1, rs1 = target_node src dest node in
+      let c1, rs1 = target_node src xt node in
       if c1 then true, rs1 else
       let c2, rs2 = target_t src dest e in
       c2, rs1 @ rs2
