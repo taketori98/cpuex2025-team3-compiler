@@ -1,5 +1,27 @@
 	.text
 	jal	x0, _min_caml_start
+min_caml_create_array:
+	mv	s2, s0
+	mv	s0, hp
+create_array_loop:
+	bne	s2, x0, create_array_cont
+	ret
+create_array_cont:
+	sw	s1, 0(hp)
+	subi	s2, s2, 1
+	addi	hp, hp, 4
+	j	create_array_loop
+min_caml_create_float_array:
+	mv	s1, s0
+	mv	s0, hp
+create_float_array_loop:
+	bne	s1, x0, create_float_array_cont
+	ret
+create_float_array_cont:
+	fsw	f0, 0(hp)
+	subi	s1, s1, 1
+	addi	hp, hp, 4
+	j	create_float_array_loop
 	.data
 	.align 2
 l.8848:	 # 3.141593
@@ -6602,7 +6624,7 @@ bge_else.10653:
 	jalr	ra, tmp, 0	! line 2033
 	lw	tmp, 0(sp)	! line 2033
 	addi	sp, sp, 56	! line 2033
-	fmv	f1, f0	! line 2033	
+	fmv	f1, f0	! line 2033
 	mv	ra, tmp	! line 2033
 	flw	f0, -48(sp)	! line 2033
 	flw	f2, -24(sp)	! line 2033
@@ -8547,7 +8569,7 @@ _min_caml_start: # main entry point
 	sw	s0, 8(t6)	! line 2166-2189
 	lw	s0, -140(sp)	! line 2166-2189
 	sw	s0, 4(t6)	! line 2166-2189
-	li	s0, 256	! line 2187
+	li	s0, 32	! line 2187
 	li	s2, 3	! line 2187
 	mv	tmp, ra	! line 2187
 	mv	s1, s0	! line 2187
