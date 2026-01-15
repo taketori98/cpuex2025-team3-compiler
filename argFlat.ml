@@ -7,6 +7,9 @@ module IdxMap = Map.Make
       let compare = compare
     end)
 
+(* 展開する引数の上限 *)
+let max_expand_args = 5
+
 let make_knode_base expr pos_start pos_end = Loc(expr, pos_start, pos_end)
 let get_kexpr node =
     match node with
@@ -40,30 +43,31 @@ and arg_flatter env subst app_idx pos_start pos_end expr =
     (* ここでargsの置換作業・xの型の更新 *)
     (* app_idxをつくる。yargsの各キーについてnew_substにあるかチェック、あるやつのインデックスだけ *)
     (* todo: これとargsの置換作業を統合 *)
-    let (new_args, current_app_idx) =
+    let (new_args, current_app_idx, new_e1') =
       List.fold_right
-        (fun (i, id, y_t) (args_acc, idx_map) ->
+        (fun (i, id, y_t) (args_acc, idx_map, e1_acc) ->
           match M.find_opt id new_subst with
           | Some list ->
             let Tuple(y_ts) = y_t in
-            (list @ args_acc, IdxMap.add i y_ts idx_map)
+            let tuple_content = make_knode (Tuple (List.map (fun (x, _) -> x) list)) in
+            (list @ args_acc, IdxMap.add i y_ts idx_map, make_knode (Let((id, y_t), tuple_content, e1_acc)))
           | None ->
-            ((id, y_t) :: args_acc, idx_map))
+            ((id, y_t) :: args_acc, idx_map, e1_acc))
         (List.mapi (fun i (id, y_t) -> (i, id, y_t)) yts)
-        ([], IdxMap.empty)
+        ([], IdxMap.empty, new_e1)
     in
     let Fun(_, old_x_t2) = t in
     let new_x_t = Fun ((List.map (fun (_, t) -> t) new_args), old_x_t2) in
     let new_app_idx = M.add x current_app_idx app_idx in
     let (new_e2, _) = arg_wrapper new_env new_subst new_app_idx e2 in
-    (LetRec({ name = (x, new_x_t); args = new_args; body = new_e1 }, new_e2), new_subst)
+    (LetRec({ name = (x, new_x_t); args = new_args; body = new_e1' }, new_e2), new_subst)
     (* yts: (x, t) list *)
     (* e1に対してとりあえず何について変換したかの情報をもらってくる *)
     (* e2についてはf (1, 2)をf 1 2のように変換 *)
     (* f aとなっていた場合どうするか? let (tmp1, tmp2) = aを挟むしか無いかも *)
   | LetTuple(xts, y, e) ->
-      (match (M.find_opt y env) with
-      | Some y_t ->
+      (match (M.find_opt y env, List.length xts) with
+      | Some _, z when z <= max_expand_args ->
         (match M.find_opt y subst with
         | Some list ->
           (* xts: [(x, t); (y, t)] *)
@@ -84,13 +88,9 @@ and arg_flatter env subst app_idx pos_start pos_end expr =
             List.fold_right2
             (fun (x, t) target acc -> make_knode (Let((x, t), make_knode (Var(fst target)), acc)))
             xts target e
-          in
-          let tupled_arg = make_knode (Tuple (List.map (fun (x, _) -> x) target)) in
-          let inserted_let =
-            Let((y, y_t), tupled_arg, new_node)
-          in (inserted_let, new_subst)
+          in (get_kexpr new_node, new_subst)
         )
-      | None ->
+      | _, _ ->
         let (new_subnode, _) = arg_wrapper env subst app_idx e in
         let new_expr = LetTuple(xts, y, new_subnode) in
         (new_expr, subst)
