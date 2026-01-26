@@ -7,7 +7,7 @@
 #### コンパイル
 
 1. OCaml と dune が実行可能な環境を用意する。
-2. 以下のコマンドを実行する。
+2. トップディレクトリで以下のコマンドを実行する。
 
    ```bash
    dune exec mincaml (sourcefile)
@@ -24,7 +24,7 @@
 
 自班のアーキテクチャのみに対応している。ISA については後日記載予定。
 
-デフォルトでは自班のアーキテクチャへの出力を行う。オリジナルの MinCaml では x86, PowerPC, SPARC へのコンパイルができるが、改造版 MinCaml ではサポートしていない(元のファイルないしそれを一部修正したものは残してある)。
+デフォルトでは自班のアーキテクチャへの出力を行う。オリジナルの MinCaml では x86, PowerPC, SPARC へのコンパイルができるが、改造版 MinCaml ではサポートしていない。
 
 #### オプション
 
@@ -39,18 +39,49 @@
 dune exec -- mincaml --help
 ```
 
+デフォルトではコンテスト用に必要な機能が搭載されているが、一般には不要であることも多い。以下のオプションをつけることで無効化することが可能である。
+
+- `without-lib`
+  - デフォルトではsin,cos,atan,print_intといったライブラリ関数が実装されているが、それを無効化するためのオプション。
+  - 各関数の実装は`src/lib.ml`にある。
+- `without-globals`
+  - コンテスト用レイトレプログラムでは`globals.ml`というファイルが必要であるため、デフォルトではこのファイルが`raytracer/`直下に置かれていることを要求した上で、そのファイルをコンパイル対象の前につけてからコンパイルを行う。これを無効化するためのオプション。
+  - 東大CPU実験で配布されているレイトレファイルのプログラムをコンパイルする場合を除き、このオプションが必要である(近々改善予定)。
+
 #### 生成されたファイルの削除
 
 以下のコマンドを実行することで生成された中間ファイル等を削除できる。
 
 ```bash
-bash clean.sh (sourcefile)
+bash tool/clean.sh (sourcefile)
 ```
 
 - sourcefile を`cpuex.ml`または`cpuex`という形式で指定した場合は中間ファイルすべてを削除する。
   - この場合、`--with-asm`オプションをつけることで`*.s`も併せて削除できる。
 - sourcefile に個別の中間ファイル名(ないしアセンブリファイル名)を指定した場合はそのファイルのみを削除する。
 - sourcefile は複数指定可。
+
+### ディレクトリ構成
+
+- `bytemark/`: bytemark
+- `docs/`: mincamlオリジナルのドキュメントなど
+- `min-rt/`: mincamlオリジナルのレイトレプログラム一式
+- `raytracer/`: 開発時にレイトレプログラムのコンパイル後コード(`minrt.s`)を保管していた場所
+- `shootout/`: shootout
+- `src/`: コンパイルファイル一式
+  - `backend/`: 自班アーキテクチャのISAに対応した処理一式
+  - `common/`: frontend, middle, backendで共通して用いるモジュール一式
+  - `frontend/`: 字句解析～α変換
+  - `lib/`: ライブラリ関数
+  - `main/`: main関数及び`stub.c`(リンク時に必要)と`float.c`
+  - `middle/`: 各種最適化+クロージャ変換
+- `test/`: テストファイル
+  - `custom/`: 開発者が新しく追加したもの
+    - `assignment/`: コンパイラ実験課題用
+    - `contest/`: コンテスト関連のファイル(コンパイル後のコードを除きgitignore)
+    - `debug/`: その他デバッグに用いたテスト
+  - `default`: mincamlオリジナルのテストファイル
+- `tool/`: 各種ツール
 
 ### 最適化について
 
@@ -65,12 +96,9 @@ bash clean.sh (sourcefile)
 
 ※Ocaml 以外の言語(Rust など)で開発する可能性を考慮しプレフィックス`ocaml/`をつけている。
 
-### コンテストファイル
-
-`/raytracer`ディレクトリ内に`minrt.s`が置かれるのでそれがレイトレ用のアセンブリとなる。
-開発時は他のファイルも同ディレクトリにあるが、当該ファイルの著作権の問題(および将来的に Public Repository にする可能性)を考慮し、それらは gitignore の対象としている。
-
 ### ベース
+
+課題の都合でforkせずにリポジトリを作成し開発を進めたため、ベースとなっているコードを以下に記載している。
 
 - MinCaml
   - https://github.com/esumii/min-caml
@@ -91,17 +119,12 @@ bash clean.sh (sourcefile)
 > http://esumii.github.io/min-caml/paper.pdf (English academic paper)
 >
 > 1. Install OCaml (http://caml.inria.fr/) if you haven't
->
 > 2. Download (and expand) MinCaml, e.g.
 >    git clone https://github.com/esumii/min-caml.git
->
 > 3. cd min-caml/
->
 > 4. Execute ./to_x86 for x86
 >    (or ./to_sparc for SPARC, ./to_ppc for PowerPC)
->
 > 5. make
->
 > 6. If you like, try the ray tracer
 >
 >    cd min-rt/ ; make
@@ -122,7 +145,6 @@ bash clean.sh (sourcefile)
 >
 > - Moved from SourceForge https://sourceforge.net/p/min-caml/code/ to
 >   GitHub https://github.com/esumii/min-caml
->
 > - Merged the Mac OS patch by shinh
 >   https://twitter.com/shinh/status/322043108021907458
 >
@@ -136,6 +158,5 @@ bash clean.sh (sourcefile)
 > - PowerPC is now supported (in addition to SPARC), thanks to
 >   Ms. Masuko and Prof. Asai in Ochanomizu University. You _must_
 >   execute either ./to*ppc or ./to_sparc \_before* make.
->
 > - The register allocator now uses a simpler algorithm. It omits the
 >   backtracking (ToSpill and NoSpill) in previous versions.
