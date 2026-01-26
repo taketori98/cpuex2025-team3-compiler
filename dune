@@ -1,32 +1,3 @@
-(executable
- (name main)
- (package min-caml)
- (public_name mincaml)
- (foreign_stubs (language c) (names float)))
-
-(ocamllex myLexer)
-(ocamlyacc myParser)
-
-(copy_files
- (files x86/*)
- (enabled_if (= %{profile} x86))
- (alias to_x86))
-
-(copy_files
- (files PowerPC/*)
- (enabled_if (= %{profile} ppc))
- (alias to_ppc))
-
-(copy_files
- (files SPARC/*)
- (enabled_if (= %{profile} sparc))
- (alias to_sparc))
-
-(copy_files
- (files 1st-isa/*)
- (enabled_if (or (= %{profile} 1st) (= %{profile} dev) (= %{profile} release)))
- (alias to_1st))
-
 (env
  (dev
   (flags (:standard -warn-error -a))))

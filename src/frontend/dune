@@ -1,0 +1,7 @@
+(ocamllex myLexer)
+(ocamlyacc myParser)
+
+(library
+ (name frontend)
+ (libraries common)
+ (wrapped false))

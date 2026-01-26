@@ -1,0 +1,4 @@
+(library
+ (name middle)
+ (libraries frontend common)
+ (wrapped false))

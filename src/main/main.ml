@@ -47,7 +47,7 @@ type additional_file = {
 let additional_files = [
   {
     name = "lib";
-    path = "lib/lib.ml";
+    path = "src/lib/lib.ml";
     enabled = ref true;
   };
   {

@@ -1,0 +1,12 @@
+(executable
+ (name main)
+ (public_name mincaml)
+ (package min-caml)
+ (libraries
+  common
+  frontend
+  middle
+  backend)
+ (foreign_stubs
+  (language c)
+  (names float)))
