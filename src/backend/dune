@@ -1,4 +1,4 @@
 (library
  (name backend)
- (libraries middle common)
+ (libraries middle common ocamlgraph)
  (wrapped false))

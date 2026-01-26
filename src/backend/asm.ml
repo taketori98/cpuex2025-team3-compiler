@@ -108,6 +108,10 @@ let rec concat e1 xt e2 =
 
 let align i = (if i mod 8 = 0 then i else i + 4)
 
+let make_node exp =
+  let pos = Lexing.dummy_pos in
+  Loc(exp, pos, pos)
+
 (* asm出力用の関数 *)
 let rec print_t indent t outchan =
   let pad = String.make indent ' ' in
