@@ -21,7 +21,44 @@ type basic_block = {
   succ : int list option; (* successor block ids *)
 }
 
-let sid_counter = ref 1
+let display_blockmap block_map =
+  BlockMap.bindings block_map
+  |> List.map (fun (bid, block) ->
+      let sentences_str = block.sentences
+        |> List.map (fun (sid, instr) ->
+            let instr_str =
+              match instr with
+              | Subst (xts, n) ->
+                  let xts_str = xts
+                    |> List.map (fun (x, ty) -> Printf.sprintf "%s:%s" x (Type.display_type ty))
+                    |> String.concat ", "
+                  in
+                  Printf.sprintf "Subst(%s, %s)" xts_str (show_node n)
+              | Beq (x, y) -> Printf.sprintf "Beq(%s, %s)" x y
+              | Ble (x, y) -> Printf.sprintf "Ble(%s, %s)" x y
+              | Bge (x, y) -> Printf.sprintf "Bge(%s, %s)" x y
+              | Basic n -> Printf.sprintf "Basic(%s)" (show_node n)
+            in
+            Printf.sprintf "    SID %d: %s" sid instr_str
+          )
+        |> String.concat "\n"
+      in
+      let pred_str = match block.pred with
+        | Some preds -> preds |> List.map string_of_int |> String.concat ", "
+        | None -> "None"
+      in
+      let succ_str = match block.succ with
+        | Some succs -> succs |> List.map string_of_int |> String.concat ", "
+        | None -> "None"
+      in
+      Printf.sprintf "Block ID %d:\n  Predecessors: [%s]\n  Successors: [%s]\n%s\n"
+        bid pred_str succ_str sentences_str
+    )
+  |> String.concat "\n"
+
+(* 各命令のid用カウンター *)
+let sid_counter = ref 0
+(* 各ブロックのid用カウンター *)
 let bid_counter = ref 0
 
 (* 最初のbefore_bidは[0] *)
@@ -132,11 +169,15 @@ let make_cfg block_map =
   !cfg
 
 let build_basic_block t =
-  bid_counter := 1;
+  bid_counter := 0;
   sid_counter := 0;
   let block_map = decompose_basic_t [0] [] BlockMap.empty t in
   (* let cfg = make_cfg block_map in *)
+  Printf.eprintf "Basic Block Map:\n%s\n"
+    (display_blockmap block_map);
   block_map
+
+
 
 let h { name = _; args = _; fargs = _; body = e; ret = _ } =
   build_basic_block e

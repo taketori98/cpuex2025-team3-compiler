@@ -1,3 +1,5 @@
 (env
  (dev
-  (flags (:standard -warn-error -a))))
+  (flags (:standard -warn-error -a)))
+ (debug
+  (flags (:standard -g -w -a))))

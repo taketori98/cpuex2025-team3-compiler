@@ -1,8 +1,9 @@
 type id_or_imm = V of Id.t | C of int
+[@@deriving show]
 type t =
   | Ans of node
   | Let of (Id.t * Type.t) * node * t
-and node = Loc of exp * Lexing.position * Lexing.position
+and node = Loc of exp * (Lexing.position [@opaque]) * (Lexing.position [@opaque])
 and exp =
   | Nop
   | Li of int
@@ -52,8 +53,11 @@ and exp =
   | Floor of Id.t
   | FToi of Id.t
   | ITof of Id.t
+[@@deriving show]
 type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret : Type.t }
+[@@deriving show]
 type prog = Prog of (Id.l * float) list * fundef list * t
+[@@deriving show]
 
 val fletd : Id.t * node * t -> t (* shorthand of Let for float *)
 val seq : node * t -> t (* shorthand of Let for unit *)
@@ -79,3 +83,5 @@ val align : int -> int
 val make_node : exp -> node
 
 val print_prog : int -> prog -> out_channel -> unit
+
+val show_node : node -> string

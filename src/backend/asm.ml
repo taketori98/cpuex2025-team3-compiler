@@ -1,10 +1,11 @@
 (* PowerPC assembly with a few virtual instructions *)
 
 type id_or_imm = V of Id.t | C of int
+[@@deriving show]
 type t = (* 命令の列 (caml2html: sparcasm_t) *)
   | Ans of node
   | Let of (Id.t * Type.t) * node * t
-and node = Loc of exp * Lexing.position * Lexing.position
+and node = Loc of exp * (Lexing.position [@opaque]) * (Lexing.position [@opaque])
 and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *)
   | Nop
   | Li of int (* load immediate、疑似命令 *)
@@ -54,9 +55,12 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
   | Floor of Id.t
   | FToi of Id.t
   | ITof of Id.t
+[@@deriving show]
 type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret : Type.t }
+[@@deriving show]
 (* プログラム全体 = 浮動小数点数テーブル + トップレベル関数 + メインの式 (caml2html: sparcasm_prog) *)
 type prog = Prog of (Id.l * float) list * fundef list * t
+[@@deriving show]
 
 let fletd(x, e1, e2) = Let((x, Type.Float), e1, e2)
 let seq(e1, e2) = Let((Id.gentmp Type.Unit, Type.Unit), e1, e2)
