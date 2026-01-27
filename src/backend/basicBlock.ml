@@ -8,7 +8,7 @@ module BlockMap = Map.Make
   end)
 
 type instr =
-  | Subst of (Id.t * Type.t) list * node
+  | Subst of (Id.t * Type.t) * node
   | Branch of if_cond * Id.t * Id.t
   | Basic of node
 [@@ deriving show]
@@ -29,12 +29,9 @@ let display_blockmap block_map =
         |> List.map (fun (sid, instr) ->
             let instr_str =
               match instr with
-              | Subst (xts, n) ->
-                  let xts_str = xts
-                    |> List.map (fun (x, ty) -> Printf.sprintf "%s:%s" x (Type.display_type ty))
-                    |> String.concat ", "
-                  in
-                  Printf.sprintf "Subst(%s, %s)" xts_str (show_node n)
+              | Subst (xt, n) ->
+                  let xt_str = Printf.sprintf "%s:%s" (fst xt) (Type.display_type (snd xt)) in
+                  Printf.sprintf "Subst(%s, %s)" xt_str (show_node n)
               | Branch (cond, x, y) -> Printf.sprintf "Branch(%s, %s, %s)" (show_if_cond cond) x y
               | Basic n -> Printf.sprintf "Basic(%s)" (show_node n)
             in
@@ -70,7 +67,7 @@ let rec decompose_basic_t before_bids current_body env = function
       decompose_basic_t branch_bids [] newenv t
     else
       (incr sid_counter;
-      let instr = Subst([(x, ty)], n) in
+      let instr = Subst((x, ty), n) in
       decompose_basic_t before_bids ((!sid_counter, instr) :: current_body) env t)
   | Ans (n) ->
     let newenv, is_branch, _ = decompose_basic_node before_bids current_body env None n in

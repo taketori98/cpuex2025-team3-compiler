@@ -14,38 +14,42 @@ let rec insert_reg_moves t =
     | Ans(_) -> Ans(Loc(exp, pos_start, pos_end))
     | Let(xt, n, t') -> Let(xt, n, insert_reg_moves t')
   in
+  (* call後にレジスタに格納された返り値を適切な変数にmove *)
+  let t' =
+    match t with
+    | Ans(node) -> Ans(node)
+    | Let((x, ty), node, t'') ->
+      match ty with
+      | Type.Unit -> t
+      | Type.Float ->
+        Let((reg_freturn, Type.Float), node, Let((x, ty), make_node (FMr(reg_freturn)), insert_reg_moves t''))
+      | _ ->
+        Let((reg_return, Type.Int), node, Let((x, ty), make_node (Mr(reg_return)), insert_reg_moves t''))
+  in
+  (* call前に関数の引数となる変数たちを適切なレジスタにmove *)
+  let move_arg_to_reg regs args ty mv_func start acc_t =
+    try
+      let _, result = List.fold_left (fun (i, acc) target ->
+        (i + 1, Let((regs.(i), ty), make_node (mv_func(target)), acc))
+      ) (start, acc_t) (List.rev args)
+      in result
+    with Invalid_argument _ ->
+      (* 引数が多すぎた場合 *)
+      let msg = if ty = Type.Float then "float" else "integer" in
+      failwith ("insert_arg_move: too many " ^ msg ^ " arguments")
+  in
   match exp with
   | IfEq(x, y', e1, e2) -> wrap (IfEq(x, y', insert_reg_moves e1, insert_reg_moves e2))
   | IfLE(x, y', e1, e2) -> wrap (IfLE(x, y', insert_reg_moves e1, insert_reg_moves e2))
   | IfGE(x, y', e1, e2  ) -> wrap (IfGE(x, y', insert_reg_moves e1, insert_reg_moves e2))
-  | CallCls(_, ys, zs) | CallDir(_, ys, zs) ->
-    (* call後にレジスタに格納された返り値を適切な変数にmove *)
-    let t' =
-      match t with
-      | Ans(node) -> Ans(node)
-      | Let((x, ty), node, t'') ->
-        match ty with
-        | Type.Unit -> t
-        | Type.Float ->
-          Let((reg_freturn, Type.Float), node, Let((x, ty), make_node (FMr(reg_freturn)), insert_reg_moves t''))
-        | _ ->
-          Let((reg_return, Type.Int), node, Let((x, ty), make_node (Mr(reg_return)), insert_reg_moves t''))
-    in
-    (* call前に関数の引数となる変数たちを適切なレジスタにmove *)
-    let move_arg_to_reg regs args ty mv_func acc_t =
-      try
-        let _, result = List.fold_left (fun (i, acc) target ->
-          (i + 1, Let((regs.(i), ty), make_node (mv_func(target)), acc))
-        ) (0, acc_t) (List.rev args)
-        in result
-      with Invalid_argument _ ->
-        (* 引数が多すぎた場合 *)
-        let msg = if ty = Type.Float then "float" else "integer" in
-        failwith ("insert_arg_move: too many " ^ msg ^ " arguments")
-    in
+  | CallCls(x, ys, zs) ->
+    Let((regs.(0), Type.Int), make_node (Mr(x)), t')
+    |> move_arg_to_reg arg_regs ys Type.Int (fun x -> Mr(x)) 1
+    |> move_arg_to_reg arg_fregs zs Type.Float (fun x -> FMr(x)) 0
+  | CallDir(_, ys, zs) ->
     t'
-    |> move_arg_to_reg arg_regs ys Type.Int (fun x -> Mr(x))
-    |> move_arg_to_reg arg_fregs zs Type.Float (fun x -> FMr(x))
+    |> move_arg_to_reg arg_regs ys Type.Int (fun x -> Mr(x)) 0
+    |> move_arg_to_reg arg_fregs zs Type.Float (fun x -> FMr(x)) 0
   | _ -> t
 
 (* 関数呼び出し直後・末尾の処理 *)
@@ -112,6 +116,30 @@ let insert_reg_moves_fun { name = l; args = xs; fargs = ys; body = t; ret = ty }
         |> move_restore fstore_list Type.Float (fun x -> FMr(x))
   in
   { name = l; args = xs; fargs = ys; body = move_ret t''; ret = ty }
+
+let get_def_and_use instr =
+  let non_branch_result subst_target_list n =
+    let Loc(exp, _, _) = n in
+    match exp with
+    | CallCls(x, ys, zs) ->
+      let arg = List.mapi (fun i _ -> arg_regs.(i)) (x :: ys) in
+      let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
+      (* xはa0:caller-save registerであるはずなので明示的にdefに入れなくて良い。CallDirも同様 *)
+      (all_caller_save_regs @ all_caller_save_fregs, x :: (arg @ farg))
+    | CallDir(_, ys, zs) ->
+      let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in
+      let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
+      (all_caller_save_regs @ all_caller_save_fregs, arg @ farg)
+    | _ ->
+      (subst_target_list, fv_node n)
+  in
+  match instr with
+  | Subst((x, _), n) ->
+    non_branch_result [x] n
+  | Branch(_, x, y) ->
+    ([], [x; y])
+  | Basic(n) ->
+    non_branch_result [] n
 
 let h fundef =
   let { name = l; args = xs; fargs = ys; body = t; ret = ty } = insert_reg_moves_fun fundef in

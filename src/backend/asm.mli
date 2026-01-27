@@ -67,10 +67,12 @@ val seq : node * t -> t (* shorthand of Let for unit *)
 val saved_regs : Id.t array
 val temp_regs : Id.t array
 val arg_regs : Id.t array
+val all_caller_save_regs : Id.t list
 val regs : Id.t array
 val saved_fregs : Id.t array
 val temp_fregs : Id.t array
 val arg_fregs : Id.t array
+val all_caller_save_fregs : Id.t list
 val fregs : Id.t array
 val allregs : Id.t list
 val allfregs : Id.t list
@@ -86,6 +88,7 @@ val reg_freturn : Id.t
 val is_reg : Id.t -> bool
 
 val fv : t -> Id.t list
+val fv_node: node -> Id.t list
 val concat : t -> Id.t * Type.t -> t -> t
 
 val align : int -> int
