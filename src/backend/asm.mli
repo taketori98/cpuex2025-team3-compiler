@@ -1,5 +1,7 @@
 type id_or_imm = V of Id.t | C of int
 [@@deriving show]
+type if_cond = Eq | LE | GE
+[@@deriving show]
 type t =
   | Ans of node
   | Let of (Id.t * Type.t) * node * t
@@ -62,7 +64,13 @@ type prog = Prog of (Id.l * float) list * fundef list * t
 val fletd : Id.t * node * t -> t (* shorthand of Let for float *)
 val seq : node * t -> t (* shorthand of Let for unit *)
 
+val saved_regs : Id.t array
+val temp_regs : Id.t array
+val arg_regs : Id.t array
 val regs : Id.t array
+val saved_fregs : Id.t array
+val temp_fregs : Id.t array
+val arg_fregs : Id.t array
 val fregs : Id.t array
 val allregs : Id.t list
 val allfregs : Id.t list
@@ -73,6 +81,8 @@ val reg_tmp : Id.t
 val reg_cl : Id.t
 val reg_sw : Id.t
 val reg_fsw : Id.t
+val reg_return : Id.t
+val reg_freturn : Id.t
 val is_reg : Id.t -> bool
 
 val fv : t -> Id.t list

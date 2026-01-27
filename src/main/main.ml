@@ -125,6 +125,7 @@ let lexbuf outchans l ml_name =
   let virtualed = Virtual.f closured in
   dump_opt outchans "virtualed" (Asm.print_prog 0 virtualed);
   let simmed = Simm.f virtualed in
+  let _ = RegAllocGraph.f simmed in
   let alloced = RegAlloc.f simmed in
   dump_opt outchans "alloced" (Asm.print_prog 0 alloced);
   Emit.f outchans.s alloced

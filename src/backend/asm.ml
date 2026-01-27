@@ -2,6 +2,8 @@
 
 type id_or_imm = V of Id.t | C of int
 [@@deriving show]
+type if_cond = Eq | LE | GE
+[@@deriving show]
 type t = (* 命令の列 (caml2html: sparcasm_t) *)
   | Ans of node
   | Let of (Id.t * Type.t) * node * t
@@ -65,9 +67,15 @@ type prog = Prog of (Id.l * float) list * fundef list * t
 let fletd(x, e1, e2) = Let((x, Type.Float), e1, e2)
 let seq(e1, e2) = Let((Id.gentmp Type.Unit, Type.Unit), e1, e2)
 
-let regs = (* s/tは一旦区別しない *)
-  [| "%s0"; "%s1"; "%s2"; "%t0"; "%t1"; "%t2"; "%t3"; "%t4"; "%t5"; "%t6"; |]
-let fregs = Array.init 16 (fun i -> Printf.sprintf "%%f%d" i)
+let saved_regs = Array.init 3 (fun i -> Printf.sprintf "%%s%d" i)  (* callee-saved registers *)
+let temp_regs = Array.init 7 (fun i -> Printf.sprintf "%%t%d" i)  (* caller-saved registers *)
+(* let arg_regs = Array.init 6 (fun i -> Printf.sprintf "%%a%d" i)  (* argument passing registers *) *)
+let arg_regs = temp_regs
+let regs = Array.concat [saved_regs; temp_regs]
+let saved_fregs = Array.init 8 (fun i -> Printf.sprintf "%%fs%d" i)
+let temp_fregs = Array.init 8 (fun i -> Printf.sprintf "%%ft%d" i)
+let arg_fregs = temp_fregs
+let fregs = Array.concat [saved_fregs; temp_fregs]
 let allregs = Array.to_list regs
 let allfregs = Array.to_list fregs
 let reg_zero = "%zero" (* zero register *)
@@ -78,6 +86,8 @@ let reg_tmp = "%tmp" (* [XX] ad hoc *)
 let reg_cl = regs.(Array.length regs - 1) (* closure address (caml2html: sparcasm_regcl) *)
 let reg_sw = regs.(Array.length regs - 2) (* temporary for swap *)
 let reg_fsw = fregs.(Array.length fregs - 1) (* temporary for swap *)
+let reg_return = regs.(0) (* return value *)
+let reg_freturn = fregs.(0) (* floating return value *)
 let is_reg x = (x.[0] = '%')
 
 (* super-tenuki *)

@@ -9,17 +9,18 @@ module BlockMap = Map.Make
 
 type instr =
   | Subst of (Id.t * Type.t) list * node
-  | Beq of Id.t * Id.t
-  | Ble of Id.t * Id.t
-  | Bge of Id.t * Id.t
+  | Branch of if_cond * Id.t * Id.t
   | Basic of node
+[@@ deriving show]
 type sentence = int * instr (* sentence id * instruction *)
+[@@ deriving show]
 
 type basic_block = {
   sentences : sentence list;
   pred: int list option; (* predecessor block ids *)
   succ : int list option; (* successor block ids *)
 }
+[@@ deriving show]
 
 let display_blockmap block_map =
   BlockMap.bindings block_map
@@ -34,9 +35,7 @@ let display_blockmap block_map =
                     |> String.concat ", "
                   in
                   Printf.sprintf "Subst(%s, %s)" xts_str (show_node n)
-              | Beq (x, y) -> Printf.sprintf "Beq(%s, %s)" x y
-              | Ble (x, y) -> Printf.sprintf "Ble(%s, %s)" x y
-              | Bge (x, y) -> Printf.sprintf "Bge(%s, %s)" x y
+              | Branch (cond, x, y) -> Printf.sprintf "Branch(%s, %s, %s)" (show_if_cond cond) x y
               | Basic n -> Printf.sprintf "Basic(%s)" (show_node n)
             in
             Printf.sprintf "    SID %d: %s" sid instr_str
@@ -95,9 +94,9 @@ and decompose_basic before_bids current_body env xt = function
     incr sid_counter;
     let instr =
       match e with
-      | Asm.IfEq (x, y, _, _) -> Beq (x, y)
-      | Asm.IfLE (x, y, _, _) -> Ble (x, y)
-      | Asm.IfGE (x, y, _, _) -> Bge (x, y)
+      | Asm.IfEq (x, y, _, _) -> Branch (Eq, x, y)
+      | Asm.IfLE (x, y, _, _) -> Branch (LE, x, y)
+      | Asm.IfGE (x, y, _, _) -> Branch (GE, x, y)
       | _ -> failwith "unreachable"
     in
     incr bid_counter;
@@ -176,13 +175,3 @@ let build_basic_block t =
   Printf.eprintf "Basic Block Map:\n%s\n"
     (display_blockmap block_map);
   block_map
-
-
-
-let h { name = _; args = _; fargs = _; body = e; ret = _ } =
-  build_basic_block e
-
-let f (Prog(data, fundefs, e)) =
-  let fundef_blocks = List.map h fundefs in
-  let main_blocks = build_basic_block e in
-  (data, fundef_blocks, main_blocks)
