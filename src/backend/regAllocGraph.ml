@@ -149,11 +149,94 @@ let get_def_and_use instr =
   | Basic(n) ->
     non_branch_result [] n
 
+module VarSet = Set.Make(String)
+
+(* 各ブロックの(gen, kill) *)
+let get_gen_and_kill bb_map =
+  BlockMap.map (fun block ->
+    List.fold_right (fun (_, instr) (gen_set, kill_set) ->
+      let current_kill, current_gen = get_def_and_use instr in
+      let gen_set' = VarSet.union (VarSet.of_list current_gen) (VarSet.diff gen_set (VarSet.of_list current_kill)) in
+      let kill_set' = VarSet.union (VarSet.of_list current_kill) kill_set in
+      (gen_set', kill_set')
+    ) block.sentences (VarSet.empty, VarSet.empty)
+  ) bb_map
+
+module CFG_dfs = Graph.Traverse.Dfs(CFG)
+
+let reverse_quasi_sort g =
+  let order = ref [] in
+  let add v = order := v :: !order in
+  CFG_dfs.postfix add g;
+  List.rev !order
+
+let live_analysis g bb_map ret_ty =
+  let gen_kill_map = get_gen_and_kill bb_map in
+  let gen_kill_map' =
+    match ret_ty with
+    | Type.Unit -> gen_kill_map
+    | Type.Float -> BlockMap.add (-1) (VarSet.singleton reg_freturn, VarSet.empty) gen_kill_map
+    | _ -> BlockMap.add (-1) (VarSet.singleton reg_return, VarSet.empty) gen_kill_map
+  in
+  let in_map = BlockMap.empty in
+  let worklist = reverse_quasi_sort g in
+  let get_live_out block in_map =
+    match block.succ with
+    | Some succs ->
+      List.fold_left (fun acc succ ->
+        let succ_in = BlockMap.find_opt succ in_map |> Option.value ~default:VarSet.empty in
+        VarSet.union acc succ_in
+      ) VarSet.empty succs
+    | None -> VarSet.empty
+  in
+  let rec iter worklist in_map =
+    match worklist with
+    | [] -> in_map
+    | x :: xs ->
+      let block = BlockMap.find x bb_map in
+      let old_in = BlockMap.find_opt x in_map |> Option.value ~default:VarSet.empty in
+      let out = get_live_out block in_map in
+      let (gen_set, kill_set) = BlockMap.find x gen_kill_map' in
+      let new_in = VarSet.union gen_set (VarSet.diff out kill_set) in
+      let in_map' = BlockMap.add x new_in in_map in
+      if VarSet.equal old_in new_in then
+        iter xs in_map
+      else
+        let new_target =
+          match block.pred with
+          | Some preds -> List.fold_left (fun acc pred ->
+              if List.mem pred xs then acc else pred :: acc
+            ) [] preds
+          | None -> []
+        in
+        iter (xs @ new_target) in_map'
+  in
+  let in_map' = iter worklist in_map in
+  BlockMap.map (fun block ->
+    get_live_out block in_map'
+  ) bb_map
+
+let print_live_map live_map label =
+  let Id.L(x) = label in
+  Printf.eprintf "Live Variable Map (%s):\n" (x);
+  BlockMap.iter (fun bid varset ->
+    let vars = VarSet.elements varset in
+    let vars_str = String.concat ", " vars in
+    Printf.eprintf "  Block %d: {%s}\n" bid vars_str
+  ) live_map
+
 let h fundef =
   let { name = l; args = xs; fargs = ys; body = t; ret = ty } = insert_reg_moves_fun fundef in
-  build_basic_block t l
+  let bb_map = build_basic_block t l in
+  let cfg, bb_map' = make_cfg bb_map in
+  let live_map = live_analysis cfg bb_map' ty in
+  print_live_map live_map l;
+  bb_map'
 
 let f (Prog(data, fundefs, e)) =
   let fundef_blocks = List.map h fundefs in
   let main_blocks = build_basic_block (insert_reg_moves e) (Id.L("main")) in
-  (data, fundef_blocks, main_blocks)
+  let cfg, main_blocks' = make_cfg main_blocks in
+  let live_map = live_analysis cfg main_blocks' Type.Unit in
+  print_live_map live_map (Id.L("main"));
+  (data, fundef_blocks, main_blocks')
