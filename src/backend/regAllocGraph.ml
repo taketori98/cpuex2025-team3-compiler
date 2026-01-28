@@ -10,28 +10,34 @@ let rec insert_reg_moves t =
   in
   let Loc(exp, pos_start, pos_end) = node in
   let wrap exp =
+    (* 現在の再帰ではAns(node)とLet(_, node, _)のnodeに対して変換を行っている *)
+    let new_node = Loc(exp, pos_start, pos_end) in
     match t with
-    | Ans(_) -> Ans(Loc(exp, pos_start, pos_end))
-    | Let(xt, n, t') -> Let(xt, n, insert_reg_moves t')
+    | Ans(_) -> Ans(new_node)
+    | Let(xt, _, t') -> Let(xt, new_node, insert_reg_moves t')
   in
   (* call後にレジスタに格納された返り値を適切な変数にmove *)
-  let t' =
+  let move_return_val_from_reg t =
     match t with
     | Ans(node) -> Ans(node)
-    | Let((x, ty), node, t'') ->
+    | Let((x, ty), node, t') ->
       match ty with
-      | Type.Unit -> t
+      | Type.Unit -> Let((x, ty), node, insert_reg_moves t')
       | Type.Float ->
-        Let((reg_freturn, Type.Float), node, Let((x, ty), make_node (FMr(reg_freturn)), insert_reg_moves t''))
+        Let((reg_freturn, Type.Float), node, Let((x, ty), make_node (FMr(reg_freturn)), insert_reg_moves t'))
       | _ ->
-        Let((reg_return, Type.Int), node, Let((x, ty), make_node (Mr(reg_return)), insert_reg_moves t''))
+        Let((reg_return, Type.Int), node, Let((x, ty), make_node (Mr(reg_return)), insert_reg_moves t'))
   in
   (* call前に関数の引数となる変数たちを適切なレジスタにmove *)
-  let move_arg_to_reg regs args ty mv_func start acc_t =
+  let move_arg_to_reg regs args ty mv_func acc_t =
     try
       let _, result = List.fold_left (fun (i, acc) target ->
-        (i + 1, Let((regs.(i), ty), make_node (mv_func(target)), acc))
-      ) (start, acc_t) (List.rev args)
+        (if ty = Type.Int && i = Array.length regs - 1 then
+          raise (Invalid_argument "reg_cl cannot be used")
+        else
+          (i + 1, Let((regs.(i), ty), make_node (mv_func(target)), acc))
+        )
+      ) (0, acc_t) (List.rev args)
       in result
     with Invalid_argument _ ->
       (* 引数が多すぎた場合 *)
@@ -39,21 +45,22 @@ let rec insert_reg_moves t =
       failwith ("insert_arg_move: too many " ^ msg ^ " arguments")
   in
   match exp with
-  | IfEq(x, y', e1, e2) -> wrap (IfEq(x, y', insert_reg_moves e1, insert_reg_moves e2))
-  | IfLE(x, y', e1, e2) -> wrap (IfLE(x, y', insert_reg_moves e1, insert_reg_moves e2))
-  | IfGE(x, y', e1, e2  ) -> wrap (IfGE(x, y', insert_reg_moves e1, insert_reg_moves e2))
-  | CallCls(x, ys, zs) ->
-    Let((regs.(0), Type.Int), make_node (Mr(x)), t')
-    |> move_arg_to_reg arg_regs ys Type.Int (fun x -> Mr(x)) 1
-    |> move_arg_to_reg arg_fregs zs Type.Float (fun x -> FMr(x)) 0
+  | IfEq(x, y', t1, t2) -> wrap (IfEq(x, y', insert_reg_moves t1, insert_reg_moves t2))
+  | IfLE(x, y', t1, t2) -> wrap (IfLE(x, y', insert_reg_moves t1, insert_reg_moves t2))
+  | IfGE(x, y', t1, t2) -> wrap (IfGE(x, y', insert_reg_moves t1, insert_reg_moves t2))
   | CallDir(_, ys, zs) ->
-    t'
-    |> move_arg_to_reg arg_regs ys Type.Int (fun x -> Mr(x)) 0
-    |> move_arg_to_reg arg_fregs zs Type.Float (fun x -> FMr(x)) 0
-  | _ -> t
+    move_return_val_from_reg t
+    |> move_arg_to_reg arg_regs ys Type.Int (fun x -> Mr(x))
+    |> move_arg_to_reg arg_fregs zs Type.Float (fun x -> FMr(x))
+  | CallCls(x, ys, zs) ->
+    (* xをreg_clへ *)
+    Let((reg_cl, Type.Int), make_node (Mr(x)), move_return_val_from_reg t)
+    |> move_arg_to_reg arg_regs ys Type.Int (fun x -> Mr(x))
+    |> move_arg_to_reg arg_fregs zs Type.Float (fun x -> FMr(x))
+  | e -> wrap e
 
 (* 関数呼び出し直後・末尾の処理 *)
-let insert_reg_moves_fun { name = l; args = xs; fargs = ys; body = t; ret = ty } =
+let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret = ty } =
   let t' = insert_reg_moves t in
   (* レジスタから関数の仮引数へmove *)
   let rec move_arg_from_reg regs args ty mv_func acc_t =
@@ -72,8 +79,9 @@ let insert_reg_moves_fun { name = l; args = xs; fargs = ys; body = t; ret = ty }
   in
   let store_list, (fstore_list, t'') =
     t'
-    |> move_arg_from_reg arg_regs xs Type.Int (fun x -> Mr(x))
-    |> move_arg_from_reg arg_fregs ys Type.Float (fun x -> FMr(x))
+    |> move_arg_from_reg [|reg_cl|] [x] Type.Int (fun x -> Mr(x))
+    |> move_arg_from_reg arg_regs ys Type.Int (fun x -> Mr(x))
+    |> move_arg_from_reg arg_fregs zs Type.Float (fun x -> FMr(x))
     |> move_store saved_regs Type.Int (fun x -> Mr(x))
     |> (fun (list, acc_t) ->
        (list, move_store saved_fregs Type.Float (fun x -> FMr(x)) acc_t))
@@ -115,7 +123,7 @@ let insert_reg_moves_fun { name = l; args = xs; fargs = ys; body = t; ret = ty }
         |> move_restore store_list Type.Int (fun x -> Mr(x))
         |> move_restore fstore_list Type.Float (fun x -> FMr(x))
   in
-  { name = l; args = xs; fargs = ys; body = move_ret t''; ret = ty }
+  { name = Id.L(x); args = ys; fargs = zs; body = move_ret t''; ret = ty }
 
 let get_def_and_use instr =
   let non_branch_result subst_target_list n =
@@ -124,8 +132,8 @@ let get_def_and_use instr =
     | CallCls(x, ys, zs) ->
       let arg = List.mapi (fun i _ -> arg_regs.(i)) (x :: ys) in
       let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
-      (* xはa0:caller-save registerであるはずなので明示的にdefに入れなくて良い。CallDirも同様 *)
-      (all_caller_save_regs @ all_caller_save_fregs, x :: (arg @ farg))
+      (* xはa0/fa0:caller-save registerであるはずなので明示的にdefに入れなくて良い。CallDirも同様 *)
+      (all_caller_save_regs @ all_caller_save_fregs, reg_cl :: (arg @ farg))
     | CallDir(_, ys, zs) ->
       let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in
       let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
@@ -143,9 +151,9 @@ let get_def_and_use instr =
 
 let h fundef =
   let { name = l; args = xs; fargs = ys; body = t; ret = ty } = insert_reg_moves_fun fundef in
-  build_basic_block t
+  build_basic_block t l
 
 let f (Prog(data, fundefs, e)) =
   let fundef_blocks = List.map h fundefs in
-  let main_blocks = build_basic_block e in
+  let main_blocks = build_basic_block (insert_reg_moves e) (Id.L("main")) in
   (data, fundef_blocks, main_blocks)

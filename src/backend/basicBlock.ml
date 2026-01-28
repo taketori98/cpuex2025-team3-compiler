@@ -164,11 +164,12 @@ let make_cfg block_map =
   | None -> ());
   !cfg
 
-let build_basic_block t =
+let build_basic_block t label =
   bid_counter := 0;
   sid_counter := 0;
   let block_map = decompose_basic_t [0] [] BlockMap.empty t in
+  let Id.L(x) = label in
   (* let cfg = make_cfg block_map in *)
-  Printf.eprintf "Basic Block Map:\n%s\n"
+  Printf.eprintf "Basic Block Map(%s):\n%s\n" (x)
     (display_blockmap block_map);
   block_map
