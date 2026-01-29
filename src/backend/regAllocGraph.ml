@@ -176,8 +176,8 @@ let live_analysis g bb_map ret_ty =
   let gen_kill_map' =
     match ret_ty with
     | Type.Unit -> gen_kill_map
-    | Type.Float -> BlockMap.add (-1) (S.singleton reg_freturn, S.empty) gen_kill_map
-    | _ -> BlockMap.add (-1) (S.singleton reg_return, S.empty) gen_kill_map
+    | Type.Float -> BlockMap.add max_int (S.singleton reg_freturn, S.empty) gen_kill_map
+    | _ -> BlockMap.add max_int (S.singleton reg_return, S.empty) gen_kill_map
   in
   let in_map = BlockMap.empty in
   let worklist = reverse_quasi_sort g in
