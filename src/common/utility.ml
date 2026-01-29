@@ -14,6 +14,6 @@ let rec is_power_of_two n count =
   else is_power_of_two (n / 2) (count + 1)
 
 (* hashtblを更新 *)
-let tbl_update table key f =
-  let old_val = Hashtbl.find table key in
+let tbl_update table key default f =
+  let old_val = Hashtbl.find_opt table key |> Option.value ~default in
   Hashtbl.replace table key (f old_val)
