@@ -76,6 +76,7 @@ val all_caller_save_fregs : Id.t list
 val fregs : Id.t array
 val allregs : Id.t list
 val allfregs : Id.t list
+val reg_zero : Id.t
 val reg_ra : Id.t
 val reg_sp : Id.t
 val reg_hp : Id.t
@@ -94,6 +95,9 @@ val concat : t -> Id.t * Type.t -> t -> t
 val align : int -> int
 
 val make_node : exp -> node
+
+val subst_t : string M.t -> bool -> t -> t
+val subst_node : string M.t -> bool -> node -> node
 
 val print_prog : int -> prog -> out_channel -> unit
 

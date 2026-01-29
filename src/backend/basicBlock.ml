@@ -22,6 +22,11 @@ type basic_block = {
 }
 [@@ deriving show]
 
+let subst_instr subst_map is_regalloc = function
+  | Subst (xt, n) -> Subst (xt, subst_node subst_map is_regalloc n)
+  | Branch (cond, x, y) -> Branch (cond, x, y)
+  | Basic n -> Basic (subst_node subst_map is_regalloc n)
+
 let display_blockmap block_map =
   BlockMap.bindings block_map
   |> List.map (fun (bid, block) ->
@@ -52,14 +57,12 @@ let display_blockmap block_map =
     )
   |> String.concat "\n"
 
-(* 各命令のid用カウンター *)
+(* 各命令のid用カウンター、グローバル *)
 let sid_counter = ref 0
-(* 各ブロックのid用カウンター *)
+(* 各ブロックのid用カウンター、関数毎にリセット *)
 let bid_counter = ref 1
 
-(* 最初のbefore_bidは[0] *)
-(* predはいらないかも *)
-(* env: blockmap *)
+(* 最初のbefore_bidは[0]、最後のafter_bidは[-1] *)
 let rec decompose_basic_t pred_bids current_bid succ_bids current_body env = function
   | Let ((x, ty), n, t) ->
     let newenv, is_branch, branch_bids, coalesce_bid = decompose_basic_node pred_bids current_bid current_body env (Some (x, ty)) n in
@@ -174,7 +177,6 @@ let make_cfg bb_map =
 
 let build_basic_block t label =
   bid_counter := 1;
-  sid_counter := 0;
   let block_map = decompose_basic_t [0] 1 [-1] [] BlockMap.empty t in
   let Id.L(x) = label in
   Printf.eprintf "Basic Block Map(%s):\n%s\n" (x)

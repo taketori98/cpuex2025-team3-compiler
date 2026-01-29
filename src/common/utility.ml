@@ -12,3 +12,8 @@ let rec is_power_of_two n count =
   if n = 1 then Some(count)
   else if n mod 2 <> 0 || n = 0 then None
   else is_power_of_two (n / 2) (count + 1)
+
+(* hashtblを更新 *)
+let tbl_update table key f =
+  let old_val = Hashtbl.find table key in
+  Hashtbl.replace table key (f old_val)
