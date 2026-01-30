@@ -68,11 +68,13 @@ val saved_regs : Id.t array
 val temp_regs : Id.t array
 val arg_regs : Id.t array
 val all_caller_save_regs : Id.t list
+val all_callee_save_regs : Id.t list
 val regs : Id.t array
 val saved_fregs : Id.t array
 val temp_fregs : Id.t array
 val arg_fregs : Id.t array
 val all_caller_save_fregs : Id.t list
+val all_callee_save_fregs : Id.t list
 val fregs : Id.t array
 val allregs : Id.t list
 val allfregs : Id.t list
@@ -96,8 +98,8 @@ val align : int -> int
 
 val make_node : exp -> node
 
-val subst_t : string M.t -> bool -> t -> t
-val subst_node : string M.t -> bool -> node -> node
+val subst_t : string M.t -> t -> t
+val subst_node : string M.t -> node -> node
 
 val print_prog : int -> prog -> out_channel -> unit
 

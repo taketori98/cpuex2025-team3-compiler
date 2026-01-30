@@ -34,11 +34,7 @@ let rec insert_reg_moves t =
   let move_arg_to_reg regs args ty mv_func acc_t =
     try
       let _, result = List.fold_left (fun (i, acc) target ->
-        (if ty = Type.Int && i = Array.length regs - 1 then
-          raise (Invalid_argument "reg_cl cannot be used")
-        else
-          (i + 1, Let((regs.(i), ty), make_node (mv_func(target)), acc))
-        )
+        i + 1, Let((regs.(i), ty), make_node (mv_func(target)), acc)
       ) (0, acc_t) args
       in result
     with Invalid_argument _ ->
@@ -131,15 +127,15 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
 let h fundef =
   let { name = l; args = xs; fargs = ys; body = t; ret = ty } = insert_reg_moves_fun fundef in
   let bb_map = build_basic_block t in
-  let bb_map', color = get_color bb_map ty in
   let Id.L(x) = l in
-  Printf.eprintf "Basic Block Map(%s):\n%s\n" (x)
+  Format.eprintf "Basic Block Map(%s):\n%s\n" (x)
     (display_blockmap bb_map);
+  let bb_map', color = coloring bb_map ty in
   bb_map
 
 let f (Prog(data, fundefs, e)) =
   let fundef_blocks = List.map h fundefs in
   let bb_map = build_basic_block (insert_reg_moves e) in
-  let bb_map', color = get_color bb_map Type.Unit in
-  Printf.eprintf "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map');
+  Format.eprintf "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map);
+  let bb_map', color = coloring bb_map Type.Unit in
   (data, fundef_blocks, bb_map')

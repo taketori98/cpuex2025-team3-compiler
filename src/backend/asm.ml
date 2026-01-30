@@ -67,29 +67,91 @@ type prog = Prog of (Id.l * float) list * fundef list * t
 let fletd(x, e1, e2) = Let((x, Type.Float), e1, e2)
 let seq(e1, e2) = Let((Id.gentmp Type.Unit, Type.Unit), e1, e2)
 
-let saved_regs = Array.init 3 (fun i -> Printf.sprintf "%%s%d" i)  (* callee-saved registers *)
-let temp_regs = Array.init 7 (fun i -> Printf.sprintf "%%t%d" i)  (* caller-saved registers *)
-(* let arg_regs = Array.init 6 (fun i -> Printf.sprintf "%%a%d" i)  (* argument passing registers *) *)
-let arg_regs = temp_regs
-let all_caller_save_regs = Array.to_list temp_regs
-let regs = Array.concat [saved_regs; temp_regs]
-let saved_fregs = Array.init 8 (fun i -> Printf.sprintf "%%fs%d" i)
-let temp_fregs = Array.init 8 (fun i -> Printf.sprintf "%%ft%d" i)
-let arg_fregs = temp_fregs
-let all_caller_save_fregs = Array.to_list temp_fregs
-let fregs = Array.concat [saved_fregs; temp_fregs]
-let allregs = Array.to_list regs
-let allfregs = Array.to_list fregs
+(* register *)
+type save_rule = Caller | Callee
+[@@deriving show]
+type reg_role = Saved | Temp | Arg | Return | Cl | Sw
+[@@deriving show]
+
+type reg_info = {
+  name: Id.t;
+  rule: save_rule;
+  roles: reg_role list;
+}
+
+let all_reg_list =
+  List.init 3 (fun i ->
+    {
+      name = Printf.sprintf "%%s%d" i;
+      rule = Callee;
+      roles = [Saved]
+    }
+  ) @
+  List.init 7 (fun i ->
+    {
+      name = Printf.sprintf "%%t%d" i;
+      rule = Caller;
+      roles =
+        match i with
+        | 0 -> [Temp; Arg; Return]
+        | 5 -> [Temp; Arg; Sw]
+        | 6 -> [Temp; Cl]
+        | _ -> [Temp; Arg]
+    }
+  )
+
+let all_freg_list =
+  List.init 8 (fun i ->
+    {
+      name = Printf.sprintf "%%fs%d" i;
+      rule = Callee;
+      roles = [Saved]
+    }
+  ) @
+  List.init 8 (fun i ->
+    {
+      name = Printf.sprintf "%%ft%d" i;
+      rule = Caller;
+      roles =
+        match i with
+        | 0 -> [Temp; Arg; Return]
+        | 7 -> [Temp; Arg; Sw]
+        | _ -> [Temp; Arg]
+    }
+  )
+
+let get_name list f =
+  list |> List.filter f |> List.map (fun r -> r.name)
+
+let has_roles role reg_info =
+  List.mem role reg_info.roles
+
+let saved_regs = Array.of_list (get_name all_reg_list (has_roles Saved))
+let temp_regs = Array.of_list (get_name all_reg_list (has_roles Temp))
+let arg_regs = Array.of_list (get_name all_reg_list (has_roles Arg))
+let all_caller_save_regs = get_name all_reg_list (fun r -> r.rule = Caller)
+let all_callee_save_regs = get_name all_reg_list (fun r -> r.rule = Callee)
+let allregs = get_name all_reg_list (fun _ -> true)
+let regs = Array.of_list allregs
+let saved_fregs = Array.of_list (get_name all_freg_list (has_roles Saved))
+let temp_fregs = Array.of_list (get_name all_freg_list (has_roles Temp))
+let arg_fregs = Array.of_list (get_name all_freg_list (has_roles Arg))
+let all_caller_save_fregs = get_name all_freg_list (fun r -> r.rule = Caller)
+let all_callee_save_fregs = get_name all_freg_list (fun r -> r.rule = Callee)
+let allfregs = get_name all_freg_list (fun _ -> true)
+let fregs = Array.of_list allfregs
+
+(* special registers *)
 let reg_zero = "%zero" (* zero register *)
 let reg_ra = "%ra" (* return address *)
 let reg_sp = "%sp" (* stack pointer *)
 let reg_hp = "%hp" (* heap pointer (caml2html: sparcasm_reghp) *)
 let reg_tmp = "%tmp" (* [XX] ad hoc *)
-let reg_cl = arg_regs.(Array.length arg_regs - 1) (* closure address (caml2html: sparcasm_regcl) *)
-let reg_sw = temp_regs.(Array.length temp_regs - 2) (* temporary for swap *)
-let reg_fsw = temp_fregs.(Array.length temp_fregs - 1) (* temporary for swap *)
-let reg_return = arg_regs.(0) (* return value *)
-let reg_freturn = arg_fregs.(0) (* floating return value *)
+let reg_cl = get_name all_reg_list (has_roles Cl) |> List.hd (* closure address *)
+let reg_sw = get_name all_reg_list (has_roles Sw) |> List.hd (* temporary for swap *)
+let reg_fsw = get_name all_freg_list (has_roles Sw) |> List.hd (* temporary for swap *)
+let reg_return = get_name all_reg_list (has_roles Return) |> List.hd (* return value *)
+let reg_freturn = get_name all_freg_list (has_roles Return) |> List.hd (* floating return value *)
 let is_reg x = (x.[0] = '%')
 
 (* super-tenuki *)
@@ -128,12 +190,12 @@ let make_node exp =
   let pos = Lexing.dummy_pos in
   Loc(exp, pos, pos)
 
-let rec subst_t subst_map is_regalloc t =
+let rec subst_t subst_map t =
   match t with
-  | Ans (node) -> Ans (subst_node subst_map is_regalloc node)
+  | Ans (node) -> Ans (subst_node subst_map node)
   | Let (xt, node, e) ->
-      Let (xt, subst_node subst_map is_regalloc node, subst_t subst_map is_regalloc e)
-and subst_node subst_map is_regalloc node =
+      Let (xt, subst_node subst_map node, subst_t subst_map e)
+and subst_node subst_map node =
   let subst target subst_map =
     match M.find_opt target subst_map with
     | Some v -> v
@@ -178,21 +240,21 @@ and subst_node subst_map is_regalloc node =
   | Stfd (x, y, z') ->
       make_node' (Stfd (subst x subst_map, subst y subst_map, subst_vc z' subst_map))
   | IfEq (x, y, e1, e2) ->
-      make_node' (IfEq (subst x subst_map, subst y subst_map, subst_t subst_map is_regalloc e1, subst_t subst_map is_regalloc e2))
+      make_node' (IfEq (subst x subst_map, subst y subst_map, subst_t subst_map e1, subst_t subst_map e2))
   | IfLE (x, y, e1, e2) ->
-      make_node' (IfLE (subst x subst_map, subst y subst_map, subst_t subst_map is_regalloc e1, subst_t subst_map is_regalloc e2))
+      make_node' (IfLE (subst x subst_map, subst y subst_map, subst_t subst_map e1, subst_t subst_map e2))
   | IfGE (x, y, e1, e2) ->
-      make_node' (IfGE (subst x subst_map, subst y subst_map, subst_t subst_map is_regalloc e1, subst_t subst_map is_regalloc e2))
+      make_node' (IfGE (subst x subst_map, subst y subst_map, subst_t subst_map e1, subst_t subst_map e2))
   | CallCls (x, ys, zs) ->
       make_node' (CallCls (subst x subst_map, List.map (fun y -> subst y subst_map) ys, List.map (fun z -> subst z subst_map) zs))
   | CallDir (l, ys, zs) ->
       make_node' (CallDir (l, List.map (fun y -> subst y subst_map) ys, List.map (fun z -> subst z subst_map) zs))
   | Save (x, y) ->
-      (* レジスタ割り当て時はyをスタック変数のままに *)
-      make_node' (Save (subst x subst_map, if is_regalloc then y else subst y subst_map))
+      (* yをスタック変数のままに *)
+      make_node' (Save (subst x subst_map, y))
   | Restore (x) ->
-      (* レジスタ割り当て時はxをスタック変数のままに *)
-      make_node' (Restore (if is_regalloc then x else subst x subst_map))
+      (* xをスタック変数のままに *)
+      make_node' (Restore (x))
   | Print (x) ->
       make_node' (Print (subst x subst_map))
   | FHalf (x) ->

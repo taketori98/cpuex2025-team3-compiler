@@ -47,12 +47,17 @@ let reverse_quasi_sort g =
   List.rev !order
 
 let live_analysis g bb_map ret_ty =
-  let gen_kill_map = get_gen_and_kill bb_map in
-  let gen_kill_map' =
+  let gen_target =
     match ret_ty with
-    | Type.Unit -> gen_kill_map
-    | Type.Float -> BlockMap.add max_int (S.singleton reg_freturn, S.empty) gen_kill_map
-    | _ -> BlockMap.add max_int (S.singleton reg_return, S.empty) gen_kill_map
+    | Type.Unit -> []
+    | Type.Float -> [reg_freturn]
+    | _ -> [reg_return]
+    |> List.append all_caller_save_regs
+    |> List.append all_caller_save_fregs
+  in
+  let gen_kill_map =
+    get_gen_and_kill bb_map
+    |> BlockMap.add max_int (S.of_list gen_target, S.empty)
   in
   let in_map = BlockMap.empty in
   let worklist = reverse_quasi_sort g in
@@ -72,7 +77,7 @@ let live_analysis g bb_map ret_ty =
       let block = BlockMap.find x bb_map in
       let old_in = BlockMap.find_opt x in_map |> Option.value ~default:S.empty in
       let out = get_live_out block in_map in
-      let (gen_set, kill_set) = BlockMap.find x gen_kill_map' in
+      let (gen_set, kill_set) = BlockMap.find x gen_kill_map in
       let new_in = S.union gen_set (S.diff out kill_set) in
       let in_map' = BlockMap.add x new_in in_map in
       if S.equal old_in new_in then
@@ -94,9 +99,9 @@ let live_analysis g bb_map ret_ty =
 
 let print_live_map live_map label =
   let Id.L(x) = label in
-  Printf.eprintf "Live Variable Map (%s):\n" (x);
+  Format.eprintf "Live Variable Map (%s):\n" (x);
   BlockMap.iter (fun bid varset ->
     let vars = S.elements varset in
     let vars_str = String.concat ", " vars in
-    Printf.eprintf "  Block %d: {%s}\n" bid vars_str
+    Format.eprintf "  Block %d: {%s}\n" bid vars_str
   ) live_map

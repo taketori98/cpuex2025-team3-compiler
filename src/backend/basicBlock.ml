@@ -22,10 +22,25 @@ type basic_block = {
 }
 [@@ deriving show]
 
-let subst_instr subst_map is_regalloc = function
-  | Subst (xt, n) -> Subst (xt, subst_node subst_map is_regalloc n)
-  | Branch (cond, x, y) -> Branch (cond, x, y)
-  | Basic n -> Basic (subst_node subst_map is_regalloc n)
+let subst_instr subst_map is_regalloc instr =
+  let subst target subst_map =
+    match M.find_opt target subst_map with
+    | Some v -> v
+    | None -> target
+  in
+  match instr with
+  | Subst ((x, ty), n) ->
+    Subst (
+      (if is_regalloc then (subst x subst_map, ty) else (x, ty)),
+      subst_node subst_map n
+    )
+  | Branch (cond, x, y) ->
+    Branch (
+      cond,
+      (if is_regalloc then subst x subst_map else x),
+      (if is_regalloc then subst y subst_map else y)
+    )
+  | Basic n -> Basic (subst_node subst_map n)
 
 let display_blockmap block_map =
   BlockMap.bindings block_map
@@ -151,7 +166,7 @@ let make_cfg bb_map =
     pred = Some(
       BlockMap.fold (fun bid block acc ->
         match block.succ with
-        | Some([max_int]) -> bid :: acc
+        | Some([x]) when x = max_int -> bid :: acc
         | _ -> acc
       ) bb_map []
     );
