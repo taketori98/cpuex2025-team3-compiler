@@ -11,12 +11,24 @@ let rec insert_reg_moves t =
     | Ans(node') -> node'
   in
   let Loc(exp, pos_start, pos_end) = node in
-  let wrap exp =
+  let wrap exp is_rec =
     (* 現在の再帰ではAns(node)とLet(_, node, _)のnodeに対して変換を行っている *)
     let new_node = Loc(exp, pos_start, pos_end) in
     match t with
     | Ans(_) -> Ans(new_node)
     | Let(xt, _, t') -> Let(xt, new_node, insert_reg_moves t')
+  in
+  let subst_arg_by_reg exp =
+    match exp with
+    | CallDir(x, ys, zs) ->
+      let ys' = List.mapi (fun i _ -> arg_regs.(i)) ys in
+      let zs' = List.mapi (fun i _ -> arg_fregs.(i)) zs in
+      CallDir(x, ys', zs')
+    | CallCls(_, ys, zs) ->
+      let ys' = List.mapi (fun i _ -> arg_regs.(i)) ys in
+      let zs' = List.mapi (fun i _ -> arg_fregs.(i)) zs in
+      CallCls(reg_cl, ys', zs')
+    | _ -> exp
   in
   (* call後にレジスタに格納された返り値を適切な変数にmove *)
   let move_return_val_from_reg t =
@@ -43,19 +55,21 @@ let rec insert_reg_moves t =
       failwith ("insert_arg_move: too many " ^ msg ^ " arguments")
   in
   match exp with
-  | IfEq(x, y', t1, t2) -> wrap (IfEq(x, y', insert_reg_moves t1, insert_reg_moves t2))
-  | IfLE(x, y', t1, t2) -> wrap (IfLE(x, y', insert_reg_moves t1, insert_reg_moves t2))
-  | IfGE(x, y', t1, t2) -> wrap (IfGE(x, y', insert_reg_moves t1, insert_reg_moves t2))
+  | IfEq(x, y', t1, t2) -> wrap (IfEq(x, y', insert_reg_moves t1, insert_reg_moves t2)) true
+  | IfLE(x, y', t1, t2) -> wrap (IfLE(x, y', insert_reg_moves t1, insert_reg_moves t2)) true
+  | IfGE(x, y', t1, t2) -> wrap (IfGE(x, y', insert_reg_moves t1, insert_reg_moves t2)) true
   | CallDir(_, ys, zs) ->
-    move_return_val_from_reg t
+    wrap (subst_arg_by_reg exp) false
+    |> move_return_val_from_reg
     |> move_arg_to_reg arg_regs ys Type.Int (fun x -> Mr(x))
     |> move_arg_to_reg arg_fregs zs Type.Float (fun x -> FMr(x))
   | CallCls(x, ys, zs) ->
     (* xをreg_clへ *)
-    Let((reg_cl, Type.Int), make_node (Mr(x)), move_return_val_from_reg t)
+    wrap (subst_arg_by_reg exp) false
+    |> (fun t -> Let((reg_cl, Type.Int), make_node (Mr(x)), move_return_val_from_reg t))
     |> move_arg_to_reg arg_regs ys Type.Int (fun x -> Mr(x))
     |> move_arg_to_reg arg_fregs zs Type.Float (fun x -> FMr(x))
-  | e -> wrap e
+  | e -> wrap e true
 
 (* 関数呼び出し直後・末尾の処理 *)
 let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret = ty } =
@@ -107,7 +121,7 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
         (* 返り値を適切なレジスタに格納 *)
         let move_return_val node =
           match ty with
-          | Type.Unit -> Ans(node)
+          | Type.Unit -> Let((Id.gentmp Type.Unit, Type.Unit), node, Ans(make_node Nop))
           | Type.Float -> Let((reg_freturn, Type.Float), node, Ans(make_node Nop))
           | _ -> Let((reg_return, Type.Int), node, Ans(make_node Nop))
         in
@@ -127,15 +141,20 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
 let h fundef =
   let { name = l; args = xs; fargs = ys; body = t; ret = ty } = insert_reg_moves_fun fundef in
   let bb_map = build_basic_block t in
+  let cfg, _ = make_cfg bb_map in
   let Id.L(x) = l in
   Format.eprintf "Basic Block Map(%s):\n%s\n" (x)
     (display_blockmap bb_map);
-  let bb_map', color = coloring bb_map ty in
-  bb_map
+  let bb_map' = coloring bb_map ty in
+  Format.eprintf "Basic Block Map(%s):\n%s\n" (x)
+    (display_blockmap bb_map');
+  (l, bb_map', cfg)
 
 let f (Prog(data, fundefs, e)) =
   let fundef_blocks = List.map h fundefs in
   let bb_map = build_basic_block (insert_reg_moves e) in
+  let cfg, _ = make_cfg bb_map in
   Format.eprintf "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map);
-  let bb_map', color = coloring bb_map Type.Unit in
-  (data, fundef_blocks, bb_map')
+  let bb_map' = coloring bb_map Type.Unit in
+  Format.eprintf "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map');
+  (data, fundef_blocks, (bb_map', cfg))

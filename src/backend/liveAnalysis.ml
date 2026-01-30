@@ -10,7 +10,7 @@ let get_def_and_use instr =
         let arg = List.mapi (fun i _ -> arg_regs.(i)) (x :: ys) in
         let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
         (* xはa0/fa0:caller-save registerであるはずなので明示的にdefに入れなくて良い。CallDirも同様 *)
-        (all_caller_save_regs @ all_caller_save_fregs, reg_cl :: (arg @ farg))
+        (x :: all_caller_save_regs @ all_caller_save_fregs, reg_cl :: (arg @ farg))
       | CallDir(_, ys, zs) ->
         let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in
         let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
@@ -52,8 +52,8 @@ let live_analysis g bb_map ret_ty =
     | Type.Unit -> []
     | Type.Float -> [reg_freturn]
     | _ -> [reg_return]
-    |> List.append all_caller_save_regs
-    |> List.append all_caller_save_fregs
+    (* |> List.append all_caller_save_regs
+    |> List.append all_caller_save_fregs *)
   in
   let gen_kill_map =
     get_gen_and_kill bb_map

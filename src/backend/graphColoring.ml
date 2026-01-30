@@ -358,7 +358,7 @@ let rewrite_program bb_map tyenv =
     let def, use = get_def_and_use instr in
     let def_target = S.inter def !spilled_nodes in
     let use_target = S.inter use !spilled_nodes in
-    if not (S.is_empty def_target) then (
+    (* if not (S.is_empty def_target) then (
       Format.eprintf "Spilling def in instruction %d: " sid;
       S.iter (fun v -> Format.eprintf "%s " v) def_target;
       Format.eprintf "\n"
@@ -367,13 +367,13 @@ let rewrite_program bb_map tyenv =
       Format.eprintf "Spilling use in instruction %d: " sid;
       S.iter (fun v -> Format.eprintf "%s " v) use_target;
       Format.eprintf "\n"
-    );
+    ); *)
     (* def pattern *)
     let instr', save_sentence, state_after_def =
       match S.choose_opt def_target with
       | None -> instr, [], state
       | Some var ->
-        match instr with
+        (match instr with
         | Subst((x, _), n) when x = var ->
           let ty = M.find var state.tyenv in
           (* 後に命令が続く=Substの形で挿入するためにunit型のダミー変数を挿入 *)
@@ -395,11 +395,11 @@ let rewrite_program bb_map tyenv =
             let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(newvar, newvar), pos_start, pos_end)) in
             Subst((newvar, ty), n), [(!sid_counter, save_instr)],
             {
-              save_map = M.add_list [(var, (newvar, ty)); (var, (dummy_var, Type.Unit))] state.save_map;
+              save_map = M.add var (newvar, ty) state.save_map;
               newvar_set = S.add_list [newvar; dummy_var] state.newvar_set;
               tyenv = M.add_list2 [newvar; dummy_var] [ty; Type.Unit] state.tyenv
             })
-        | _ -> failwith "not a move instruction"
+        | _ -> failwith "not a subst instruction")
     in
     (* use pattern *)
     let instr'', restore_sentences, final_state =
@@ -419,7 +419,7 @@ let rewrite_program bb_map tyenv =
         | _ ->
           let ty = M.find var state.tyenv in
           let newvar = Id.gentmp ty in
-          Format.eprintf "Inserting restore for %s as %s\n" var newvar;
+          (* Format.eprintf "Inserting restore for %s as %s\n" var newvar; *)
           incr sid_counter;
           (* 本来は適切なposを入れるべきだがpos周りが未整備なので一旦dummyで *)
           let restore_instr = Subst((newvar, ty), make_node (Restore(restore_target))) in
@@ -475,12 +475,12 @@ let get_color bb_map ret_ty =
   in
   let color = initialize_color () in
   let rec iter precolored color bb_map tyenv initial =
-    Format.eprintf "initial_nodes:\n";
+    (* Format.eprintf "initial_nodes:\n";
     List.iter (fun n ->
       Format.eprintf "  %s\n" n
-    ) initial;
+    ) initial; *)
     let live_map = live_analysis cfg bb_map ret_ty in
-    print_live_map live_map (Id.L(""));
+    (* print_live_map live_map (Id.L("")); *)
     let def_map, use_map =
       try
         build precolored bb_map live_map tyenv
@@ -530,8 +530,7 @@ let get_color bb_map ret_ty =
     with e ->
       Failure (Printf.sprintf "assign_colors failed: %s" (Printexc.to_string e)) |> raise);
     if not (S.is_empty !spilled_nodes) then (
-      (* colored_nodesとcoalesced_nodesをprint *)
-      Format.eprintf "Colored Nodes:\n";
+      (* Format.eprintf "Colored Nodes:\n";
       S.iter (fun n ->
         Format.eprintf "  %s\n" n
       ) !colored_nodes;
@@ -542,7 +541,7 @@ let get_color bb_map ret_ty =
       Format.eprintf "Spilled Nodes:\n";
       S.iter (fun n ->
         Format.eprintf "  %s\n" n
-      ) !spilled_nodes;
+      ) !spilled_nodes; *)
       let bb_map', tyenv', initial' =
         try
           rewrite_program bb_map tyenv
@@ -551,8 +550,7 @@ let get_color bb_map ret_ty =
       in
       (* initial'になぜかprecoloredが入っていそうなので除外する *)
       let initial'' = List.filter (fun n -> not (S.mem n precolored)) initial' in
-      (* bb_map'をprint *)
-      Format.eprintf "Rewritten Basic Block Map:\n%s\n" (display_blockmap bb_map');
+      (* Format.eprintf "Rewritten Basic Block Map:\n%s\n" (display_blockmap bb_map'); *)
       let color' = initialize_color () in
       reset ();
       iter precolored color' bb_map' tyenv' initial''
@@ -560,7 +558,7 @@ let get_color bb_map ret_ty =
       (bb_map, color, initial)
   in
   let bb_map'', color, initial = iter precolored color bb_map' tyenv initial in
-  display_blockmap bb_map'' |> Format.eprintf "Final Basic Block Map:\n%s\n";
+  (* display_blockmap bb_map'' |> Format.eprintf "Final Basic Block Map:\n%s\n";
   Format.eprintf "all_alias:\n";
   Hashtbl.iter (fun var ali ->
     if not (is_reg var) then
@@ -570,7 +568,7 @@ let get_color bb_map ret_ty =
   Hashtbl.iter (fun var c ->
     if not (is_reg var) then
     Format.eprintf "  %s -> %s\n" var c
-  ) color;
+  ) color; *)
   (bb_map'', color)
 
 let coloring bb_map ret_ty =
@@ -588,5 +586,5 @@ let coloring bb_map ret_ty =
     ) block.sentences in
     { block with sentences = new_sentences }
   ) bb_map' in
-  display_blockmap bb_map'' |> Format.eprintf "colored Basic Block Map:\n%s\n";
-  (bb_map'', subst_map)
+  (* display_blockmap bb_map'' |> Format.eprintf "colored Basic Block Map:\n%s\n"; *)
+  bb_map''

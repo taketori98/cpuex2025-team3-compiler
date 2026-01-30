@@ -125,10 +125,11 @@ let lexbuf outchans l ml_name =
   let virtualed = Virtual.f closured in
   dump_opt outchans "virtualed" (Asm.print_prog 0 virtualed);
   let simmed = Simm.f virtualed in
-  let _ = RegAllocGraph.f simmed in
-  let alloced = RegAlloc.f simmed in
+  let allocdata = RegAllocGraph.f simmed in
+  (* let alloced = RegAlloc.f simmed in
   dump_opt outchans "alloced" (Asm.print_prog 0 alloced);
-  Emit.f outchans.s alloced
+  Emit.f outchans.s alloced *)
+  EmitBb.f outchans.s allocdata
 
 let string s = (* 文字列をコンパイルして標準出力に表示する (caml2html: main_string) *)
   let outchan = {
