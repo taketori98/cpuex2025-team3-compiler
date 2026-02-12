@@ -182,7 +182,7 @@ let rec generator bid oc dest node =
     | Lwz(y, C(z)) | Lfd(y, C(z)) ->
       print_code (op_str exp) (Reg2Imm {rd = x; rs1 = y; imm = z}) (Some line_msg) oc
     | Stw(y, z, C(w)) | Stfd(y, z, C(w)) ->
-      print_code (op_str exp) (Reg2Imm {rd = z; rs1 = y; imm = w}) (Some line_msg) oc
+      print_code (op_str exp) (Reg2Imm {rd = y; rs1 = z; imm = w}) (Some line_msg) oc
     | Lwz(_, V(_)) | Lfd(_, V(_)) | Stw(_, _, V(_)) | Stfd(_, _, V(_)) ->
       let msg = Printf.sprintf "emit: immediate required for %s" (op_str exp) in
       failwith msg
@@ -324,11 +324,34 @@ let generator_func oc label bb_map cfg =
   generator_block 0 bb_map cfg oc max_int false
 
 let f oc (fdata, fundefs, main) =
-  let frame_size = 32 in (* 仮のspのサイズ、多分後で変更する *)
   Format.eprintf "generating assembly...@.";
 
   Printf.fprintf oc "\t.text\n";
   Printf.fprintf oc "\tjal\t%s, _min_caml_start\n" reg_zero;
+
+  (* create_arrayをとりあえずハードコーディング *)
+  Printf.fprintf oc "min_caml_create_array:\n";
+  Printf.fprintf oc "\tmv\ts2, s0\n";
+  Printf.fprintf oc "\tmv\ts0, hp\n";
+  Printf.fprintf oc "create_array_loop:\n";
+  Printf.fprintf oc "\tbne\ts2, x0, create_array_cont\n";
+  Printf.fprintf oc "\tret\n";
+  Printf.fprintf oc "create_array_cont:\n";
+  Printf.fprintf oc "\tsw\ts1, 0(hp)\n";
+  Printf.fprintf oc "\tsubi\ts2, s2, 1\n";
+  Printf.fprintf oc "\taddi\thp, hp, 4\n";
+  Printf.fprintf oc "\tj\tcreate_array_loop\n";
+  Printf.fprintf oc "min_caml_create_float_array:\n";
+  Printf.fprintf oc "\tmv\ts1, s0\n";
+  Printf.fprintf oc "\tmv\ts0, hp\n";
+  Printf.fprintf oc "create_float_array_loop:\n";
+  Printf.fprintf oc "\tbne\ts1, x0, create_float_array_cont\n";
+  Printf.fprintf oc "\tret\n";
+  Printf.fprintf oc "create_float_array_cont:\n";
+  Printf.fprintf oc "\tfsw\tf0, 0(hp)\n";
+  Printf.fprintf oc "\tsubi\ts1, s1, 1\n";
+  Printf.fprintf oc "\taddi\thp, hp, 4\n";
+  Printf.fprintf oc "\tj\tcreate_float_array_loop\n";
 
   (* データセクション *)
   if fdata <> [] then
@@ -352,8 +375,8 @@ let f oc (fdata, fundefs, main) =
   Printf.fprintf oc "_min_caml_start: # main entry point\n";
 
   (* 戻りアドレスを一時退避 *)
-  Printf.fprintf oc "\tsubi sp, sp, %d\n" frame_size;
-  Printf.fprintf oc "\tsw %s, %d(sp)\n" (reg reg_ra) (frame_size - 4);
+  Printf.fprintf oc "\tsubi sp, sp, %d\n" 4;
+  Printf.fprintf oc "\tsw %s, %d(sp)\n" (reg reg_ra) 0;
   Printf.fprintf oc "#\tmain program starts\n";
   stackset := S.empty;
   stackmap := [];
@@ -362,6 +385,6 @@ let f oc (fdata, fundefs, main) =
   Printf.fprintf oc "#\tmain program ends\n";
 
   (* フレーム復元 *)
-  Printf.fprintf oc "\tlw %s, %d(sp)\n" (reg reg_ra) (frame_size - 4);
-  Printf.fprintf oc "\taddi sp, sp, %d\n" frame_size;
+  Printf.fprintf oc "\tlw %s, %d(sp)\n" (reg reg_ra) 0;
+  Printf.fprintf oc "\taddi sp, sp, %d\n" 4;
   Printf.fprintf oc "\tret\n";
