@@ -90,6 +90,14 @@ val reg_return : Id.t
 val reg_freturn : Id.t
 val is_reg : Id.t -> bool
 
+type reg_class =
+  | RegUnit
+  | RegInt
+  | RegFloat
+[@@deriving show]
+
+val reg_class_of_ty : Type.t -> reg_class
+
 val fv : t -> Id.t list
 val fv_node: node -> Id.t list
 val concat : t -> Id.t * Type.t -> t -> t

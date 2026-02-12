@@ -87,9 +87,9 @@ let max_regs var tyenv =
   | _ -> Array.length regs
 
 let add_edge u v precolored tyenv =
-  let u_ty = if is_reg u then get_reg_ty u else M.find u tyenv in
-  let v_ty = if is_reg v then get_reg_ty v else M.find v tyenv in
-  if not (AdjSet.mem (u, v) !adj_set) && not (u = v) && u_ty = v_ty && not (is_reg u && is_reg v) then
+  let u_ty = reg_class_of_ty (if is_reg u then get_reg_ty u else M.find u tyenv) in
+  let v_ty = reg_class_of_ty (if is_reg v then get_reg_ty v else M.find v tyenv) in
+  if not (AdjSet.mem (u, v) !adj_set) && not (u = v) && u_ty = v_ty && not (is_reg u && is_reg v) then (
     Format.eprintf "Adding edge between %s and %s\n" u v;
     adj_set := AdjSet.add (u, v) (AdjSet.add (v, u) !adj_set);
     let update_node u v =
@@ -100,6 +100,7 @@ let add_edge u v precolored tyenv =
     in
     update_node u v;
     update_node v u
+  )
 
 let build precolored bb_map live_map tyenv =
   BlockMap.fold (fun bid block (def_map, use_map) ->
@@ -167,12 +168,7 @@ let enable_moves varset =
 let decrement_degree m tyenv precolored =
   let d = get_degree precolored m in
   Hashtbl.replace degree m (d - 1);
-  (* m in precoloredだったらdをepirntf *)
-  if S.mem m precolored then (
-    Format.eprintf "Decrementing degree of precolored node %s: %d -> %d\n" m d (d - 1);
-  );
   if d = max_regs m tyenv then (
-    Format.eprintf "Node %s degree decreased to %d, enabling moves\n" m (d - 1);
     enable_moves (S.add m (adjacent m));
     spill_worklist := S.remove m !spill_worklist;
     if move_related m then
@@ -407,7 +403,11 @@ let rewrite_program bb_map tyenv =
               tyenv = M.add dummy_var Type.Unit state.tyenv
             }
           | _ ->
-            let newvar = Id.gentmp ty in
+            let newvar =
+              match (M.find_opt var state.save_map) with
+              | Some(v) -> v
+              | None -> Id.gentmp ty
+            in
             incr sid_counter;
             let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(newvar, newvar), pos_start, pos_end)) in
             Subst((newvar, ty), n), [(!sid_counter, save_instr)],
@@ -558,6 +558,11 @@ let get_color bb_map ret_ty =
           error := "freeze failed: " ^ Printexc.to_string e; ()
       ) else if not (S.is_empty !spill_worklist) then (
         Format.eprintf "Spill phase\n";
+        (* spill worklistをeprintf *)
+        Format.eprintf "spill worklist:\n";
+        S.iter (fun n ->
+          Format.eprintf "  %s\n" n
+        ) !spill_worklist;
         try
           spill def_map use_map tyenv precolored; loop ()
         with e ->

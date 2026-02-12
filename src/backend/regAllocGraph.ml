@@ -156,5 +156,5 @@ let f (Prog(data, fundefs, e)) =
   let cfg, _ = make_cfg bb_map in
   Format.eprintf "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map);
   let bb_map' = coloring bb_map Type.Unit in
-  Format.eprintf "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map');
+  Format.eprintf "Basic Alloced Block Map(Main):\n%s\n" (display_blockmap bb_map');
   (data, fundef_blocks, (bb_map', cfg))

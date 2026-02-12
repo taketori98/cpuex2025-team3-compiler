@@ -154,6 +154,17 @@ let reg_return = get_name all_reg_list (has_roles Return) |> List.hd (* return v
 let reg_freturn = get_name all_freg_list (has_roles Return) |> List.hd (* floating return value *)
 let is_reg x = (x.[0] = '%')
 
+type reg_class =
+  | RegUnit
+  | RegInt
+  | RegFloat
+[@@deriving show]
+
+let reg_class_of_ty = function
+  | Type.Unit -> RegUnit
+  | Type.Float -> RegFloat
+  | _ -> RegInt
+
 (* super-tenuki *)
 let rec remove_and_uniq xs = function
   | [] -> []
