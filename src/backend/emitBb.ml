@@ -173,12 +173,12 @@ let rec generator bid oc dest node =
     | FInv(y) | FHalf(y) | FSqr(y) | FSqrt(y) | FAbs(y)
     | FIszero(y) | FIspos(y) | FIsneg(y) | Floor(y) | FToi(y) | ITof(y) ->
       print_code (op_str exp) (Reg2 {rd = x; rs1 = y}) (Some line_msg) oc
-    | Add(x, V(y)) | Sub(x, V(y)) | Xor(x, V(y)) | Slw(x, V(y)) | Srw(x, V(y)) ->
-      print_code (op_str exp) (Reg3 {rd = x; rs1 = x; rs2 = y}) (Some line_msg) oc
-    | Add(x, C(y)) | Sub(x, C(y)) | Xor(x, C(y)) | Slw(x, C(y)) | Srw(x, C(y)) ->
-      print_code (op_str exp) (Reg2Imm {rd = x; rs1 = x; imm = y}) (Some line_msg) oc
-    | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FLess(x, y) ->
-      print_code (op_str exp) (Reg3 {rd = x; rs1 = x; rs2 = y}) (Some line_msg) oc
+    | Add(y, V(z)) | Sub(y, V(z)) | Xor(y, V(z)) | Slw(y, V(z)) | Srw(y, V(z)) ->
+      print_code (op_str exp) (Reg3 {rd = x; rs1 = y; rs2 = z}) (Some line_msg) oc
+    | Add(y, C(z)) | Sub(y, C(z)) | Xor(y, C(z)) | Slw(y, C(z)) | Srw(y, C(z)) ->
+      print_code (op_str exp) (Reg2Imm {rd = x; rs1 = y; imm = z}) (Some line_msg) oc
+    | FAdd(y, z) | FSub(y, z) | FMul(y, z) | FLess(y, z) ->
+      print_code (op_str exp) (Reg3 {rd = x; rs1 = y; rs2 = z}) (Some line_msg) oc
     | Lwz(y, C(z)) | Lfd(y, C(z)) ->
       print_code (op_str exp) (Reg2Imm {rd = x; rs1 = y; imm = z}) (Some line_msg) oc
     | Stw(y, z, C(w)) | Stfd(y, z, C(w)) ->
@@ -191,13 +191,13 @@ let rec generator bid oc dest node =
     | Print(y) ->
       print_code (op_str exp) (Print {rs1 = y}) (Some line_msg) oc
     | Comment(s) -> Printf.fprintf oc "#\t%s\n" s
-    | Save(x, y) when List.mem x allregs && not (S.mem y !stackset) ->
-      save y;
-      print_code "sw" (Reg2Imm {rd = x; rs1 = reg_sp; imm = -4 - offset y}) (Some line_msg) oc
-    | Save(x, y) when List.mem x allfregs && not (S.mem y !stackset) ->
-      save y;
-      print_code "fsw" (Reg2Imm {rd = x; rs1 = reg_sp; imm = -4 - offset y}) (Some line_msg) oc
-    | Save(_, y) -> assert (S.mem y !stackset); ()
+    | Save(y, z) when List.mem y allregs && not (S.mem z !stackset) ->
+      save z;
+      print_code "sw" (Reg2Imm {rd = y; rs1 = reg_sp; imm = -4 - offset z}) (Some line_msg) oc
+    | Save(y, z) when List.mem y allfregs && not (S.mem z !stackset) ->
+      save z;
+      print_code "fsw" (Reg2Imm {rd = y; rs1 = reg_sp; imm = -4 - offset z}) (Some line_msg) oc
+    | Save(_, z) -> assert (S.mem z !stackset); ()
     | Restore(y) when List.mem x allregs ->
       print_code "lw" (Reg2Imm {rd = x; rs1 = reg_sp; imm = -4 - offset y}) (Some line_msg) oc
     | Restore(y) ->
@@ -211,8 +211,8 @@ let rec generator bid oc dest node =
       | CallCls(_, _, _) ->
         print_code "lw" (Reg2Imm {rd = reg_tmp; rs1 = reg_cl; imm = 0}) (Some line_msg) oc;
         print_code "jalr" (Reg2Imm {rd = reg_ra; rs1 = reg_tmp; imm = 0}) (Some line_msg) oc
-      | CallDir(Id.L(x), _, _) ->
-        print_code "jal" (RegLabel {rd = reg_ra; label = x}) (Some line_msg) oc;
+      | CallDir(Id.L(y), _, _) ->
+        print_code "jal" (RegLabel {rd = reg_ra; label = y}) (Some line_msg) oc;
       | _ -> failwith "unreachable");
       print_code "lw" (Reg2Imm {rd = reg_ra; rs1 = reg_sp; imm = 0}) (Some line_msg) oc;
       print_code "addi" (Reg2Imm {rd = reg_sp; rs1 = reg_sp; imm = ss}) (Some line_msg) oc
@@ -270,7 +270,20 @@ and generator_block bid bb_map cfg oc target is_main =
     | Subst((x, _), n) ->
       generator bid oc (Some x) n
     | Basic(n) ->
-      generator bid oc None n
+      let dest =
+        (* 最後がCallCls/CallDirならjal/jalr ra ...という形に *)
+        if is_main then (
+          let Loc(exp, _, _) = n in
+          match exp with
+          | CallCls(_, _, _) | CallDir(_, _, _) ->
+            (match block.succ with
+            | Some([x]) when x = max_int -> (Some ("dummy"))
+            | None -> (Some ("dummy"))
+            | _ -> None)
+          | _ -> None
+        ) else None
+      in
+      generator bid oc dest n
     | Branch(cond, x, y) ->
       has_branch := true;
       let b, bn =

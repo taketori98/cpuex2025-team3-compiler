@@ -37,8 +37,8 @@ let subst_instr subst_map is_regalloc instr =
   | Branch (cond, x, y) ->
     Branch (
       cond,
-      (if is_regalloc then subst x subst_map else x),
-      (if is_regalloc then subst y subst_map else y)
+      subst x subst_map,
+      subst y subst_map
     )
   | Basic n -> Basic (subst_node subst_map n)
 

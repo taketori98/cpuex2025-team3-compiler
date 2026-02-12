@@ -146,7 +146,7 @@ let h fundef =
   Format.eprintf "Basic Block Map(%s):\n%s\n" (x)
     (display_blockmap bb_map);
   let bb_map' = coloring bb_map ty in
-  Format.eprintf "Basic Block Map(%s):\n%s\n" (x)
+  Format.eprintf "Basic Alloced Block Map(%s):\n%s\n" (x)
     (display_blockmap bb_map');
   (l, bb_map', cfg)
 
