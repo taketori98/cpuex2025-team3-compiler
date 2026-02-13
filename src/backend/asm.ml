@@ -147,6 +147,7 @@ let reg_ra = "%ra" (* return address *)
 let reg_sp = "%sp" (* stack pointer *)
 let reg_hp = "%hp" (* heap pointer (caml2html: sparcasm_reghp) *)
 let reg_tmp = "%tmp" (* [XX] ad hoc *)
+let special_regs = [reg_zero; reg_ra; reg_sp; reg_hp; reg_tmp]
 let reg_cl = get_name all_reg_list (has_roles Cl) |> List.hd (* closure address *)
 let reg_sw = get_name all_reg_list (has_roles Sw) |> List.hd (* temporary for swap *)
 let reg_fsw = get_name all_freg_list (has_roles Sw) |> List.hd (* temporary for swap *)

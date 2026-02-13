@@ -75,8 +75,8 @@ let is_move_instr instr =
     false
 
 let get_reg_ty reg =
-  if List.mem reg (Array.to_list regs) then Type.Int
-  else if List.mem reg (Array.to_list fregs) then Type.Float
+  if List.mem reg (allregs @ [reg_hp; reg_sp; reg_tmp; reg_ra]) then Type.Int
+  else if List.mem reg allfregs then Type.Float
   else Type.Unit
 
 let max_regs var tyenv =
@@ -348,6 +348,7 @@ let assign_colors precolored color tyenv =
   iter ();
   S.iter (fun n ->
     let n' = get_alias n in
+    Format.eprintf "Coalesced node %s, alised to %s\n" n n';
     Hashtbl.replace color n (Hashtbl.find color n')
   ) !coalesced_nodes
 
@@ -478,7 +479,7 @@ let rewrite_program bb_map tyenv =
 let get_color bb_map ret_ty =
   reset ();
   let cfg, bb_map' = make_cfg bb_map in
-  let precolored = Array.concat [regs; fregs] |> Array.to_list |> S.of_list in
+  let precolored = Array.concat [regs; fregs] |> Array.to_list |> List.append special_regs |> S.of_list in
   let initial, tyenv =
     BlockMap.fold (fun _ block (list, env) ->
       List.fold_left (fun (list, env) (_, instr) ->
@@ -494,14 +495,15 @@ let get_color bb_map ret_ty =
     let color = Hashtbl.create 256 in
     Array.iter (fun r -> Hashtbl.replace color r r) regs;
     Array.iter (fun r -> Hashtbl.replace color r r) fregs;
+    List.iter (fun r -> Hashtbl.replace color r r) special_regs;
     color
   in
   let color = initialize_color () in
   let rec iter precolored color bb_map tyenv initial =
-    (* Format.eprintf "initial_nodes:\n";
+    Format.eprintf "initial_nodes:\n";
     List.iter (fun n ->
-      Format.eprintf "  %s\n" n
-    ) initial; *)
+      if is_reg n then Format.eprintf "  %s\n" n
+    ) initial;
     let live_map = live_analysis cfg bb_map ret_ty in
     print_live_map live_map (Id.L(""));
     let def_map, use_map =

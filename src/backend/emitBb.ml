@@ -128,8 +128,8 @@ let op_str exp =
   | Stw(_, _, _) -> "sw"
   | Lfd(_, _) -> "flw"
   | Stfd(_, _, _) -> "fsw"
-  | Read -> "read_float"
-  | FRead -> "read_int"
+  | Read -> "read_int"
+  | FRead -> "read_float"
   | Print(_) -> "print_char"
   | _ -> failwith "op_str: invalid operation"
 
@@ -191,13 +191,17 @@ let rec generator bid oc dest node =
     | Print(y) ->
       print_code (op_str exp) (Print {rs1 = y}) (Some line_msg) oc
     | Comment(s) -> Printf.fprintf oc "#\t%s\n" s
-    | Save(y, z) when List.mem y allregs && not (S.mem z !stackset) ->
+    | Save(y, z) when List.mem y (reg_hp :: allregs) && not (S.mem z !stackset) ->
       save z;
       print_code "sw" (Reg2Imm {rd = y; rs1 = reg_sp; imm = -4 - offset z}) (Some line_msg) oc
     | Save(y, z) when List.mem y allfregs && not (S.mem z !stackset) ->
       save z;
       print_code "fsw" (Reg2Imm {rd = y; rs1 = reg_sp; imm = -4 - offset z}) (Some line_msg) oc
-    | Save(_, z) -> assert (S.mem z !stackset); ()
+    | Save(y, z) ->
+      if (S.mem z !stackset) then ()
+      else
+        let msg = Printf.sprintf "emit: trying to save unrecognized register %s as %s" y z in
+        failwith msg
     | Restore(y) when List.mem x allregs ->
       print_code "lw" (Reg2Imm {rd = x; rs1 = reg_sp; imm = -4 - offset y}) (Some line_msg) oc
     | Restore(y) ->
@@ -331,25 +335,25 @@ let f oc (fdata, fundefs, main) =
 
   (* create_arrayをとりあえずハードコーディング *)
   Printf.fprintf oc "min_caml_create_array:\n";
-  Printf.fprintf oc "\tmv\ts2, s0\n";
-  Printf.fprintf oc "\tmv\ts0, hp\n";
+  Printf.fprintf oc "\tmv\tt2, t0\n";
+  Printf.fprintf oc "\tmv\tt0, hp\n";
   Printf.fprintf oc "create_array_loop:\n";
-  Printf.fprintf oc "\tbne\ts2, x0, create_array_cont\n";
+  Printf.fprintf oc "\tbne\tt2, x0, create_array_cont\n";
   Printf.fprintf oc "\tret\n";
   Printf.fprintf oc "create_array_cont:\n";
-  Printf.fprintf oc "\tsw\ts1, 0(hp)\n";
-  Printf.fprintf oc "\tsubi\ts2, s2, 1\n";
+  Printf.fprintf oc "\tsw\tt1, 0(hp)\n";
+  Printf.fprintf oc "\tsubi\tt2, t2, 1\n";
   Printf.fprintf oc "\taddi\thp, hp, 4\n";
   Printf.fprintf oc "\tj\tcreate_array_loop\n";
   Printf.fprintf oc "min_caml_create_float_array:\n";
-  Printf.fprintf oc "\tmv\ts1, s0\n";
-  Printf.fprintf oc "\tmv\ts0, hp\n";
+  Printf.fprintf oc "\tmv\tt1, t0\n";
+  Printf.fprintf oc "\tmv\tt0, hp\n";
   Printf.fprintf oc "create_float_array_loop:\n";
-  Printf.fprintf oc "\tbne\ts1, x0, create_float_array_cont\n";
+  Printf.fprintf oc "\tbne\tt1, x0, create_float_array_cont\n";
   Printf.fprintf oc "\tret\n";
   Printf.fprintf oc "create_float_array_cont:\n";
   Printf.fprintf oc "\tfsw\tf0, 0(hp)\n";
-  Printf.fprintf oc "\tsubi\ts1, s1, 1\n";
+  Printf.fprintf oc "\tsubi\tt1, t1, 1\n";
   Printf.fprintf oc "\taddi\thp, hp, 4\n";
   Printf.fprintf oc "\tj\tcreate_float_array_loop\n";
 
