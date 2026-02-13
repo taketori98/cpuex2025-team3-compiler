@@ -7,9 +7,8 @@ let get_def_and_use instr =
       let Loc(exp, _, _) = n in
       match exp with
       | CallCls(x, ys, zs) ->
-        let arg = List.mapi (fun i _ -> arg_regs.(i)) (x :: ys) in
+        let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in
         let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
-        (* xはa0/fa0:caller-save registerであるはずなので明示的にdefに入れなくて良い。CallDirも同様 *)
         (x :: all_caller_save_regs @ all_caller_save_fregs, reg_cl :: (arg @ farg))
       | CallDir(_, ys, zs) ->
         let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in
