@@ -276,25 +276,25 @@ let f oc (Prog(fdata, fundefs, e)) =
 
   (* create_arrayをとりあえずハードコーディング *)
   Printf.fprintf oc "min_caml_create_array:\n";
-  Printf.fprintf oc "\tmv\ts2, s0\n";
-  Printf.fprintf oc "\tmv\ts0, hp\n";
+  Printf.fprintf oc "\tmv\tt2, t0\n";
+  Printf.fprintf oc "\tmv\tt0, hp\n";
   Printf.fprintf oc "create_array_loop:\n";
-  Printf.fprintf oc "\tbne\ts2, x0, create_array_cont\n";
+  Printf.fprintf oc "\tbne\tt2, x0, create_array_cont\n";
   Printf.fprintf oc "\tret\n";
   Printf.fprintf oc "create_array_cont:\n";
-  Printf.fprintf oc "\tsw\ts1, 0(hp)\n";
-  Printf.fprintf oc "\tsubi\ts2, s2, 1\n";
+  Printf.fprintf oc "\tsw\tt1, 0(hp)\n";
+  Printf.fprintf oc "\tsubi\tt2, t2, 1\n";
   Printf.fprintf oc "\taddi\thp, hp, 4\n";
   Printf.fprintf oc "\tj\tcreate_array_loop\n";
   Printf.fprintf oc "min_caml_create_float_array:\n";
-  Printf.fprintf oc "\tmv\ts1, s0\n";
-  Printf.fprintf oc "\tmv\ts0, hp\n";
+  Printf.fprintf oc "\tmv\tt1, t0\n";
+  Printf.fprintf oc "\tmv\tt0, hp\n";
   Printf.fprintf oc "create_float_array_loop:\n";
-  Printf.fprintf oc "\tbne\ts1, x0, create_float_array_cont\n";
+  Printf.fprintf oc "\tbne\tt1, x0, create_float_array_cont\n";
   Printf.fprintf oc "\tret\n";
   Printf.fprintf oc "create_float_array_cont:\n";
   Printf.fprintf oc "\tfsw\tf0, 0(hp)\n";
-  Printf.fprintf oc "\tsubi\ts1, s1, 1\n";
+  Printf.fprintf oc "\tsubi\tt1, t1, 1\n";
   Printf.fprintf oc "\taddi\thp, hp, 4\n";
   Printf.fprintf oc "\tj\tcreate_float_array_loop\n";
 
