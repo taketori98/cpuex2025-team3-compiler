@@ -113,6 +113,12 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
     |> (fun (list, acc_t) ->
        (list, move_store saved_fregs Type.Float (fun x -> FMr(x)) acc_t))
   in
+  (* callee-save registerを仮変数から復元 *)
+  let rec move_restore store_list ty mv_func acc_t =
+    List.fold_left (fun acc (temp, reg) ->
+      Let((reg, ty), make_node (mv_func(temp)), acc)
+    ) acc_t store_list
+  in
   (* 関数末尾の処理 *)
   let rec move_ret t =
     match t with
@@ -132,6 +138,11 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
           | _ -> failwith "unreachable"
         in
         Ans(Loc(new_node, pos_start, pos_end))
+      | CallDir(_, _, _) | CallCls(_, _, _) ->
+        (* 末尾呼び出し *)
+        Ans(node)
+        |> move_restore store_list Type.Int (fun x -> Mr(x))
+        |> move_restore fstore_list Type.Float (fun x -> FMr(x))
       | _ ->
         (* 返り値を適切なレジスタに格納 *)
         let move_return_val node acc_t =
@@ -139,12 +150,6 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
           | Type.Unit -> Let((Id.gentmp Type.Unit, Type.Unit), node, acc_t)
           | Type.Float -> Let((reg_freturn, Type.Float), node, acc_t)
           | _ -> Let((reg_return, Type.Int), node, acc_t)
-        in
-        (* callee-save registerを仮変数から復元 *)
-        let rec move_restore store_list ty mv_func acc_t =
-          List.fold_left (fun acc (temp, reg) ->
-            Let((reg, ty), make_node (mv_func(temp)), acc)
-          ) acc_t store_list
         in
         Ans(make_node (Nop))
         |> move_restore store_list Type.Int (fun x -> Mr(x))

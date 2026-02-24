@@ -268,14 +268,14 @@ and generator_block bid bb_map cfg oc target is_main =
   if bid = target then ()
   else
   let block = BlockMap.find bid bb_map in
-  let has_branch = ref false in
+  let is_terminate = ref false in
   List.iter (fun (_, instr) ->
     match instr with
     | Subst((x, _), n) ->
       generator bid oc (Some x) n
     | Basic(n) ->
       let dest =
-        (* 最後がCallCls/CallDirならjal/jalr ra ...という形に *)
+        (* 最後がCallCls/CallDirならjal/jalr ra ...という形に、そうでなければ末尾呼び出し *)
         if is_main then (
           let Loc(exp, _, _) = n in
           match exp with
@@ -287,9 +287,15 @@ and generator_block bid bb_map cfg oc target is_main =
           | _ -> None
         ) else None
       in
-      generator bid oc dest n
+      generator bid oc dest n;
+      if dest = None then (
+        let Loc(exp, _, _) = n in
+        match exp with
+        | CallCls(_, _, _) | CallDir(_, _, _) -> is_terminate := true
+        | _ -> ()
+      )
     | Branch(cond, x, y) ->
-      has_branch := true;
+      is_terminate := true;
       let b, bn =
         match cond with
         | Eq -> "beq", "bne"
@@ -309,7 +315,8 @@ and generator_block bid bb_map cfg oc target is_main =
         generator_tail_if oc x y succ1 succ2 b bn target bb_map cfg is_main
     )
   ) block.sentences;
-  if !has_branch then () else (
+  (* 終わりならretを挿入、続くなら再帰 *)
+  if !is_terminate then () else (
     let print_ret () = if is_main then () else Printf.fprintf oc "\tret\n" in
     match block.succ with
     | Some([x]) when x = max_int -> print_ret ()

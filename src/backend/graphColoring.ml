@@ -321,9 +321,9 @@ let assign_colors precolored color tyenv =
       | _ ->
         let ok_colors =
           if ty = Type.Float then
-            ref (S.of_list (Array.to_list fregs))
+            ref (S.of_list allfregs)
           else
-            ref (S.of_list (Array.to_list regs))
+            ref (S.of_list allregs)
         in
         let adj = Hashtbl.find_opt adj_list x |> Option.value ~default:S.empty in
         S.iter (fun w ->
@@ -340,7 +340,13 @@ let assign_colors precolored color tyenv =
           spilled_nodes := S.add x !spilled_nodes
         else (
           colored_nodes := S.add x !colored_nodes;
-          let c = S.choose !ok_colors in
+          let candidates = if ty = Type.Float then allfregs else allregs in
+          let c =
+            try
+              List.find (fun r -> S.mem r !ok_colors) candidates
+            with Not_found ->
+              failwith (Printf.sprintf "No available color for %s" x)
+          in
           Hashtbl.replace color x c
         ));
       iter ()
@@ -394,12 +400,17 @@ let rewrite_program bb_map tyenv =
           (match exp with
           | Mr(y) | FMr(y) ->
             (* 現在の命令をsaveに置き換え *)
-            (* yをxにsaveしたことをprint *)
-            Format.eprintf "save_map updated: key %s, data %s at sid %d\n" x y sid;
-            let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(y, x), pos_start, pos_end)) in
+            let save_target =
+              match M.find_opt var state.save_map with
+              | Some(v) -> v
+              | None -> x
+            in
+            (* yをsave_targetとしてsaveしたことをprint *)
+            Format.eprintf "save_map updated: key %s, data %s at sid %d\n" save_target y sid;
+            let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(y, save_target), pos_start, pos_end)) in
             save_instr, [],
             {
-              save_map = M.add var x state.save_map;
+              save_map = M.add var save_target state.save_map;
               newvar_set = S.add dummy_var state.newvar_set;
               tyenv = M.add dummy_var Type.Unit state.tyenv
             }
@@ -604,21 +615,9 @@ let get_color bb_map ret_ty =
       reset ();
       iter precolored color' bb_map' tyenv' initial'
     ) else
-      (bb_map, color, initial)
+      (bb_map, color)
   in
-  let bb_map'', color, initial = iter precolored color bb_map' tyenv initial in
-  (* display_blockmap bb_map'' |> Format.eprintf "Final Basic Block Map:\n%s\n";
-  Format.eprintf "all_alias:\n";
-  Hashtbl.iter (fun var ali ->
-    if not (is_reg var) then
-    Format.eprintf "  %s -> %s\n" var ali
-  ) alias;
-  Format.eprintf "Final Color Assignment:\n";
-  Hashtbl.iter (fun var c ->
-    if not (is_reg var) then
-    Format.eprintf "  %s -> %s\n" var c
-  ) color; *)
-  (bb_map'', color)
+  iter precolored color bb_map' tyenv initial
 
 let coloring bb_map ret_ty =
   let bb_map', color = get_color bb_map ret_ty in

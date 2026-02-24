@@ -79,14 +79,8 @@ type reg_info = {
   roles: reg_role list;
 }
 
+(* レジスタ割り当て時の優先順(temp->arg->saved) *)
 let all_reg_list =
-  List.init 3 (fun i ->
-    {
-      name = Printf.sprintf "%%s%d" i;
-      rule = Callee;
-      roles = [Saved]
-    }
-  ) @
   List.init 7 (fun i ->
     {
       name = Printf.sprintf "%%t%d" i;
@@ -98,25 +92,32 @@ let all_reg_list =
         | 6 -> [Temp; Cl]
         | _ -> [Temp; Arg]
     }
+  ) @
+  List.init 3 (fun i ->
+    {
+      name = Printf.sprintf "%%s%d" i;
+      rule = Callee;
+      roles = [Saved]
+    }
   )
 
 let all_freg_list =
   List.init 8 (fun i ->
     {
       name = Printf.sprintf "%%f%d" i;
-      rule = Callee;
-      roles = [Saved]
-    }
-  ) @
-  List.init 8 (fun i ->
-    {
-      name = Printf.sprintf "%%f%d" (i + 8);
       rule = Caller;
       roles =
         match i with
         | 0 -> [Temp; Arg; Return]
         | 7 -> [Temp; Arg; Sw]
         | _ -> [Temp; Arg]
+    }
+  ) @
+  List.init 8 (fun i ->
+    {
+      name = Printf.sprintf "%%f%d" (i + 8);
+      rule = Callee;
+      roles = [Saved]
     }
   )
 
