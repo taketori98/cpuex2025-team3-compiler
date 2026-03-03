@@ -128,6 +128,7 @@ let lexbuf outchans l ml_name =
   dump_opt outchans "virtualed" (Asm.print_prog 0 virtualed);
   let simmed = Simm.f virtualed in
   if !alloc_by_graph then (
+    Utility.alloc_oc := List.assoc_opt "alloced" outchans.others;
     let allocdata = RegAllocGraph.f simmed in
     (* dumpは未対応 *)
     EmitBb.f outchans.s allocdata

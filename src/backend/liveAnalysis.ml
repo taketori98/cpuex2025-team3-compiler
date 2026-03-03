@@ -1,5 +1,6 @@
 open Asm
 open BasicBlock
+open Utility
 
 let get_def_and_use instr =
   let def, use =
@@ -98,9 +99,9 @@ let live_analysis g bb_map ret_ty =
 
 let print_live_map live_map label =
   let Id.L(x) = label in
-  Format.eprintf "Live Variable Map (%s):\n" (x);
+  print_alloc "Live Variable Map (%s):\n" (x);
   BlockMap.iter (fun bid varset ->
     let vars = S.elements varset in
     let vars_str = String.concat ", " vars in
-    Format.eprintf "  Block %d: {%s}\n" bid vars_str
+    print_alloc "  Block %d: {%s}\n" bid vars_str
   ) live_map

@@ -165,22 +165,23 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
 let h fundef =
   let { name = l; args = xs; fargs = ys; body = t; ret = ty } = insert_reg_moves_fun fundef in
   let Id.L(x) = l in
-  Format.eprintf "After insert_reg_moves_fun(%s):\n" x;
-  print_t 0 t stderr;
+  print_alloc "After insert_reg_moves_fun(%s):\n" x;
+  apply_if_oc (print_t 0 t) !alloc_oc;
   let bb_map = build_basic_block t in
   let cfg, _ = make_cfg bb_map in
-  Format.eprintf "Basic Block Map(%s):\n%s\n" (x)
+  print_alloc "Basic Block Map(%s):\n%s\n" (x)
     (display_blockmap bb_map);
-  let bb_map' = coloring bb_map ty in
-  Format.eprintf "Basic Alloced Block Map(%s):\n%s\n" (x)
+  let bb_map' = coloring bb_map ty x in
+  print_alloc "Basic Alloced Block Map(%s):\n%s\n" (x)
     (display_blockmap bb_map');
   (l, bb_map', cfg)
 
 let f (Prog(data, fundefs, e)) =
+  Format.eprintf "register allocation by graph coloring...@.";
   let fundef_blocks = List.map h fundefs in
   let bb_map = build_basic_block (insert_reg_moves None e) in
   let cfg, _ = make_cfg bb_map in
-  Format.eprintf "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map);
-  let bb_map' = coloring bb_map Type.Unit in
-  Format.eprintf "Basic Alloced Block Map(Main):\n%s\n" (display_blockmap bb_map');
+  print_alloc "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map);
+  let bb_map' = coloring bb_map Type.Unit "main" in
+  print_alloc "Basic Alloced Block Map(Main):\n%s\n" (display_blockmap bb_map');
   (data, fundef_blocks, (bb_map', cfg))
