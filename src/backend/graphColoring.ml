@@ -90,7 +90,6 @@ let add_edge u v precolored tyenv =
   let u_ty = reg_class_of_ty (if is_reg u then get_reg_ty u else M.find u tyenv) in
   let v_ty = reg_class_of_ty (if is_reg v then get_reg_ty v else M.find v tyenv) in
   if not (AdjSet.mem (u, v) !adj_set) && not (u = v) && u_ty = v_ty && not (is_reg u && is_reg v) then (
-    Format.eprintf "Adding edge between %s and %s\n" u v;
     adj_set := AdjSet.add (u, v) (AdjSet.add (v, u) !adj_set);
     let update_node u v =
       if not (S.mem u precolored) then (
@@ -179,10 +178,10 @@ let decrement_degree m tyenv precolored =
 
 let simplify tyenv precolored =
   (* simplify worklistをeprintf *)
-    Format.eprintf "simplify worklist:\n";
+    (* Format.eprintf "simplify worklist:\n";
     List.iter (fun n ->
       Format.eprintf "  %s\n" n
-    ) !simplify_worklist;
+    ) !simplify_worklist; *)
   match (!simplify_worklist) with
   | [] -> failwith "simplify_worklist is empty"
   | x :: xs ->
@@ -287,10 +286,14 @@ let freeze tyenv precolored =
   freeze_moves var tyenv precolored
 
 let spill_priority var def_map use_map =
-  let deg = float_of_int (Hashtbl.find_opt degree var |> Option.value ~default:1) in
-  let def = M.find_opt var def_map |> Option.value ~default:0 |> float_of_int in
-  let use = M.find_opt var use_map |> Option.value ~default:0 |> float_of_int in
-  (def +. use) /. deg
+  (* varが"spill"から始まったらinftyに *)
+  if String.starts_with ~prefix:"spilltmp" var then infinity
+  else (
+    let deg = float_of_int (Hashtbl.find_opt degree var |> Option.value ~default:1) in
+    let def = M.find_opt var def_map |> Option.value ~default:0 |> float_of_int in
+    let use = M.find_opt var use_map |> Option.value ~default:0 |> float_of_int in
+    (def +. use) /. deg
+  )
 
 let spill def_map use_map tyenv precolored =
   let target =
@@ -376,7 +379,7 @@ let rewrite_program bb_map tyenv =
     let def, use = get_def_and_use instr in
     let def_target = S.inter def !spilled_nodes in
     let use_target = S.inter use !spilled_nodes in
-    (* if not (S.is_empty def_target) then (
+    if not (S.is_empty def_target) then (
       Format.eprintf "Spilling def in instruction %d: " sid;
       S.iter (fun v -> Format.eprintf "%s " v) def_target;
       Format.eprintf "\n"
@@ -385,7 +388,7 @@ let rewrite_program bb_map tyenv =
       Format.eprintf "Spilling use in instruction %d: " sid;
       S.iter (fun v -> Format.eprintf "%s " v) use_target;
       Format.eprintf "\n"
-    ); *)
+    );
     (* def pattern *)
     let instr', save_sentence, state_after_def =
       match S.choose_opt def_target with
@@ -403,10 +406,10 @@ let rewrite_program bb_map tyenv =
             let save_target =
               match M.find_opt var state.save_map with
               | Some(v) -> v
-              | None -> x
+              | None -> Id.genid "spillsave"
             in
             (* yをsave_targetとしてsaveしたことをprint *)
-            Format.eprintf "save_map updated: key %s, data %s at sid %d\n" save_target y sid;
+            (* Format.eprintf "save_map updated: key %s, data %s at sid %d\n" save_target y sid; *)
             let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(y, save_target), pos_start, pos_end)) in
             save_instr, [],
             {
@@ -415,24 +418,32 @@ let rewrite_program bb_map tyenv =
               tyenv = M.add dummy_var Type.Unit state.tyenv
             }
           | _ ->
-            let newvar =
+            let newvar = Id.genid "spilltmp" in
+            let save_target =
               match (M.find_opt var state.save_map) with
               | Some(v) -> v
-              | None -> Id.gentmp ty
+              | None -> Id.genid "spillsave"
             in
             incr sid_counter;
-            let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(newvar, newvar), pos_start, pos_end)) in
+            let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(newvar, save_target), pos_start, pos_end)) in
             Subst((newvar, ty), n), [(!sid_counter, save_instr)],
             {
-              save_map = M.add var newvar state.save_map;
+              save_map = M.add var save_target state.save_map;
               newvar_set = S.add_list [newvar; dummy_var] state.newvar_set;
               tyenv = M.add_list2 [newvar; dummy_var] [ty; Type.Unit] state.tyenv
             })
         | _ -> failwith "not a subst instruction")
     in
     (* use pattern *)
+    (* sidをprint *)
+    Format.eprintf "Processing instruction %d for use pattern\n" sid;
+    (* state.save_mapをprint *)
+    M.iter (fun var saved_var ->
+      Format.eprintf "save_map: %s -> %s\n" var saved_var
+    ) state.save_map;
     let instr'', restore_sentences, final_state =
       S.fold (fun var (cur_instr, restores, state) ->
+        Format.eprintf "Processing use of variable %s\n" var;
         let restore_target = M.find var state.save_map in
         match cur_instr with
         | Subst((x, ty), Loc(Mr(y), pos_start, pos_end))
@@ -473,9 +484,9 @@ let rewrite_program bb_map tyenv =
       ) state block.sentences
     in
     (* state.save_mapをeprintf *)
-    M.iter (fun var saved_var ->
+    (* M.iter (fun var saved_var ->
       Format.eprintf "In block %d, variable %s is saved in %s\n" key var saved_var
-    ) state.save_map;
+    ) state.save_map; *)
     let updated_block =
       BlockMap.add key { block with sentences = List.flatten new_sentences } bb_map'
     in (updated_block, next_state)
@@ -511,12 +522,12 @@ let get_color bb_map ret_ty =
   in
   let color = initialize_color () in
   let rec iter precolored color bb_map tyenv initial =
-    Format.eprintf "initial_nodes:\n";
+    (* Format.eprintf "initial_nodes:\n";
     List.iter (fun n ->
       if is_reg n then Format.eprintf "  %s\n" n
-    ) initial;
+    ) initial; *)
     let live_map = live_analysis cfg bb_map ret_ty in
-    print_live_map live_map (Id.L(""));
+    (* print_live_map live_map (Id.L("")); *)
     let def_map, use_map =
       try
         build precolored bb_map live_map tyenv
@@ -535,47 +546,47 @@ let get_color bb_map ret_ty =
     let error = ref "" in
     let rec loop () =
       if !simplify_worklist <> [] then (
-        Format.eprintf "Simplify phase\n";
+        (* Format.eprintf "Simplify phase\n"; *)
         try
           simplify tyenv precolored;
           (* simplify worklistをeprintf *)
-          Format.eprintf "simplify worklist:\n";
+          (* Format.eprintf "simplify worklist:\n";
           List.iter (fun n ->
             Format.eprintf "  %s\n" n
-          ) !simplify_worklist;
+          ) !simplify_worklist; *)
           (* select stackをeprintf *)
-          Format.eprintf "Select Stack after simplify:\n";
+          (* Format.eprintf "Select Stack after simplify:\n";
           List.iter (fun n ->
             Format.eprintf "  %s\n" n
-          ) !select_stack;
+          ) !select_stack; *)
           loop ()
         with e ->
           error := "simplify failed: " ^ Printexc.to_string e; ()
       ) else if not (InstrSet.is_empty !worklist_moves) then (
-        Format.eprintf "Coalesce phase\n";
+        (* Format.eprintf "Coalesce phase\n"; *)
         try
           coalesce precolored tyenv;
           (* simplify worklistをeprintf *)
-          Format.eprintf "simplify worklist after coalesce:\n";
+          (* Format.eprintf "simplify worklist after coalesce:\n";
           List.iter (fun n ->
             Format.eprintf "  %s\n" n
-          ) !simplify_worklist;
+          ) !simplify_worklist; *)
           loop ()
         with e ->
           error := "coalesce failed: " ^ Printexc.to_string e; ()
       ) else if not (S.is_empty !freeze_worklist) then (
-        Format.eprintf "Freeze phase\n";
+        (* Format.eprintf "Freeze phase\n"; *)
         try
           freeze tyenv precolored; loop ()
         with e ->
           error := "freeze failed: " ^ Printexc.to_string e; ()
       ) else if not (S.is_empty !spill_worklist) then (
-        Format.eprintf "Spill phase\n";
+        (* Format.eprintf "Spill phase\n"; *)
         (* spill worklistをeprintf *)
-        Format.eprintf "spill worklist:\n";
+        (* Format.eprintf "spill worklist:\n";
         S.iter (fun n ->
           Format.eprintf "  %s\n" n
-        ) !spill_worklist;
+        ) !spill_worklist; *)
         try
           spill def_map use_map tyenv precolored; loop ()
         with e ->

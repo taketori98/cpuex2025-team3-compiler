@@ -9,11 +9,11 @@ let get_def_and_use instr =
       | CallCls(x, ys, zs) ->
         let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in
         let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
-        (x :: all_caller_save_regs @ all_caller_save_fregs, reg_cl :: (arg @ farg))
+        (all_caller_save_regs @ all_caller_save_fregs @ subst_target_list, x :: (reg_cl :: (arg @ farg)))
       | CallDir(_, ys, zs) ->
         let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in
         let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
-        (all_caller_save_regs @ all_caller_save_fregs, arg @ farg)
+        (all_caller_save_regs @ all_caller_save_fregs @ subst_target_list, arg @ farg)
       | _ ->
         (subst_target_list, fv_node n)
     in

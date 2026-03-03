@@ -110,6 +110,7 @@ val make_node : exp -> node
 val subst_t : string M.t -> t -> t
 val subst_node : string M.t -> node -> node
 
+val print_t : int -> t -> out_channel -> unit
 val print_prog : int -> prog -> out_channel -> unit
 
 val show_node : node -> string

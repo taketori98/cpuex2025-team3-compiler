@@ -14,23 +14,45 @@ let rec embed bindings ans =
   List.fold_left (fun acc (xt, n) -> Let(xt, n, acc)) ans (List.rev bindings)
 
 (* call前後の変数・レジスタ間の移動 *)
-let rec insert_reg_moves t =
+let rec gen_call_component ty new_exp pos_start pos_end =
+  let ret_reg, ret_ty =
+    match ty with
+    | Type.Float -> (reg_freturn, Type.Float)
+    | _ -> (reg_return, Type.Int)
+  in
+  let call_binding = ((ret_reg, ret_ty), Loc(new_exp, pos_start, pos_end)) in
+  let mv_node =
+    if ty = Type.Float then Loc(FMr(ret_reg), pos_start, pos_end)
+    else Loc(Mr(ret_reg), pos_start, pos_end)
+  in
+  call_binding, mv_node
+and insert_reg_moves dest t =
   let bindings, ans = flatten t in
   let new_bindings = List.concat_map (fun ((x, ty), node) ->
     let Loc(exp, pos_start, pos_end) = node in
     let bs, new_exp = expand_exp (Some(x, ty)) exp pos_start pos_end in
-    if bs = [] then [((x, ty), Loc(new_exp, pos_start, pos_end))] else bs
+    match new_exp with
+    | CallDir(_, _, _) | CallCls(_, _, _) when ty <> Type.Unit ->
+      let call_binding, mv_node = gen_call_component ty new_exp pos_start pos_end in
+      bs @ (call_binding :: [((x, ty), mv_node)])
+    | _ ->
+      bs @ [((x, ty), Loc(new_exp, pos_start, pos_end))]
   ) bindings
   in
-  let new_ans =
+  let additional_bindings, new_ans =
     match ans with
     | Ans(node) ->
       let Loc(exp, pos_start, pos_end) = node in
-      let bs, new_exp = expand_exp None exp pos_start pos_end in
-      embed bs (Ans(Loc(new_exp, pos_start, pos_end)))
+      let bs, new_exp = expand_exp dest exp pos_start pos_end in
+      (match dest, new_exp with
+      | Some(_, ty), (CallCls _ | CallDir _) when ty <> Type.Unit ->
+        let call_binding, mv_node = gen_call_component ty new_exp pos_start pos_end in
+        bs @ [call_binding], Ans(mv_node)
+      | _, _ ->
+        bs, Ans(Loc(new_exp, pos_start, pos_end)))
     | _ -> failwith "insert_reg_moves: expected Ans at the end"
   in
-  embed new_bindings new_ans
+  embed (new_bindings @ additional_bindings) new_ans
 and generate_arg_moves ys zs pos_start pos_end =
   let move_arg_to_reg regs args ty mv_func =
     try
@@ -47,15 +69,15 @@ and generate_arg_moves ys zs pos_start pos_end =
   int_moves @ float_moves
 and expand_exp dest exp pos_start pos_end =
   match exp with
-  | IfEq(x, y, t1, t2) -> [], IfEq(x, y, insert_reg_moves t1, insert_reg_moves t2)
-  | IfLE(x, y, t1, t2) -> [], IfLE(x, y, insert_reg_moves t1, insert_reg_moves t2)
-  | IfGE(x, y, t1, t2) -> [], IfGE(x, y, insert_reg_moves t1, insert_reg_moves t2)
+  | IfEq(x, y, t1, t2) -> [], IfEq(x, y, insert_reg_moves dest t1, insert_reg_moves dest t2)
+  | IfLE(x, y, t1, t2) -> [], IfLE(x, y, insert_reg_moves dest t1, insert_reg_moves dest t2)
+  | IfGE(x, y, t1, t2) -> [], IfGE(x, y, insert_reg_moves dest t1, insert_reg_moves dest t2)
   | CallDir(x, ys, zs) ->
     let arg_moves = generate_arg_moves ys zs pos_start pos_end in
     let ys' = List.mapi (fun i _ -> arg_regs.(i)) ys in
     let zs' = List.mapi (fun i _ -> arg_fregs.(i)) zs in
     let new_exp = CallDir(x, ys', zs') in
-    handle_call_return dest new_exp arg_moves pos_start pos_end
+    arg_moves, new_exp
   | CallCls(x, ys, zs) ->
     let cl_move =
       if x = reg_cl then [] else [((reg_cl, Type.Int), Loc(Mr(x), pos_start, pos_end))]
@@ -64,31 +86,12 @@ and expand_exp dest exp pos_start pos_end =
     let ys' = List.mapi (fun i _ -> arg_regs.(i)) ys in
     let zs' = List.mapi (fun i _ -> arg_fregs.(i)) zs in
     let new_exp = CallCls(reg_cl, ys', zs') in
-    handle_call_return dest new_exp arg_moves pos_start pos_end
-  | _ -> [], exp
-and handle_call_return dest new_exp arg_moves pos_start pos_end =
-  match dest with
-  | None -> (* Ans pattern *)
     arg_moves, new_exp
-  | Some(x, ty) -> (* Let pattern *)
-    let ret_reg, ret_ty =
-      match ty with
-      | Type.Float -> (reg_freturn, Type.Float)
-      | Type.Unit -> (Id.gentmp Type.Unit, Type.Unit)
-      | _ -> (reg_return, Type.Int)
-    in
-    let call_binding = ((ret_reg, ret_ty), Loc(new_exp, pos_start, pos_end)) in
-    let ret_move =
-      if x = ret_reg || ty = Type.Unit then []
-      else if ty = Type.Float then [((x, ty), Loc(FMr(ret_reg), pos_start, pos_end))]
-      else [((x, ty), Loc(Mr(ret_reg), pos_start, pos_end))]
-    in
-    arg_moves @ [call_binding] @ ret_move,
-    Nop (* dummy *)
+  | _ -> [], exp
 
 (* 関数呼び出し直後・末尾の処理 *)
 let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret = ty } =
-  let t' = insert_reg_moves t in
+  let t' = insert_reg_moves None t in
   (* レジスタから関数の仮引数へmove *)
   let rec move_arg_from_reg regs args ty mv_func acc_t =
     let _, result = List.fold_left (fun (i, acc) target ->
@@ -99,7 +102,7 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
   (* callee-save registerたちを仮変数に退避 *)
   let rec move_store regs ty mv_func acc_t =
     List.fold_left (fun (acc_list, acc_t) reg ->
-      let temp = Id.genid "save" in
+      let temp = Id.genid "callee-save" in
       ((temp, reg) :: acc_list,
       Let((temp, ty), make_node (mv_func(reg)), acc_t))
     ) ([], acc_t) (Array.to_list regs)
@@ -161,9 +164,11 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
 
 let h fundef =
   let { name = l; args = xs; fargs = ys; body = t; ret = ty } = insert_reg_moves_fun fundef in
+  let Id.L(x) = l in
+  Format.eprintf "After insert_reg_moves_fun(%s):\n" x;
+  print_t 0 t stderr;
   let bb_map = build_basic_block t in
   let cfg, _ = make_cfg bb_map in
-  let Id.L(x) = l in
   Format.eprintf "Basic Block Map(%s):\n%s\n" (x)
     (display_blockmap bb_map);
   let bb_map' = coloring bb_map ty in
@@ -173,7 +178,7 @@ let h fundef =
 
 let f (Prog(data, fundefs, e)) =
   let fundef_blocks = List.map h fundefs in
-  let bb_map = build_basic_block (insert_reg_moves e) in
+  let bb_map = build_basic_block (insert_reg_moves None e) in
   let cfg, _ = make_cfg bb_map in
   Format.eprintf "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map);
   let bb_map' = coloring bb_map Type.Unit in
