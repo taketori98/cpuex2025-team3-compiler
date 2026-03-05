@@ -498,9 +498,8 @@ let rewrite_program bb_map tyenv =
   coalesced_nodes := S.empty;
   (bb_map', state.tyenv, S.to_list initial)
 
-let get_color bb_map ret_ty name =
+let get_color bb_map cfg ret_ty name =
   reset ();
-  let cfg, bb_map' = make_cfg bb_map in
   let precolored = Array.concat [regs; fregs] |> Array.to_list |> List.append special_regs |> S.of_list in
   let initial, tyenv =
     BlockMap.fold (fun _ block (list, env) ->
@@ -511,7 +510,7 @@ let get_color bb_map ret_ty name =
           else (x :: list, if M.mem x env then env else M.add x ty env))
         | _ -> (list, env)
       ) (list, env) block.sentences
-    ) bb_map' ([], M.empty)
+    ) bb_map ([], M.empty)
   in
   let initialize_color () =
     let color = Hashtbl.create 256 in
@@ -628,10 +627,10 @@ let get_color bb_map ret_ty name =
     ) else
       (bb_map, color)
   in
-  iter precolored color bb_map' tyenv initial
+  iter precolored color bb_map tyenv initial
 
-let coloring bb_map ret_ty name =
-  let bb_map', color = get_color bb_map ret_ty name in
+let coloring bb_map cfg ret_ty name =
+  let bb_map', color = get_color bb_map cfg ret_ty name in
   let subst_map =
     Hashtbl.fold (fun var c acc ->
       if not (is_reg var) then
