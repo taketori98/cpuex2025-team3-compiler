@@ -1,4 +1,4 @@
-type node = Loc of expr * Lexing.position * Lexing.position
+type node = Loc of expr * Pos.position
 and expr =
   | Unit
   | Int of int
@@ -35,5 +35,6 @@ val f : Syntax.node -> node
 
 val print_node : int -> node -> out_channel -> unit
 
-val make_node_base : Syntax.expr -> Lexing.position -> Lexing.position -> Syntax.node
-val get_expr : node -> expr
+val make_snode_base : Syntax.expr -> Pos.position -> Syntax.node
+val make_knode_base : expr -> Pos.position -> node
+val get_kexpr : node -> expr

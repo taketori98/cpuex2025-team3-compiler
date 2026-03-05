@@ -1,10 +1,10 @@
 open Syntax
 
 let rec pre_wrapper = function
-  | Loc(e, pos_start, pos_end) ->
-      let e' = pre_processor pos_start pos_end e in
-      Loc(e', pos_start, pos_end)
-and pre_processor pos_start pos_end = function
+  | Loc(e, pos) ->
+      let e' = pre_processor pos e in
+      Loc(e', pos)
+and pre_processor pos = function
   | Unit -> Unit
   | Bool(b) -> Bool(b)
   | Int(i) -> Int(i)
@@ -30,7 +30,7 @@ and pre_processor pos_start pos_end = function
   | LetRec(fundef, e) ->
     let old_body = fundef.body in
     (match old_body with
-    | Loc(EFun(args, body), _, _) ->  (* LetRecの中にEFunがある場合の前処理 *)
+    | Loc(EFun(args, body), _) ->  (* LetRecの中にEFunがある場合の前処理 *)
         (* argsをlet recのargsの後ろにくっつける *)
         let new_args = fundef.args @ args in
         let new_fundef = { name = fundef.name; args = new_args; body = pre_wrapper body } in
@@ -45,7 +45,7 @@ and pre_processor pos_start pos_end = function
       let ty = Type.Fun(List.map snd args, Type.Var(ref None)) in
       let newvar = Id.gentmp ty in
       let fundef = { name = (newvar, ty); args = args; body = pre_wrapper body } in
-      LetRec(fundef, Loc(Var(newvar), pos_start, pos_end))
+      LetRec(fundef, Loc(Var(newvar), pos))
   | App(e, args) ->
       App(pre_wrapper e, List.map pre_wrapper args)
   | Tuple(es) ->

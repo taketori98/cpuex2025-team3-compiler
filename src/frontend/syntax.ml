@@ -1,4 +1,4 @@
-type node = Loc of expr * Lexing.position * Lexing.position
+type node = Loc of expr * Pos.position
 and expr = (* MinCamlの構文を表現するデータ型 (caml2html: syntax_t) *)
   | Unit
   | Bool of bool
@@ -146,7 +146,7 @@ let rec print_expr indent expr outchan =
       print_node (indent + default_indent) e3 outchan
 and print_node indent node outchan =
   match node with
-  | Loc (e, _, _) ->
+  | Loc(e, _) ->
       print_expr indent e outchan
   (* | Loc (e, pos_start, pos_end) ->
       Printf.fprintf outchan "%sLoc (from %d:%d to %d:%d)\n" pad
@@ -156,13 +156,13 @@ and print_node indent node outchan =
 
 let rec concat_syntax_wrapper n1 n2 =
     match n1 with
-    | Loc(e1, pos_start, pos_end) ->
-        concat_syntax e1 n2 pos_start pos_end
-and concat_syntax e n pos_start pos_end =
+    | Loc(e1, pos) ->
+        concat_syntax e1 n2 pos
+and concat_syntax e n pos =
     match e with
     | Let(xt, n1, n2) ->
-        Loc(Let(xt, n1, concat_syntax_wrapper n2 n), pos_start, pos_end)
+        Loc(Let(xt, n1, concat_syntax_wrapper n2 n), pos)
     | LetRec(fundef, n1) ->
-        Loc(LetRec(fundef, concat_syntax_wrapper n1 n), pos_start, pos_end)
+        Loc(LetRec(fundef, concat_syntax_wrapper n1 n), pos)
     | Unit -> n
     | _ -> failwith "concat_syntax: not supported syntax"

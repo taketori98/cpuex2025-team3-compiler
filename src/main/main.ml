@@ -75,6 +75,7 @@ let alloc_by_graph = ref true
 let lexbuf outchans l ml_name =
   Id.counter := 0;
   Typing.extenv := M.empty;
+  Pos.ml_name := ml_name;
   let lex_and_parse l ml_name =
     try
       MyParser.exp MyLexer.token l

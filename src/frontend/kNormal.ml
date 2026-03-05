@@ -1,6 +1,6 @@
 (* give names to intermediate values (K-normalization) *)
 
-type node = Loc of expr * Lexing.position * Lexing.position
+type node = Loc of expr * Pos.position
 and expr =
   | Unit
   | Int of int
@@ -31,7 +31,7 @@ and expr =
 and fundef = { name : Id.t * Type.t; args : (Id.t * Type.t) list; body : node }
 
 let rec fv_node = function
-  | Loc (e, _, _) -> fv e
+  | Loc (e, _) -> fv e
 and fv = function (* 式に出現する（自由な）変数 (caml2html: knormal_fv) *)
   | Unit | Int(_) | Float(_) | ExtArray(_) -> S.empty
   | Neg(x) | FNeg(x) -> S.singleton x
@@ -47,97 +47,98 @@ and fv = function (* 式に出現する（自由な）変数 (caml2html: knormal
   | Put(x, y, z) -> S.of_list [x; y; z]
   | LetTuple(xs, y, e) -> S.add y (S.diff (fv_node e) (S.of_list (List.map fst xs)))
 
-let insert_let pos_start pos_end (node, t) k = (* letを挿入する補助関数 (caml2html: knormal_insert) *)
+let insert_let pos (node, t) k = (* letを挿入する補助関数 (caml2html: knormal_insert) *)
   match node with
-  | Loc(Var(x), _, _) -> k x
+  | Loc(Var(x), _) -> k x
   | _ ->
       let x = Id.gentmp t in
       let e', t' = k x in
-      let make_node expr = Loc(expr, pos_start, pos_end) in
+      let make_node expr = Loc(expr, pos) in
       Let((x, t), node, make_node e'), t'
 
-let make_node_base expr pos_start pos_end = Syntax.Loc(expr, pos_start, pos_end)
-let get_expr node =
+let make_snode_base expr pos = Syntax.Loc(expr, pos)
+let make_knode_base expr pos = Loc(expr, pos)
+let get_kexpr node =
     match node with
-    | Loc(e, _, _) -> e
+    | Loc(e, _) -> e
 
 let rec knormal_wrapper env = function
-  | Syntax.Loc(e, pos_start, pos_end) ->
-    let (expr, ty) = knormal_applier env pos_start pos_end e in
-    Loc(expr, pos_start, pos_end), ty
-and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (caml2html: knormal_g) *)
-  let make_node expr = make_node_base expr pos_start pos_end in
+  | Syntax.Loc(e, pos) ->
+    let (expr, ty) = knormal_applier env pos e in
+    Loc(expr, pos), ty
+and knormal_applier env pos = (* K正規化ルーチン本体 (caml2html: knormal_g) *)
+  let make_snode expr = make_snode_base expr pos in
   function
   | Syntax.Unit -> Unit, Type.Unit
   | Syntax.Bool(b) -> Int(if b then 1 else 0), Type.Int (* 論理値true, falseを整数1, 0に変換 (caml2html: knormal_bool) *)
   | Syntax.Int(i) -> Int(i), Type.Int
   | Syntax.Float(d) -> Float(d), Type.Float
   | Syntax.Not(n) ->
-      knormal_applier env pos_start pos_end (Syntax.Xor(n, make_node (Syntax.Bool(true))))
+      knormal_applier env pos (Syntax.Xor(n, make_snode (Syntax.Bool(true))))
   | Syntax.Xor(n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y -> Xor(x, y), Type.Int)) (* 型検査を通っているから最後はint *)
   | Syntax.Neg(n) ->
-      insert_let pos_start pos_end (knormal_wrapper env n)
+      insert_let pos (knormal_wrapper env n)
         (fun x -> Neg(x), Type.Int)
   | Syntax.Add(n1, n2) -> (* 足し算のK正規化 (caml2html: knormal_add) *)
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y -> Add(x, y), Type.Int))
   | Syntax.Sub(n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y -> Sub(x, y), Type.Int))
   | Syntax.Sll(n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y -> Sll(x, y), Type.Int))
   | Syntax.Sra(n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y -> Sra(x, y), Type.Int))
   | Syntax.FNeg(n) ->
-      insert_let pos_start pos_end (knormal_wrapper env n)
+      insert_let pos (knormal_wrapper env n)
         (fun x -> FNeg(x), Type.Float)
   | Syntax.FAdd(n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y -> FAdd(x, y), Type.Float))
   | Syntax.FSub(n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y -> FSub(x, y), Type.Float))
   | Syntax.FMul(n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y -> FMul(x, y), Type.Float))
   | Syntax.FDiv(n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y -> FDiv(x, y), Type.Float))
   | Syntax.Eq _ | Syntax.LE _ as cmp ->
-      let new_expr = Syntax.If(make_node cmp, make_node (Syntax.Bool(true)), make_node (Syntax.Bool(false)) ) in
-      knormal_applier env pos_start pos_end new_expr
-  | Syntax.If(Loc(Syntax.Not(n1), _, _), n2, n3) ->
-      knormal_applier env pos_start pos_end (Syntax.If(n1, n3, n2)) (* notによる分岐を変換 (caml2html: knormal_not) *)
-  | Syntax.If(Loc(Syntax.Eq(n1, n2), _, _), n3, n4) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+      let new_expr = Syntax.If(make_snode cmp, make_snode (Syntax.Bool(true)), make_snode (Syntax.Bool(false)) ) in
+      knormal_applier env pos new_expr
+  | Syntax.If(Loc(Syntax.Not(n1), _), n2, n3) ->
+      knormal_applier env pos (Syntax.If(n1, n3, n2)) (* notによる分岐を変換 (caml2html: knormal_not) *)
+  | Syntax.If(Loc(Syntax.Eq(n1, n2), _), n3, n4) ->
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y ->
               let n3', t3 = knormal_wrapper env n3 in
               let n4', _ = knormal_wrapper env n4 in
               IfEq(x, y, n3', n4'), t3))
-  | Syntax.If(Loc(Syntax.LE(n1, n2), _, _), n3, n4) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+  | Syntax.If(Loc(Syntax.LE(n1, n2), _), n3, n4) ->
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
             (fun y ->
               let n3', t3 = knormal_wrapper env n3 in
               let n4', _ = knormal_wrapper env n4 in
               IfLE(x, y, n3', n4'), t3))
   | Syntax.If(n1, n2, n3) ->
-    let new_expr = Syntax.If(make_node (Syntax.Eq(n1, make_node (Syntax.Bool(false)))), n3, n2) in
-    knormal_applier env pos_start pos_end new_expr
+    let new_expr = Syntax.If(make_snode (Syntax.Eq(n1, make_snode (Syntax.Bool(false)))), n3, n2) in
+    knormal_applier env pos new_expr
   | Syntax.Let((x, t), n1, n2) ->
       let n1', _ = knormal_wrapper env n1 in
       let n2', t2 = knormal_wrapper (M.add x t env) n2 in
@@ -152,13 +153,13 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
       let n2', t2 = knormal_wrapper env' n2 in
       let n1', _ = knormal_wrapper (M.add_list yts env') n1 in
       LetRec({ name = (x, t); args = yts; body = n1' }, n2'), t2
-  | Syntax.App(Loc(Syntax.Var(f), _, _), n2s) when not (M.mem f env) -> (* 外部関数の呼び出し (caml2html: knormal_extfunapp) *)
+  | Syntax.App(Loc(Syntax.Var(f), _), n2s) when not (M.mem f env) -> (* 外部関数の呼び出し (caml2html: knormal_extfunapp) *)
       (match M.find f !Typing.extenv with
       | Type.Fun(_, t) ->
           let rec bind xs = function (* "xs" are identifiers for the arguments *)
             | [] -> ExtFunApp(f, xs), t
             | n2 :: n2s ->
-                insert_let pos_start pos_end (knormal_wrapper env n2)
+                insert_let pos (knormal_wrapper env n2)
                   (fun x -> bind (xs @ [x]) n2s) in
           bind [] n2s (* left-to-right evaluation *)
       | _ -> assert false)
@@ -167,19 +168,19 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
       let (n1_node, n1_ty) = knormal_wrapper env n1 in
       let rec applier n1_node n1_ty n2s =
         (match n2s with
-        | [] -> (get_expr n1_node), n1_ty
+        | [] -> (get_kexpr n1_node), n1_ty
         | _ ->
           (match (n1_node, n1_ty) with
           | _, Type.Fun(param_types, ret_t) as applier_n1 ->
               let param_len = List.length param_types in
               let arg_len = List.length n2s in
               let insert_let_in_args args rest_params =
-                insert_let pos_start pos_end applier_n1
+                insert_let pos applier_n1
                   (fun f ->
                     let rec bind xs = function (* "xs" are identifiers for the arguments *)
                       | [] -> App(f, xs @ rest_params), ret_t
                       | n2 :: n2s ->
-                          insert_let pos_start pos_end (knormal_wrapper env n2)
+                          insert_let pos (knormal_wrapper env n2)
                             (fun x -> bind (xs @ [x]) n2s) in
                     bind [] args) (* left-to-right evaluation *)
               in
@@ -191,12 +192,12 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
                 let (app_expr, app_ty) = insert_let_in_args n2s rest_params in
                 let fun_type = Type.Fun(remaining_params, app_ty) in
                 let fun_var = Id.gentmp fun_type in
-                let fun_def = { name = (fun_var, fun_type); args = generated_id; body = Loc(app_expr, pos_start, pos_end) } in
-                LetRec(fun_def, Loc(Var(fun_var), pos_start, pos_end)), fun_type)
+                let fun_def = { name = (fun_var, fun_type); args = generated_id; body = Loc(app_expr, pos) } in
+                LetRec(fun_def, Loc(Var(fun_var), pos)), fun_type)
               else
                 (let (applied_args, remaining_args) = Utility.split_at param_len n2s in
                 let (app_expr, _) = insert_let_in_args applied_args [] in
-                applier (Loc(app_expr, pos_start, pos_end)) ret_t remaining_args)
+                applier (Loc(app_expr, pos)) ret_t remaining_args)
           | _ -> assert false)
         )
       in applier n1_node n1_ty n2s
@@ -205,19 +206,19 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
         | [] -> Tuple(xs), Type.Tuple(ts)
         | n :: ns ->
             let _, t as g_e = knormal_wrapper env n in
-            insert_let pos_start pos_end g_e
+            insert_let pos g_e
               (fun x -> bind (xs @ [x]) (ts @ [t]) ns) in
       bind [] [] ns
   | Syntax.LetTuple(xts, n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
+      insert_let pos (knormal_wrapper env n1)
         (fun y ->
           let n2', t2 = knormal_wrapper (M.add_list xts env) n2 in
           LetTuple(xts, y, n2'), t2)
   | Syntax.Array(n1, n2) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
+      insert_let pos (knormal_wrapper env n1)
         (fun x ->
           let _, t2 as applier_n2 = knormal_wrapper env n2 in
-          insert_let pos_start pos_end applier_n2
+          insert_let pos applier_n2
             (fun y ->
               let l =
                 match t2 with
@@ -227,14 +228,14 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
   | Syntax.Get(n1, n2) ->
       (match knormal_wrapper env n1 with
       |        _, Type.Array(t) as applier_n1 ->
-          insert_let pos_start pos_end applier_n1
-            (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
+          insert_let pos applier_n1
+            (fun x -> insert_let pos (knormal_wrapper env n2)
                 (fun y -> Get(x, y), t))
       | _ -> assert false)
   | Syntax.Put(n1, n2, n3) ->
-      insert_let pos_start pos_end (knormal_wrapper env n1)
-        (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
-            (fun y -> insert_let pos_start pos_end (knormal_wrapper env n3)
+      insert_let pos (knormal_wrapper env n1)
+        (fun x -> insert_let pos (knormal_wrapper env n2)
+            (fun y -> insert_let pos (knormal_wrapper env n3)
                 (fun z -> Put(x, y, z), Type.Unit)))
 
 let f e = fst (knormal_wrapper M.empty e)
@@ -242,7 +243,7 @@ let f e = fst (knormal_wrapper M.empty e)
 (* K-normal形を出力する関数 *)
 let rec print_node indent n outchan =
   match n with
-  | Loc(e, _, _) -> print_expr indent e outchan
+  | Loc(e, _) -> print_expr indent e outchan
   (* | Loc(e, pos_start, pos_end) ->
       Printf.fprintf outchan "%sLoc (from %d:%d to %d:%d)\n" pad
         pos_start.Lexing.pos_lnum (pos_start.Lexing.pos_cnum - pos_start.Lexing.pos_bol)

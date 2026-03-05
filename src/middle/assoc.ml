@@ -3,24 +3,24 @@
 open KNormal
 
 let rec wrapper = function
-  | Loc(e, pos_start, pos_end) ->
+  | Loc(e, pos) ->
       let e' = f e in
-      Loc(e', pos_start, pos_end)
+      Loc(e', pos)
 and f = function (* ネストしたletの簡約 (caml2html: assoc_f) *)
-  | IfEq(x, y, e1, e2) -> IfEq(x, y, wrapper e1, wrapper e2)
-  | IfLE(x, y, e1, e2) -> IfLE(x, y, wrapper e1, wrapper e2)
-  | Let(xt, e1, e2) -> (* letの場合 (caml2html: assoc_let) *)
-      let Loc(_, pos_s, pos_e) = e1 in
+  | IfEq(x, y, n1, n2) -> IfEq(x, y, wrapper n1, wrapper n2)
+  | IfLE(x, y, n1, n2) -> IfLE(x, y, wrapper n1, wrapper n2)
+  | Let(xt, n1, n2) -> (* letの場合 (caml2html: assoc_let) *)
+      let Loc(_, pos) = n1 in
       let rec insert_wrapper = function
-        | Loc(expr, pos_s, pos_e) -> Loc(insert expr, pos_s, pos_e)
+        | Loc(expr, pos) -> Loc(insert expr, pos)
       and insert = function
-        | Let(yt, e3, e4) -> Let(yt, e3, insert_wrapper e4)
-        | LetRec(fundefs, e) -> LetRec(fundefs, insert_wrapper e)
-        | LetTuple(yts, z, e) -> LetTuple(yts, z, insert_wrapper e)
-        | e -> Let(xt, Loc(e, pos_s, pos_e), wrapper e2)
+        | Let(yt, n3, n4) -> Let(yt, n3, insert_wrapper n4)
+        | LetRec(fundefs, n) -> LetRec(fundefs, insert_wrapper n)
+        | LetTuple(yts, z, n) -> LetTuple(yts, z, insert_wrapper n)
+        | e -> Let(xt, Loc(e, pos), wrapper n2)
       in
-      get_expr (insert_wrapper (wrapper e1))
-  | LetRec({ name = xt; args = yts; body = e1 }, e2) ->
-      LetRec({ name = xt; args = yts; body = wrapper e1 }, wrapper e2)
-  | LetTuple(xts, y, e) -> LetTuple(xts, y, wrapper e)
+      get_kexpr (insert_wrapper (wrapper n1))
+  | LetRec({ name = xt; args = yts; body = n1 }, n2) ->
+      LetRec({ name = xt; args = yts; body = wrapper n1 }, wrapper n2)
+  | LetTuple(xts, y, n) -> LetTuple(xts, y, wrapper n)
   | e -> e

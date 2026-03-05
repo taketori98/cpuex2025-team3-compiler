@@ -3,7 +3,7 @@
 open Syntax
 let addtyp x = (x, Type.gentyp ())
 (* pos: 各exprに位置情報を保持させるための関数 *)
-let pos x = Loc(x, Parsing.symbol_start_pos (), Parsing.symbol_end_pos ())
+let pos x = Loc(x, Pos(!(Pos.ml_name), Parsing.symbol_start_pos (), Parsing.symbol_end_pos ()))
 
 let error_msg add_msg =
     let start_pos = Parsing.symbol_start_pos () in
@@ -111,7 +111,7 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
     %prec prec_unary_minus
     { pos (
         match $2 with
-        | Loc (Float(f), _, _) -> Float(-.f) (* -1.23などは型エラーではないので別扱い *)
+        | Loc (Float(f), _) -> Float(-.f) (* -1.23などは型エラーではないので別扱い *)
         | e -> Neg(e)
     ) }
 | exp PLUS exp /* (* 足し算を構文解析するルール (caml2html: parser_add) *) */
@@ -121,7 +121,7 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
 | exp AST exp
     {
         match $3 with
-        | Loc (Int n, _, _) ->
+        | Loc (Int n, _) ->
             (match Utility.is_power_of_two n 0 with
             | Some count -> pos (Sll($1, pos (Int count)))
             | None -> failwith (error_msg "The multiplier must be a power of two.")
@@ -131,7 +131,7 @@ exp: /* (* 一般の式 (caml2html: parser_exp) *) */
 | exp SLASH exp
     {
         match $3 with
-        | Loc (Int n, _, _) ->
+        | Loc (Int n, _) ->
             (match Utility.is_power_of_two n 0 with
             | Some count -> pos (Sra($1, pos (Int count)))
             | None -> failwith (error_msg "The divisor must be a power of two.")

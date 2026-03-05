@@ -4,24 +4,24 @@ open KNormal
 let threshold = ref 0 (* Mainで-inlineオプションによりセットされる *)
 
 let rec size = function
-  | IfEq(_, _, e1, e2) | IfLE(_, _, e1, e2)
-  | Let(_, e1, e2) | LetRec({ name = _; args = _; body = e1; _ }, e2) -> 1 + size (get_expr e1) + size (get_expr e2)
-  | LetTuple(_, _, e) -> 1 + size (get_expr e)
+  | IfEq(_, _, n1, n2) | IfLE(_, _, n1, n2)
+  | Let(_, n1, n2) | LetRec({ name = _; args = _; body = n1; _ }, n2) -> 1 + size (get_kexpr n1) + size (get_kexpr n2)
+  | LetTuple(_, _, n) -> 1 + size (get_kexpr n)
   | _ -> 1
 
 let rec inline_wrapper env = function
-  | Loc(e, pos_start, pos_end) ->
+  | Loc(e, pos) ->
       let e' = inline_expander env e in
-      Loc(e', pos_start, pos_end)
+      Loc(e', pos)
 and inline_expander env = function (* インライン展開ルーチン本体 (caml2html: inline_g) *)
-  | IfEq(x, y, e1, e2) -> IfEq(x, y, inline_wrapper env e1, inline_wrapper env e2)
-  | IfLE(x, y, e1, e2) -> IfLE(x, y, inline_wrapper env e1, inline_wrapper env e2)
-  | Let(xt, e1, e2) -> Let(xt, inline_wrapper env e1, inline_wrapper env e2)
-  | LetRec({ name = (x, t); args = yts; body = e1 }, e2) -> (* 関数定義の場合 (caml2html: inline_letrec) *)
-      let env = if size (get_expr e1) > !threshold then env else M.add x (yts, e1) env in
-      LetRec({ name = (x, t); args = yts; body = inline_wrapper env e1}, inline_wrapper env e2)
+  | IfEq(x, y, n1, n2) -> IfEq(x, y, inline_wrapper env n1, inline_wrapper env n2)
+  | IfLE(x, y, n1, n2) -> IfLE(x, y, inline_wrapper env n1, inline_wrapper env n2)
+  | Let(xt, n1, n2) -> Let(xt, inline_wrapper env n1, inline_wrapper env n2)
+  | LetRec({ name = (x, t); args = yts; body = n1 }, n2) -> (* 関数定義の場合 (caml2html: inline_letrec) *)
+      let env = if size (get_kexpr n1) > !threshold then env else M.add x (yts, n1) env in
+      LetRec({ name = (x, t); args = yts; body = inline_wrapper env n1}, inline_wrapper env n2)
   | App(x, ys) when M.mem x env -> (* 関数適用の場合 (caml2html: inline_app) *)
-      let (zs, e) = M.find x env in
+      let (zs, n) = M.find x env in
       Format.eprintf "inlining %s@." x;
       let env' =
         List.fold_left2
@@ -29,8 +29,8 @@ and inline_expander env = function (* インライン展開ルーチン本体 (c
           M.empty
           zs
           ys in
-      get_expr (Alpha.alpha_wrapper env' e)
-  | LetTuple(xts, y, e) -> LetTuple(xts, y, inline_wrapper env e)
+      get_kexpr (Alpha.alpha_wrapper env' n)
+  | LetTuple(xts, y, n) -> LetTuple(xts, y, inline_wrapper env n)
   | e -> e
 
-let f e = inline_wrapper M.empty e
+let f n = inline_wrapper M.empty n

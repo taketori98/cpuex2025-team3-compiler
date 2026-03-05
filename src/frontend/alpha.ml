@@ -5,9 +5,9 @@ open KNormal
 let find x env = try M.find x env with Not_found -> x
 
 let rec alpha_wrapper env = function
-  | Loc(e, pos_start, pos_end) ->
+  | Loc(e, pos) ->
       let e' = alpha_converter env e in
-      Loc(e', pos_start, pos_end)
+      Loc(e', pos)
 and alpha_converter env = function (* α変換ルーチン本体 (caml2html: alpha_g) *)
   | Unit -> Unit
   | Int(i) -> Int(i)

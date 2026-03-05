@@ -3,9 +3,9 @@ open KNormal
 let find x env = try M.find x env with Not_found -> x (* 置換のための関数 (caml2html: beta_find) *)
 
 let rec beta_wrapper env = function
-    | Loc(e, pos_start, pos_end) ->
+    | Loc(e, pos) ->
         let e' = beta_reducer env e in
-        Loc(e', pos_start, pos_end)
+        Loc(e', pos)
 and beta_reducer env = function (* β簡約ルーチン本体 (caml2html: beta_g) *)
   | Unit -> Unit
   | Int(i) -> Int(i)
@@ -21,21 +21,21 @@ and beta_reducer env = function (* β簡約ルーチン本体 (caml2html: beta_g
   | FMul(x, y) -> FMul(find x env, find y env)
   | FDiv(x, y) -> FDiv(find x env, find y env)
   | Xor(x, y) -> Xor(find x env, find y env)
-  | IfEq(x, y, e1, e2) -> IfEq(find x env, find y env, beta_wrapper env e1, beta_wrapper env e2)
-  | IfLE(x, y, e1, e2) -> IfLE(find x env, find y env, beta_wrapper env e1, beta_wrapper env e2)
-  | Let((x, t), e1, e2) -> (* letのβ簡約 (caml2html: beta_let) *)
-      (match beta_wrapper env e1 with
-      | Loc(Var(y), _, _) ->
+  | IfEq(x, y, n1, n2) -> IfEq(find x env, find y env, beta_wrapper env n1, beta_wrapper env n2)
+  | IfLE(x, y, n1, n2) -> IfLE(find x env, find y env, beta_wrapper env n1, beta_wrapper env n2)
+  | Let((x, t), n1, n2) -> (* letのβ簡約 (caml2html: beta_let) *)
+      (match beta_wrapper env n1 with
+      | Loc(Var(y), _) ->
           Format.eprintf "beta-reducing %s = %s@." x y;
-          get_expr (beta_wrapper (M.add x y env) e2)
-      | Loc(_, _, _) as e1' ->
-          let e2' = beta_wrapper env e2 in
-          Let((x, t), e1', e2'))
-  | LetRec({ name = xt; args = yts; body = e1 }, e2) ->
-      LetRec({ name = xt; args = yts; body = beta_wrapper env e1 }, beta_wrapper env e2)
+          get_kexpr (beta_wrapper (M.add x y env) n2)
+      | Loc(_, _) as n1' ->
+          let n2' = beta_wrapper env n2 in
+          Let((x, t), n1', n2'))
+  | LetRec({ name = xt; args = yts; body = n1 }, n2) ->
+      LetRec({ name = xt; args = yts; body = beta_wrapper env n1 }, beta_wrapper env n2)
   | Var(x) -> Var(find x env) (* 変数を置換 (caml2html: beta_var) *)
   | Tuple(xs) -> Tuple(List.map (fun x -> find x env) xs)
-  | LetTuple(xts, y, e) -> LetTuple(xts, find y env, beta_wrapper env e)
+  | LetTuple(xts, y, n) -> LetTuple(xts, find y env, beta_wrapper env n)
   | Get(x, y) -> Get(find x env, find y env)
   | Put(x, y, z) -> Put(find x env, find y env, find z env)
   | App(g, xs) -> App(find g env, List.map (fun x -> find x env) xs)

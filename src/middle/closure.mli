@@ -1,5 +1,5 @@
 type closure = { entry : Id.l; actual_fv : Id.t list }
-type node = Loc of expr * Lexing.position * Lexing.position
+type node = Loc of expr * Pos.position
 and expr =
   | Unit
   | Int of int
