@@ -112,8 +112,9 @@ let lexbuf outchans l ml_name =
       exit 1
   in
   let normalized = KNormal.f typed in
-  dump_opt outchans "normalized" (KNormal.print_node 0 normalized);
-  let alphaed = Alpha.f normalized in
+  let loop_converted = LoopConvert.f normalized in
+  let alphaed = Alpha.f loop_converted in
+  dump_opt outchans "normalized" (KNormal.print_node 0 alphaed);
   let itered = iter !iter_limit (alphaed) in
   dump_opt outchans "itered" (KNormal.print_node 0 itered);
   let closured =

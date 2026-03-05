@@ -27,6 +27,8 @@ and expr =
   | Get of Id.t * Id.t
   | Put of Id.t * Id.t * Id.t
   | ExtArray of Id.l
+  | Loop of (Id.t * Type.t) list * Id.t list * node
+  | Continue of Id.t list
 type fundef = { name : Id.l * Type.t;
                 args : (Id.t * Type.t) list;
                 formal_fv : (Id.t * Type.t) list;

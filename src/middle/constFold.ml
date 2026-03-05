@@ -59,6 +59,7 @@ and const_folder env = function (* 定数畳み込みルーチン本体 (caml2ht
         (findt y env)
       in get_kexpr result_node
   | LetTuple(xts, y, n) -> LetTuple(xts, y, const_wrapper env n)
+  | Loop(xts, ys, n) -> Loop(xts, ys, const_wrapper env n)
   | e -> e
 
 let f = const_wrapper M.empty

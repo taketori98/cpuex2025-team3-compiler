@@ -6,7 +6,7 @@ let threshold = ref 0 (* Mainで-inlineオプションによりセットされ�
 let rec size = function
   | IfEq(_, _, n1, n2) | IfLE(_, _, n1, n2)
   | Let(_, n1, n2) | LetRec({ name = _; args = _; body = n1; _ }, n2) -> 1 + size (get_kexpr n1) + size (get_kexpr n2)
-  | LetTuple(_, _, n) -> 1 + size (get_kexpr n)
+  | LetTuple(_, _, n) | Loop(_, _, n) -> 1 + size (get_kexpr n)
   | _ -> 1
 
 let rec inline_wrapper env = function
@@ -31,6 +31,7 @@ and inline_expander env = function (* インライン展開ルーチン本体 (c
           ys in
       get_kexpr (Alpha.alpha_wrapper env' n)
   | LetTuple(xts, y, n) -> LetTuple(xts, y, inline_wrapper env n)
+  | Loop(xts, ys, n) -> Loop(xts, ys, inline_wrapper env n)
   | e -> e
 
 let f n = inline_wrapper M.empty n

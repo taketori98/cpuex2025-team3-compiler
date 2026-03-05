@@ -22,6 +22,8 @@ and normalize_expr = function
       LetRec({ name = xt; args = yts; body = normalize_node n1 }, normalize_node n2)
   | LetTuple(xts, y, n) ->
       LetTuple(xts, y, normalize_node n)
+  | Loop(xts, ys, n) ->
+      Loop(xts, ys, normalize_node n)
   | e -> e
 
 let rec cse_wrapper env = function
@@ -48,6 +50,8 @@ and cse_reducer env = function
       LetRec({ name = xt; args = yts; body = cse_wrapper env n1 }, cse_wrapper env n2)
   | LetTuple(xts, y, n) ->
       LetTuple(xts, y, cse_wrapper env n)
+  | Loop(xts, ys, n) ->
+      Loop(xts, ys, cse_wrapper env n)
   | e -> e
 
 let f = cse_wrapper CseMap.empty

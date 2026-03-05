@@ -23,4 +23,5 @@ and f = function (* ネストしたletの簡約 (caml2html: assoc_f) *)
   | LetRec({ name = xt; args = yts; body = n1 }, n2) ->
       LetRec({ name = xt; args = yts; body = wrapper n1 }, wrapper n2)
   | LetTuple(xts, y, n) -> LetTuple(xts, y, wrapper n)
+  | Loop(xts, ys, n) -> Loop(xts, ys, wrapper n)
   | e -> e

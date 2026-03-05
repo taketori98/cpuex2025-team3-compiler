@@ -41,5 +41,8 @@ and beta_reducer env = function (* β簡約ルーチン本体 (caml2html: beta_g
   | App(g, xs) -> App(find g env, List.map (fun x -> find x env) xs)
   | ExtArray(x) -> ExtArray(x)
   | ExtFunApp(x, ys) -> ExtFunApp(x, List.map (fun y -> find y env) ys)
+  | Loop(xts, ys, n) ->
+      Loop(xts, List.map (fun y -> find y env) ys, beta_wrapper env n)
+  | Continue(xs) -> Continue(List.map (fun x -> find x env) xs)
 
 let f = beta_wrapper M.empty

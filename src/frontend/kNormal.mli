@@ -26,6 +26,8 @@ and expr =
   | Put of Id.t * Id.t * Id.t
   | ExtArray of Id.t
   | ExtFunApp of Id.t * Id.t list
+  | Loop of (Id.t * Type.t) list * Id.t list * node
+  | Continue of Id.t list
 and fundef = { name : Id.t * Type.t; args : (Id.t * Type.t) list; body : node }
 
 val fv_node : node -> S.t

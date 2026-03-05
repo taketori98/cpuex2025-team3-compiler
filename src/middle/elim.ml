@@ -4,7 +4,7 @@ let rec pure node = (* 副作用の有無 (caml2html: elim_pure) *)
   let expr = get_kexpr node in
   match expr with
   | Let(_, n1, n2) | IfEq(_, _, n1, n2) | IfLE(_, _, n1, n2) -> pure n1 && pure n2
-  | LetRec(_, n) | LetTuple(_, _, n) -> pure n
+  | LetRec(_, n) | LetTuple(_, _, n) | Loop(_, _, n) -> pure n
   | App _ | Put _ | ExtFunApp _ -> false
   | _ -> true
 
@@ -35,4 +35,5 @@ and f = function (* 不要定義削除ルーチン本体 (caml2html: elim_f) *)
       if List.exists (fun x -> S.mem x live) xs then LetTuple(xts, y, n') else
       (Format.eprintf "eliminating variables %s@." (Id.pp_list xs);
        get_kexpr n')
+  | Loop(xts, ys, n) -> Loop(xts, ys, wrapper n)
   | e -> e

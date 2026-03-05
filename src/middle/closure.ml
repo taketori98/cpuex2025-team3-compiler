@@ -27,6 +27,8 @@ and expr = (* クロージャ変換後の式 (caml2html: closure_t) *)
   | Get of Id.t * Id.t
   | Put of Id.t * Id.t * Id.t
   | ExtArray of Id.l
+  | Loop of (Id.t * Type.t) list * Id.t list * node
+  | Continue of Id.t list
 type fundef = { name : Id.l * Type.t;
                 args : (Id.t * Type.t) list;
                 formal_fv : (Id.t * Type.t) list;
@@ -47,6 +49,9 @@ and fv = function
   | AppDir(_, xs) | Tuple(xs) -> S.of_list xs
   | LetTuple(xts, y, n) -> S.add y (S.diff (fv_node n) (S.of_list (List.map fst xts)))
   | Put(x, y, z) -> S.of_list [x; y; z]
+  | Loop(xts, ys, n) ->
+      S.diff (S.union (S.of_list ys) (fv_node n)) (S.of_list (List.map fst xts))
+  | Continue(xs) -> S.of_list xs
 
 let toplevel : fundef list ref = ref []
 
@@ -121,6 +126,9 @@ and closure_converter env known = function (* クロージャ変換ルーチン�
   | KNormal.Put(x, y, z) -> Put(x, y, z)
   | KNormal.ExtArray(x) -> ExtArray(Id.L(x))
   | KNormal.ExtFunApp(x, ys) -> AppDir(Id.L("min_caml_" ^ x), ys)
+  | KNormal.Loop(xts, ys, n) ->
+      Loop(xts, ys, closure_wrapper (M.add_list xts env) known n)
+  | KNormal.Continue(xs) -> Continue(xs)
 
 let f n =
   toplevel := [];
@@ -177,6 +185,14 @@ and print_expr indent expr outchan =
   | Get(x, y) -> Printf.fprintf outchan "%sGet (%s, %s)\n" pad x y
   | Put(x, y, z) -> Printf.fprintf outchan "%sPut (%s, %s, %s)\n" pad x y z
   | ExtArray(Id.L(x)) -> Printf.fprintf outchan "%sExtArray %s\n" pad x
+  | Loop(xts, ys, n) ->
+    let loop_vars_str = String.concat ", " (List.map (fun (x, t) -> x ^ ": " ^ Type.display_type t) xts) in
+    let initial_values_str = String.concat ", " ys in
+    Printf.fprintf outchan "%sLoop (%s) with initial values [%s]\n" pad loop_vars_str initial_values_str;
+    print_node (indent + default_indent) n outchan
+  | Continue(xs) ->
+    let vars_str = String.concat ", " xs in
+    Printf.fprintf outchan "%sContinue with [%s]\n" pad vars_str
 
 let print_fundef indent { name = (Id.L(fname), typ); args; formal_fv; body } outchan =
   let pad = String.make indent ' ' in

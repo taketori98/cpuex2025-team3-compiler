@@ -140,6 +140,11 @@ and arg_flatter env subst app_idx pos expr =
       in
       (new_expr, subst)
     | None -> (old_expr, subst))
+  | Loop(xts, ys, n) ->
+    let new_env = M.add_list xts env in
+    let (new_n, new_subst) = arg_wrapper new_env subst app_idx n in
+    (Loop(xts, ys, new_n), new_subst)
+  | Continue(xs) -> (Continue(xs), subst)
   | e -> (e, subst)
 
 let f = fun n -> fst (arg_wrapper M.empty M.empty M.empty n)

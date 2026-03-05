@@ -49,5 +49,13 @@ and alpha_converter env = function (* α変換ルーチン本体 (caml2html: alp
   | Put(x, y, z) -> Put(find x env, find y env, find z env)
   | ExtArray(x) -> ExtArray(x)
   | ExtFunApp(x, ys) -> ExtFunApp(x, List.map (fun y -> find y env) ys)
+  | Loop(xts, ys, n) ->
+    let xs = List.map fst xts in
+    let xs' = List.map Id.genid xs in
+    let env' = M.add_list2 xs xs' env in
+    Loop(List.map2 (fun (_, t) x'-> (x', t)) xts xs',
+         List.map (fun y -> find y env) ys,
+         alpha_wrapper env' n)
+  | Continue(xs) -> Continue(List.map (fun x -> find x env) xs)
 
 let f = alpha_wrapper M.empty

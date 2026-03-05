@@ -28,6 +28,8 @@ and expr =
   | Put of Id.t * Id.t * Id.t
   | ExtArray of Id.t
   | ExtFunApp of Id.t * Id.t list
+  | Loop of (Id.t * Type.t) list * Id.t list * node (* ループ変数 * 初期値 * 中身  *)
+  | Continue of Id.t list (* 次のループに渡す変数 *)
 and fundef = { name : Id.t * Type.t; args : (Id.t * Type.t) list; body : node }
 
 let rec fv_node = function
@@ -36,16 +38,18 @@ and fv = function (* 式に出現する（自由な）変数 (caml2html: knormal
   | Unit | Int(_) | Float(_) | ExtArray(_) -> S.empty
   | Neg(x) | FNeg(x) -> S.singleton x
   | Add(x, y) | Sub(x, y) | Sll(x, y) | Sra(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Xor(x, y) | Get(x, y) -> S.of_list [x; y]
-  | IfEq(x, y, e1, e2) | IfLE(x, y, e1, e2) -> S.add x (S.add y (S.union (fv_node e1) (fv_node e2)))
-  | Let((x, _), e1, e2) -> S.union (fv_node e1) (S.remove x (fv_node e2))
+  | IfEq(x, y, n1, n2) | IfLE(x, y, n1, n2) -> S.add x (S.add y (S.union (fv_node n1) (fv_node n2)))
+  | Let((x, _), n1, n2) -> S.union (fv_node n1) (S.remove x (fv_node n2))
   | Var(x) -> S.singleton x
-  | LetRec({ name = (x, _); args = yts; body = e1 }, e2) ->
-      let zs = S.diff (fv_node e1) (S.of_list (List.map fst yts)) in
-      S.diff (S.union zs (fv_node e2)) (S.singleton x)
+  | LetRec({ name = (x, _); args = yts; body = n1 }, n2) ->
+      let zs = S.diff (fv_node n1) (S.of_list (List.map fst yts)) in
+      S.diff (S.union zs (fv_node n2)) (S.singleton x)
+  | Loop(xts, ys, n) ->
+      S.diff (S.union (S.of_list ys) (fv_node n)) (S.of_list (List.map fst xts))
   | App(x, ys) -> S.of_list (x :: ys)
-  | Tuple(xs) | ExtFunApp(_, xs) -> S.of_list xs
+  | Tuple(xs) | ExtFunApp(_, xs) | Continue(xs) -> S.of_list xs
   | Put(x, y, z) -> S.of_list [x; y; z]
-  | LetTuple(xs, y, e) -> S.add y (S.diff (fv_node e) (S.of_list (List.map fst xs)))
+  | LetTuple(xs, y, n) -> S.add y (S.diff (fv_node n) (S.of_list (List.map fst xs)))
 
 let insert_let pos (node, t) k = (* letを挿入する補助関数 (caml2html: knormal_insert) *)
   match node with
@@ -307,3 +311,11 @@ and print_expr indent t outchan =
   | ExtFunApp (x, ys) ->
       let args_str = String.concat ", " ys in
       Printf.fprintf outchan "%sExtFunApp (%s, [%s])\n" pad x args_str
+  | Loop (xts, ys, e) ->
+      let loop_vars_str = String.concat ", " (List.map (fun (x, t) -> x ^ ": " ^ Type.display_type t) xts) in
+      let initial_values_str = String.concat ", " ys in
+      Printf.fprintf outchan "%sLoop (%s) with initial values [%s]\n" pad loop_vars_str initial_values_str;
+      print_node (indent + default_indent) e outchan
+  | Continue xs ->
+      let vars_str = String.concat ", " xs in
+      Printf.fprintf outchan "%sContinue with [%s]\n" pad vars_str
