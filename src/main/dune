@@ -1,12 +1,32 @@
+;; native executable (default)
 (executable
  (name main)
+ (preprocess (pps ppx_deriving.show))
  (public_name mincaml)
  (package min-caml)
+ (modes exe)
  (libraries
   common
   frontend
   middle
-  backend)
+  backend
+  ppx_deriving.runtime)
  (foreign_stubs
   (language c)
-  (names float)))
+  (names float))
+ (enabled_if (<> %{profile} debug)))
+
+;; bytecode executable (only for debug profile)
+(executable
+ (name main)
+ (preprocess (pps ppx_deriving.show))
+ (public_name mincaml)
+ (package min-caml)
+ (modes byte)
+ (libraries
+  common
+  frontend
+  middle
+  backend
+  ppx_deriving.runtime)
+ (enabled_if (= %{profile} debug)))

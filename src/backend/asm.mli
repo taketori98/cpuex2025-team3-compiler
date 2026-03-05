@@ -1,8 +1,11 @@
 type id_or_imm = V of Id.t | C of int
+[@@deriving show]
+type if_cond = Eq | LE | GE
+[@@deriving show]
 type t =
   | Ans of node
   | Let of (Id.t * Type.t) * node * t
-and node = Loc of exp * Lexing.position * Lexing.position
+and node = Loc of exp * (Lexing.position [@opaque]) * (Lexing.position [@opaque])
 and exp =
   | Nop
   | Li of int
@@ -52,28 +55,62 @@ and exp =
   | Floor of Id.t
   | FToi of Id.t
   | ITof of Id.t
+[@@deriving show]
 type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret : Type.t }
+[@@deriving show]
 type prog = Prog of (Id.l * float) list * fundef list * t
+[@@deriving show]
 
 val fletd : Id.t * node * t -> t (* shorthand of Let for float *)
 val seq : node * t -> t (* shorthand of Let for unit *)
 
+val saved_regs : Id.t array
+val temp_regs : Id.t array
+val arg_regs : Id.t array
+val all_caller_save_regs : Id.t list
+val all_callee_save_regs : Id.t list
 val regs : Id.t array
+val saved_fregs : Id.t array
+val temp_fregs : Id.t array
+val arg_fregs : Id.t array
+val all_caller_save_fregs : Id.t list
+val all_callee_save_fregs : Id.t list
 val fregs : Id.t array
 val allregs : Id.t list
 val allfregs : Id.t list
+val reg_zero : Id.t
 val reg_ra : Id.t
 val reg_sp : Id.t
 val reg_hp : Id.t
 val reg_tmp : Id.t
+val special_regs : Id.t list
 val reg_cl : Id.t
 val reg_sw : Id.t
 val reg_fsw : Id.t
+val reg_return : Id.t
+val reg_freturn : Id.t
 val is_reg : Id.t -> bool
 
+type reg_class =
+  | RegUnit
+  | RegInt
+  | RegFloat
+[@@deriving show]
+
+val reg_class_of_ty : Type.t -> reg_class
+
 val fv : t -> Id.t list
+val fv_node: node -> Id.t list
 val concat : t -> Id.t * Type.t -> t -> t
 
 val align : int -> int
 
+val make_node : exp -> node
+
+val subst_t : string M.t -> t -> t
+val subst_node : string M.t -> node -> node
+
+val print_t : int -> t -> out_channel -> unit
 val print_prog : int -> prog -> out_channel -> unit
+
+val show_node : node -> string

@@ -1,3 +1,5 @@
 (library
+ (preprocess (pps ppx_deriving.show))
  (name common)
+ (libraries ppx_deriving.runtime)
  (wrapped false))

@@ -1,7 +1,7 @@
 open Asm
 
-external gethi : float -> int32 = "gethi"
-external getlo : float -> int32 = "getlo"
+(* external gethi : float -> int32 = "gethi"
+external getlo : float -> int32 = "getlo" *)
 
 let stackset = ref S.empty (* すでにSaveされた変数の集合 (caml2html: emit_stackset) *)
 let stackmap = ref [] (* Saveされた変数の、スタックにおける位置 (caml2html: emit_stackmap) *)
@@ -185,8 +185,8 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
     (* 関数呼び出しの仮想命令の実装 (caml2html: emit_call) *)
     | Tail, CallCls(x, ys, zs) -> (* 末尾呼び出し (caml2html: emit_tailcall) *)
         generator_args oc [(x, reg_cl)] ys zs line_msg;
-        Printf.fprintf oc "\tlw\t%s, 0(%s)\t%s\n" (reg reg_sw) (reg reg_cl) line_msg;
-        Printf.fprintf oc "\tjalr\tx0, %s, 0\t%s\n" (reg reg_sw) line_msg;
+        Printf.fprintf oc "\tlw\t%s, 0(%s)\t%s\n" (reg reg_tmp) (reg reg_cl) line_msg;
+        Printf.fprintf oc "\tjalr\tx0, %s, 0\t%s\n" (reg reg_tmp) line_msg;
     | Tail, CallDir(Id.L(x), ys, zs) -> (* 末尾呼び出し *)
         generator_args oc [] ys zs line_msg;
         Printf.fprintf oc "\tjal\tx0, \t%s\t%s\n" x line_msg;
@@ -276,25 +276,25 @@ let f oc (Prog(fdata, fundefs, e)) =
 
   (* create_arrayをとりあえずハードコーディング *)
   Printf.fprintf oc "min_caml_create_array:\n";
-  Printf.fprintf oc "\tmv\ts2, s0\n";
-  Printf.fprintf oc "\tmv\ts0, hp\n";
+  Printf.fprintf oc "\tmv\tt2, t0\n";
+  Printf.fprintf oc "\tmv\tt0, hp\n";
   Printf.fprintf oc "create_array_loop:\n";
-  Printf.fprintf oc "\tbne\ts2, x0, create_array_cont\n";
+  Printf.fprintf oc "\tbne\tt2, x0, create_array_cont\n";
   Printf.fprintf oc "\tret\n";
   Printf.fprintf oc "create_array_cont:\n";
-  Printf.fprintf oc "\tsw\ts1, 0(hp)\n";
-  Printf.fprintf oc "\tsubi\ts2, s2, 1\n";
+  Printf.fprintf oc "\tsw\tt1, 0(hp)\n";
+  Printf.fprintf oc "\tsubi\tt2, t2, 1\n";
   Printf.fprintf oc "\taddi\thp, hp, 4\n";
   Printf.fprintf oc "\tj\tcreate_array_loop\n";
   Printf.fprintf oc "min_caml_create_float_array:\n";
-  Printf.fprintf oc "\tmv\ts1, s0\n";
-  Printf.fprintf oc "\tmv\ts0, hp\n";
+  Printf.fprintf oc "\tmv\tt1, t0\n";
+  Printf.fprintf oc "\tmv\tt0, hp\n";
   Printf.fprintf oc "create_float_array_loop:\n";
-  Printf.fprintf oc "\tbne\ts1, x0, create_float_array_cont\n";
+  Printf.fprintf oc "\tbne\tt1, x0, create_float_array_cont\n";
   Printf.fprintf oc "\tret\n";
   Printf.fprintf oc "create_float_array_cont:\n";
   Printf.fprintf oc "\tfsw\tf0, 0(hp)\n";
-  Printf.fprintf oc "\tsubi\ts1, s1, 1\n";
+  Printf.fprintf oc "\tsubi\tt1, t1, 1\n";
   Printf.fprintf oc "\taddi\thp, hp, 4\n";
   Printf.fprintf oc "\tj\tcreate_float_array_loop\n";
 

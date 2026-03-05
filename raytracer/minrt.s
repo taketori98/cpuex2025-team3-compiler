@@ -8376,7 +8376,7 @@ bge_else.9203:
 	jalr	ra, tmp, 0	! line 2033
 	lw	tmp, 0(sp)	! line 2033
 	addi	sp, sp, 56	! line 2033
-	fmv	f1, f0	! line 2033	
+	fmv	f1, f0	! line 2033
 	mv	ra, tmp	! line 2033
 	flw	f0, -48(sp)	! line 2033
 	flw	f2, -24(sp)	! line 2033

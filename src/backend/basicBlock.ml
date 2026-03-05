@@ -1,0 +1,204 @@
+open Asm
+
+(* block idをキーとしてbasic_blockを管理するマップ *)
+module BlockMap = Map.Make
+  (struct
+    type t = int
+    let compare = compare
+  end)
+
+type instr =
+  | Subst of (Id.t * Type.t) * node
+  | Branch of if_cond * Id.t * Id.t
+  | Basic of node
+[@@ deriving show]
+type sentence = int * instr (* sentence id * instruction *)
+[@@ deriving show]
+
+type basic_block = {
+  sentences : sentence list;
+  pred: int list option; (* predecessor block ids *)
+  succ : int list option; (* successor block ids *)
+}
+[@@ deriving show]
+
+let subst_instr subst_map is_regalloc instr =
+  let subst target subst_map =
+    match M.find_opt target subst_map with
+    | Some v -> v
+    | None -> target
+  in
+  match instr with
+  | Subst ((x, ty), n) ->
+    Subst (
+      (if is_regalloc then (subst x subst_map, ty) else (x, ty)),
+      subst_node subst_map n
+    )
+  | Branch (cond, x, y) ->
+    Branch (
+      cond,
+      subst x subst_map,
+      subst y subst_map
+    )
+  | Basic n -> Basic (subst_node subst_map n)
+
+let display_blockmap block_map =
+  BlockMap.bindings block_map
+  |> List.map (fun (bid, block) ->
+      let sentences_str = block.sentences
+        |> List.map (fun (sid, instr) ->
+            let instr_str =
+              match instr with
+              | Subst (xt, n) ->
+                  let xt_str = Printf.sprintf "%s:%s" (fst xt) (Type.display_type (snd xt)) in
+                  Printf.sprintf "Subst(%s, %s)" xt_str (show_node n)
+              | Branch (cond, x, y) -> Printf.sprintf "Branch(%s, %s, %s)" (show_if_cond cond) x y
+              | Basic n -> Printf.sprintf "Basic(%s)" (show_node n)
+            in
+            Printf.sprintf "    SID %d: %s" sid instr_str
+          )
+        |> String.concat "\n"
+      in
+      let pred_str = match block.pred with
+        | Some preds -> preds |> List.map string_of_int |> String.concat ", "
+        | None -> "None"
+      in
+      let succ_str = match block.succ with
+        | Some succs -> succs |> List.map string_of_int |> String.concat ", "
+        | None -> "None"
+      in
+      Printf.sprintf "Block ID %d:\n  Predecessors: [%s]\n  Successors: [%s]\n%s\n"
+        bid pred_str succ_str sentences_str
+    )
+  |> String.concat "\n"
+
+(* 各命令のid用カウンター、グローバル *)
+let sid_counter = ref 0
+(* 各ブロックのid用カウンター、関数毎にリセット *)
+let bid_counter = ref 1
+
+(* 最初のbefore_bidは[0]、最後のafter_bidは[-1] *)
+let rec decompose_basic_t pred_bids current_bid current_body env = function
+  | Let ((x, ty), n, t) ->
+    let newenv, is_branch, branch_bids, last_bids =
+      decompose_basic_node pred_bids current_bid current_body env (Some (x, ty)) n
+    in
+    if is_branch then (
+      incr bid_counter;
+      let newenv' = List.fold_left (fun newenv' last_bid ->
+        let target_block = BlockMap.find last_bid newenv' in
+        let updated_block = {
+          target_block with
+          succ = Some([!bid_counter]);
+        } in
+        BlockMap.add last_bid updated_block newenv'
+      ) newenv last_bids in
+      decompose_basic_t branch_bids !bid_counter [] newenv' t
+    ) else (
+      incr sid_counter;
+      let instr = Subst((x, ty), n) in
+      decompose_basic_t pred_bids current_bid ((!sid_counter, instr) :: current_body) env t
+    )
+  | Ans (n) ->
+    let newenv, is_branch, _, last_bids = decompose_basic_node pred_bids current_bid current_body env None n in
+    if is_branch then
+      last_bids, newenv
+    else (
+      incr sid_counter;
+      let instr = Basic (n) in
+      let block = {
+        sentences = List.rev ((!sid_counter, instr) :: current_body);
+        pred = Some (pred_bids);
+        succ = Some ([max_int]);
+      } in
+      [current_bid], (BlockMap.add current_bid block env)
+    )
+and decompose_basic_node pred_bids current_bid current_body env xt = function
+  | Loc(e, _, _) ->
+      decompose_basic pred_bids current_bid current_body env xt e
+and decompose_basic pred_bids current_bid current_body env xt = function
+  | Asm.IfEq (_, _, t1, t2) | Asm.IfLE (_, _, t1, t2) | Asm.IfGE (_, _, t1, t2) as e ->
+    incr sid_counter;
+    let instr =
+      match e with
+      | Asm.IfEq (x, y, _, _) -> Branch (Eq, x, y)
+      | Asm.IfLE (x, y, _, _) -> Branch (LE, x, y)
+      | Asm.IfGE (x, y, _, _) -> Branch (GE, x, y)
+      | _ -> failwith "unreachable"
+    in
+    let current_sid = !sid_counter in
+    let t1, t2 =
+      match xt with
+      | Some (xt') -> (concat t1 xt' (Ans(Asm.make_node Nop)), concat t2 xt' (Ans(Asm.make_node Nop)))
+      | None -> (t1, t2)
+    in
+    let branch1_bid = incr bid_counter; !bid_counter in
+    let branch2_bid = incr bid_counter; !bid_counter in
+    let last_bids1, env1 = decompose_basic_t [current_bid] branch1_bid [] env t1 in
+    let last_bids2, env2 = decompose_basic_t [current_bid] branch2_bid [] env1 t2 in
+    let block = {
+      sentences = List.rev ((current_sid, instr) :: current_body);
+      pred = Some (pred_bids);
+      succ = Some([branch1_bid; branch2_bid]);
+    } in
+    let newenv = BlockMap.add current_bid block env2 in
+    newenv, true, [branch1_bid; branch2_bid], last_bids1 @ last_bids2
+  | _ -> env, false, [], []
+
+module CFG = Graph.Imperative.Digraph.Concrete(Int)
+
+(* 制御フローグラフとentry, exitを追加したBasic BlockのMap *)
+let make_cfg bb_map =
+  let cfg = ref (CFG.create ()) in
+  let entry = {
+    sentences = [];
+    pred = None;
+    succ = Some(
+      BlockMap.fold (fun bid block acc ->
+        match block.pred with
+        | Some([0]) -> bid :: acc
+        | _ -> acc
+      ) bb_map []
+    );
+  } in
+  let exit = {
+    sentences = [];
+    pred = Some(
+      BlockMap.fold (fun bid block acc ->
+        match block.succ with
+        | Some([x]) when x = max_int -> bid :: acc
+        | _ -> acc
+      ) bb_map []
+    );
+    succ = None;
+  } in
+  CFG.add_vertex !cfg 0; (* entryノード *)
+  CFG.add_vertex !cfg max_int; (* exitノード *)
+  BlockMap.iter (fun bid block ->
+    CFG.add_vertex !cfg bid;
+    (match block.succ with
+    | Some succs ->
+      List.iter (fun succ -> CFG.add_edge !cfg bid succ) succs
+    | None -> ())
+  ) bb_map;
+  (* entryから始まるエッジを追加 *)
+  (match entry.succ with
+  | Some succs ->
+    List.iter (fun succ -> CFG.add_edge !cfg 0 succ) succs
+  | None -> ());
+  (* exitに至るエッジを追加 *)
+  (match exit.pred with
+  | Some preds ->
+    List.iter (fun pred -> CFG.add_edge !cfg pred max_int) preds
+  | None -> ());
+  let bb_map' =
+    bb_map
+    |> BlockMap.add 0 entry
+    |> BlockMap.add max_int exit
+  in
+  !cfg, bb_map'
+
+let build_basic_block t =
+  bid_counter := 1;
+  let _, block_map = decompose_basic_t [0] 1 [] BlockMap.empty t in
+  block_map

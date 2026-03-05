@@ -1,4 +1,5 @@
 (library
  (name backend)
- (libraries middle common)
+ (preprocess (pps ppx_deriving.show))
+ (libraries middle common ocamlgraph ppx_deriving.runtime)
  (wrapped false))
