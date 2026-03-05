@@ -4,7 +4,6 @@ open Syntax
 let addtyp x = (x, Type.gentyp ())
 (* pos: 各exprに位置情報を保持させるための関数 *)
 let pos x = Loc(x, Parsing.symbol_start_pos (), Parsing.symbol_end_pos ())
-exception MyParseError of int * int
 
 let error_msg add_msg =
     let start_pos = Parsing.symbol_start_pos () in

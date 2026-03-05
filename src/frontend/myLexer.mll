@@ -1,7 +1,6 @@
 {
 (* lexerが利用する変数、関数、型などの定義 *)
 open MyParser
-open Type
 }
 
 (* 正規表現の略記 *)

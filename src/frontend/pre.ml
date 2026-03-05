@@ -30,7 +30,7 @@ and pre_processor pos_start pos_end = function
   | LetRec(fundef, e) ->
     let old_body = fundef.body in
     (match old_body with
-    | Loc(EFun(args, body), pos_s, pos_e) ->  (* LetRecの中にEFunがある場合の前処理 *)
+    | Loc(EFun(args, body), _, _) ->  (* LetRecの中にEFunがある場合の前処理 *)
         (* argsをlet recのargsの後ろにくっつける *)
         let new_args = fundef.args @ args in
         let new_fundef = { name = fundef.name; args = new_args; body = pre_wrapper body } in

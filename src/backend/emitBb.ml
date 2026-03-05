@@ -133,7 +133,7 @@ let op_str exp =
   | Print(_) -> "print_char"
   | _ -> failwith "op_str: invalid operation"
 
-let rec generator bid oc dest node =
+let generator bid oc dest node =
   let Loc(exp, pos_start, pos_end) = node in
   let start_line = pos_start.pos_lnum in
   let end_line = pos_end.pos_lnum in

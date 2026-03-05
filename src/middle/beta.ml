@@ -28,7 +28,7 @@ and beta_reducer env = function (* β簡約ルーチン本体 (caml2html: beta_g
       | Loc(Var(y), _, _) ->
           Format.eprintf "beta-reducing %s = %s@." x y;
           get_expr (beta_wrapper (M.add x y env) e2)
-      | Loc(expr, _, _) as e1' ->
+      | Loc(_, _, _) as e1' ->
           let e2' = beta_wrapper env e2 in
           Let((x, t), e1', e2'))
   | LetRec({ name = xt; args = yts; body = e1 }, e2) ->

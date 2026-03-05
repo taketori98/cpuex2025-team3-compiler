@@ -37,9 +37,9 @@ and fv = function (* 式に出現する（自由な）変数 (caml2html: knormal
   | Neg(x) | FNeg(x) -> S.singleton x
   | Add(x, y) | Sub(x, y) | Sll(x, y) | Sra(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Xor(x, y) | Get(x, y) -> S.of_list [x; y]
   | IfEq(x, y, e1, e2) | IfLE(x, y, e1, e2) -> S.add x (S.add y (S.union (fv_node e1) (fv_node e2)))
-  | Let((x, t), e1, e2) -> S.union (fv_node e1) (S.remove x (fv_node e2))
+  | Let((x, _), e1, e2) -> S.union (fv_node e1) (S.remove x (fv_node e2))
   | Var(x) -> S.singleton x
-  | LetRec({ name = (x, t); args = yts; body = e1 }, e2) ->
+  | LetRec({ name = (x, _); args = yts; body = e1 }, e2) ->
       let zs = S.diff (fv_node e1) (S.of_list (List.map fst yts)) in
       S.diff (S.union zs (fv_node e2)) (S.singleton x)
   | App(x, ys) -> S.of_list (x :: ys)
@@ -126,20 +126,20 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
         (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
             (fun y ->
               let n3', t3 = knormal_wrapper env n3 in
-              let n4', t4 = knormal_wrapper env n4 in
+              let n4', _ = knormal_wrapper env n4 in
               IfEq(x, y, n3', n4'), t3))
   | Syntax.If(Loc(Syntax.LE(n1, n2), _, _), n3, n4) ->
       insert_let pos_start pos_end (knormal_wrapper env n1)
         (fun x -> insert_let pos_start pos_end (knormal_wrapper env n2)
             (fun y ->
               let n3', t3 = knormal_wrapper env n3 in
-              let n4', t4 = knormal_wrapper env n4 in
+              let n4', _ = knormal_wrapper env n4 in
               IfLE(x, y, n3', n4'), t3))
   | Syntax.If(n1, n2, n3) ->
     let new_expr = Syntax.If(make_node (Syntax.Eq(n1, make_node (Syntax.Bool(false)))), n3, n2) in
     knormal_applier env pos_start pos_end new_expr
   | Syntax.Let((x, t), n1, n2) ->
-      let n1', t1 = knormal_wrapper env n1 in
+      let n1', _ = knormal_wrapper env n1 in
       let n2', t2 = knormal_wrapper (M.add x t env) n2 in
       Let((x, t), n1', n2'), t2
   | Syntax.Var(x) when M.mem x env -> Var(x), M.find x env
@@ -150,7 +150,7 @@ and knormal_applier env pos_start pos_end = (* K正規化ルーチン本体 (cam
   | Syntax.LetRec({ Syntax.name = (x, t); Syntax.args = yts; Syntax.body = n1 }, n2) ->
       let env' = M.add x t env in
       let n2', t2 = knormal_wrapper env' n2 in
-      let n1', t1 = knormal_wrapper (M.add_list yts env') n1 in
+      let n1', _ = knormal_wrapper (M.add_list yts env') n1 in
       LetRec({ name = (x, t); args = yts; body = n1' }, n2'), t2
   | Syntax.App(Loc(Syntax.Var(f), _, _), n2s) when not (M.mem f env) -> (* 外部関数の呼び出し (caml2html: knormal_extfunapp) *)
       (match M.find f !Typing.extenv with
@@ -241,8 +241,6 @@ let f e = fst (knormal_wrapper M.empty e)
 
 (* K-normal形を出力する関数 *)
 let rec print_node indent n outchan =
-  let pad = String.make indent ' ' in
-  let default_indent = 2 in
   match n with
   | Loc(e, _, _) -> print_expr indent e outchan
   (* | Loc(e, pos_start, pos_end) ->

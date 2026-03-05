@@ -40,9 +40,9 @@ and fv = function
   | Neg(x) | FNeg(x) -> S.singleton x
   | Add(x, y) | Sub(x, y) | Sll(x, y) | Sra(x, y) | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FDiv(x, y) | Xor(x, y) | Get(x, y) -> S.of_list [x; y]
   | IfEq(x, y, e1, e2)| IfLE(x, y, e1, e2) -> S.add x (S.add y (S.union (fv_node e1) (fv_node e2)))
-  | Let((x, t), e1, e2) -> S.union (fv_node e1) (S.remove x (fv_node e2))
+  | Let((x, _), e1, e2) -> S.union (fv_node e1) (S.remove x (fv_node e2))
   | Var(x) -> S.singleton x
-  | MakeCls((x, t), { entry = l; actual_fv = ys }, e) -> S.remove x (S.union (S.of_list ys) (fv_node e))
+  | MakeCls((x, _), { entry = _; actual_fv = ys }, e) -> S.remove x (S.union (S.of_list ys) (fv_node e))
   | AppCls(x, ys) -> S.of_list (x :: ys)
   | AppDir(_, xs) | Tuple(xs) -> S.of_list xs
   | LetTuple(xts, y, e) -> S.add y (S.diff (fv_node e) (S.of_list (List.map fst xts)))

@@ -5,7 +5,7 @@ let threshold = ref 0 (* Mainで-inlineオプションによりセットされ�
 
 let rec size = function
   | IfEq(_, _, e1, e2) | IfLE(_, _, e1, e2)
-  | Let(_, e1, e2) | LetRec({ body = e1 }, e2) -> 1 + size (get_expr e1) + size (get_expr e2)
+  | Let(_, e1, e2) | LetRec({ name = _; args = _; body = e1; _ }, e2) -> 1 + size (get_expr e1) + size (get_expr e2)
   | LetTuple(_, _, e) -> 1 + size (get_expr e)
   | _ -> 1
 
@@ -25,7 +25,7 @@ and inline_expander env = function (* インライン展開ルーチン本体 (c
       Format.eprintf "inlining %s@." x;
       let env' =
         List.fold_left2
-          (fun env' (z, t) y -> M.add z y env')
+          (fun env' (z, _) y -> M.add z y env')
           M.empty
           zs
           ys in

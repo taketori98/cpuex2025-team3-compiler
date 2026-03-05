@@ -23,7 +23,7 @@ let rec deref_typ = function (* 型変数を中身でおきかえる関数 (caml
       r := Some(t');
       t'
   | t -> t
-let rec deref_id_typ (x, t) = (x, deref_typ t)
+let deref_id_typ (x, t) = (x, deref_typ t)
 
 let rec deref_node = function
   | Loc(e, pos1, pos2) -> Loc(deref_term e, pos1, pos2)
@@ -176,7 +176,7 @@ and type_infer env expr pos_start pos_end = (* 型推論ルーチン (caml2html:
         let (ty, pos) = type_wrapper (M.add_list yts env) e1 in
         unify_with_context (t, None) (Type.Fun(List.map snd yts, ty), pos) 2 node (Some("let rec function type mismatch; maybe occurr check failed"));
         fst (type_wrapper env e2)
-    | EFun(args, body) -> assert false (* 本来は除去されているべき *)
+    | EFun(_, _) -> assert false (* 本来はpre.mlで除去されているべき *)
     | App(e, es) -> (* 関数適用の型推論 *)
         let args_types = List.map (fun arg -> fst (type_wrapper env arg)) es in
         let (fun_types, fun_pos) = type_wrapper env e in

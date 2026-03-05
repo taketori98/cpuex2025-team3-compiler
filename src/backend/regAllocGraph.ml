@@ -4,13 +4,13 @@ open GraphColoring
 open Utility
 
 (* letを逆順に展開しリスト化 *)
-let rec flatten t =
+let flatten t =
   let rec aux acc = function
   | Ans(n) -> (List.rev acc), Ans(n)
   | Let((x, ty), n, t') -> aux (((x, ty), n) :: acc) t'
   in aux [] t
 
-let rec embed bindings ans =
+let embed bindings ans =
   List.fold_left (fun acc (xt, n) -> Let(xt, n, acc)) ans (List.rev bindings)
 
 (* call前後の変数・レジスタ間の移動 *)
@@ -93,14 +93,14 @@ and expand_exp dest exp pos_start pos_end =
 let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret = ty } =
   let t' = insert_reg_moves None t in
   (* レジスタから関数の仮引数へmove *)
-  let rec move_arg_from_reg regs args ty mv_func acc_t =
+  let move_arg_from_reg regs args ty mv_func acc_t =
     let _, result = List.fold_left (fun (i, acc) target ->
       (i + 1, Let((target, ty), make_node (mv_func(regs.(i))), acc))
     ) (0, acc_t) args
     in result
   in
   (* callee-save registerたちを仮変数に退避 *)
-  let rec move_store regs ty mv_func acc_t =
+  let move_store regs ty mv_func acc_t =
     List.fold_left (fun (acc_list, acc_t) reg ->
       let temp = Id.genid "callee-save" in
       ((temp, reg) :: acc_list,
@@ -117,7 +117,7 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
        (list, move_store saved_fregs Type.Float (fun x -> FMr(x)) acc_t))
   in
   (* callee-save registerを仮変数から復元 *)
-  let rec move_restore store_list ty mv_func acc_t =
+  let move_restore store_list ty mv_func acc_t =
     List.fold_left (fun acc (temp, reg) ->
       Let((reg, ty), make_node (mv_func(temp)), acc)
     ) acc_t store_list
