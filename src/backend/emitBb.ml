@@ -95,9 +95,9 @@ let op_str exp =
   | Li(_) -> "li"
   | FLi(_) -> "fli"
   | SetL(_) -> "setl"
-  | Mr(_) -> "mv"
+  | Mv(_) -> "mv"
   | Neg(_) -> "neg"
-  | FMr(_) -> "fmv"
+  | FMv(_) -> "fmv"
   | FNeg(_) -> "fneg"
   | FInv(_) -> "finv"
   | FHalf(_) -> "fhalf"
@@ -124,19 +124,18 @@ let op_str exp =
   | FAdd(_, _) -> "fadd"
   | FSub(_, _) -> "fsub"
   | FMul(_, _) -> "fmul"
-  | Lwz(_, _) -> "lw"
-  | Stw(_, _, _) -> "sw"
-  | Lfd(_, _) -> "flw"
-  | Stfd(_, _, _) -> "fsw"
+  | Lw(_, _) -> "lw"
+  | Sw(_, _, _) -> "sw"
+  | FLw(_, _) -> "flw"
+  | FSw(_, _, _) -> "fsw"
   | Read -> "read_int"
   | FRead -> "read_float"
   | Print(_) -> "print_char"
   | _ -> failwith "op_str: invalid operation"
 
 let generator bid oc dest node =
-  let Loc(exp, pos_start, pos_end) = node in
-  let start_line = pos_start.pos_lnum in
-  let end_line = pos_end.pos_lnum in
+  let Loc(exp, pos) = node in
+  let start_line, end_line = Pos.calculate_line pos in
   let line_msg =
     (* match (start_line, end_line) with
     | (s, e) when s = e ->
@@ -168,8 +167,8 @@ let generator bid oc dest node =
       print_code "flw" (Reg2Imm {rd = x; rs1 = reg_tmp; imm = 0}) (Some line_msg) oc
     | SetL(Id.L(y)) ->
       print_load_label x y oc
-    | Mr(y) | FMr(y) when x = y -> ()
-    | Mr(y) | Neg(y) | FMr(y) | FNeg(y)
+    | Mv(y) | FMv(y) when x = y -> ()
+    | Mv(y) | Neg(y) | FMv(y) | FNeg(y)
     | FInv(y) | FHalf(y) | FSqr(y) | FSqrt(y) | FAbs(y)
     | FIszero(y) | FIspos(y) | FIsneg(y) | Floor(y) | FToi(y) | ITof(y) ->
       print_code (op_str exp) (Reg2 {rd = x; rs1 = y}) (Some line_msg) oc
@@ -179,11 +178,11 @@ let generator bid oc dest node =
       print_code (op_str exp) (Reg2Imm {rd = x; rs1 = y; imm = z}) (Some line_msg) oc
     | FAdd(y, z) | FSub(y, z) | FMul(y, z) | FLess(y, z) ->
       print_code (op_str exp) (Reg3 {rd = x; rs1 = y; rs2 = z}) (Some line_msg) oc
-    | Lwz(y, C(z)) | Lfd(y, C(z)) ->
+    | Lw(y, C(z)) | FLw(y, C(z)) ->
       print_code (op_str exp) (Reg2Imm {rd = x; rs1 = y; imm = z}) (Some line_msg) oc
-    | Stw(y, z, C(w)) | Stfd(y, z, C(w)) ->
+    | Sw(y, z, C(w)) | FSw(y, z, C(w)) ->
       print_code (op_str exp) (Reg2Imm {rd = y; rs1 = z; imm = w}) (Some line_msg) oc
-    | Lwz(_, V(_)) | Lfd(_, V(_)) | Stw(_, _, V(_)) | Stfd(_, _, V(_)) ->
+    | Lw(_, V(_)) | FLw(_, V(_)) | Sw(_, _, V(_)) | FSw(_, _, V(_)) ->
       let msg = Printf.sprintf "emit: immediate required for %s" (op_str exp) in
       failwith msg
     | Read | FRead ->
@@ -233,7 +232,7 @@ let generator bid oc dest node =
     | Restore(_) ->
       (* 多分restoreも消えているはずだがemit.mlで別だったので別でチェック *)
       failwith "emit: restore detection in ans"
-    | IfEq(_, _, _, _) | IfLE(_, _, _, _) | IfGE(_, _, _, _) ->
+    | If(_, _, _, _, _) ->
       failwith "emit: unimplemented branch expr"
     | _ ->
       (* regAllocGraph.mlのmove_return_valで消えているはず? *)
@@ -277,7 +276,7 @@ and generator_block bid bb_map cfg oc target is_main =
       let dest =
         (* 最後がCallCls/CallDirならjal/jalr ra ...という形に、そうでなければ末尾呼び出し *)
         if is_main then (
-          let Loc(exp, _, _) = n in
+          let Loc(exp, _) = n in
           match exp with
           | CallCls(_, _, _) | CallDir(_, _, _) ->
             (match block.succ with
@@ -289,7 +288,7 @@ and generator_block bid bb_map cfg oc target is_main =
       in
       generator bid oc dest n;
       if dest = None then (
-        let Loc(exp, _, _) = n in
+        let Loc(exp, _) = n in
         match exp with
         | CallCls(_, _, _) | CallDir(_, _, _) -> is_terminate := true
         | _ -> ()

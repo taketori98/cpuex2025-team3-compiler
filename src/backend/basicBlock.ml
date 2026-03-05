@@ -114,22 +114,16 @@ let rec decompose_basic_t pred_bids current_bid current_body env = function
       [current_bid], (BlockMap.add current_bid block env)
     )
 and decompose_basic_node pred_bids current_bid current_body env xt = function
-  | Loc(e, _, _) ->
+  | Loc(e, _) ->
       decompose_basic pred_bids current_bid current_body env xt e
 and decompose_basic pred_bids current_bid current_body env xt = function
-  | Asm.IfEq (_, _, t1, t2) | Asm.IfLE (_, _, t1, t2) | Asm.IfGE (_, _, t1, t2) as e ->
+  | Asm.If(cond, x, y, t1, t2) ->
     incr sid_counter;
-    let instr =
-      match e with
-      | Asm.IfEq (x, y, _, _) -> Branch (Eq, x, y)
-      | Asm.IfLE (x, y, _, _) -> Branch (LE, x, y)
-      | Asm.IfGE (x, y, _, _) -> Branch (GE, x, y)
-      | _ -> failwith "unreachable"
-    in
+    let instr = Branch (cond, x, y) in
     let current_sid = !sid_counter in
     let t1, t2 =
       match xt with
-      | Some (xt') -> (concat t1 xt' (Ans(Asm.make_node Nop)), concat t2 xt' (Ans(Asm.make_node Nop)))
+      | Some (xt') -> (concat t1 xt' (Ans(make_dummy_node Nop)), concat t2 xt' (Ans(make_dummy_node Nop)))
       | None -> (t1, t2)
     in
     let branch1_bid = incr bid_counter; !bid_counter in

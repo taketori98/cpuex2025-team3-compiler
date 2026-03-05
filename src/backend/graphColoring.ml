@@ -61,9 +61,9 @@ let reset () =
 let get_move_src_dest instr =
   match instr with
   | Subst((x, _), n) ->
-    let Loc(exp, _, _) = n in
+    let Loc(exp, _) = n in
     (match exp with
-    | Mr(y) | FMr(y) -> (x, y)
+    | Mv(y) | FMv(y) -> (x, y)
     | _ -> failwith "not a move instruction")
   | _ -> failwith "not a move instruction"
 
@@ -399,9 +399,9 @@ let rewrite_program bb_map tyenv =
           let ty = M.find var state.tyenv in
           (* 後に命令が続く=Substの形で挿入するためにunit型のダミー変数を挿入 *)
           let dummy_var = Id.gentmp Type.Unit in
-          let Loc(exp, pos_start, pos_end) = n in
+          let Loc(exp, pos) = n in
           (match exp with
-          | Mr(y) | FMr(y) ->
+          | Mv(y) | FMv(y) ->
             (* 現在の命令をsaveに置き換え *)
             let save_target =
               match M.find_opt var state.save_map with
@@ -410,7 +410,7 @@ let rewrite_program bb_map tyenv =
             in
             (* yをsave_targetとしてsaveしたことをprint *)
             (* print_alloc "save_map updated: key %s, data %s at sid %d\n" save_target y sid; *)
-            let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(y, save_target), pos_start, pos_end)) in
+            let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(y, save_target), pos)) in
             save_instr, [],
             {
               save_map = M.add var save_target state.save_map;
@@ -425,7 +425,7 @@ let rewrite_program bb_map tyenv =
               | None -> Id.genid "spillsave"
             in
             incr sid_counter;
-            let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(newvar, save_target), pos_start, pos_end)) in
+            let save_instr = Subst((dummy_var, Type.Unit), Loc(Save(newvar, save_target), pos)) in
             Subst((newvar, ty), n), [(!sid_counter, save_instr)],
             {
               save_map = M.add var save_target state.save_map;
@@ -446,10 +446,10 @@ let rewrite_program bb_map tyenv =
         print_alloc "Processing use of variable %s\n" var;
         let restore_target = M.find var state.save_map in
         match cur_instr with
-        | Subst((x, ty), Loc(Mr(y), pos_start, pos_end))
-        | Subst((x, ty), Loc(FMr(y), pos_start, pos_end)) when y = var ->
+        | Subst((x, ty), Loc(Mv(y), pos))
+        | Subst((x, ty), Loc(FMv(y), pos)) when y = var ->
           (* 現在の命令をrestoreに置き換え *)
-          let restore_instr = Subst((x, ty), Loc(Restore(restore_target), pos_start, pos_end)) in
+          let restore_instr = Subst((x, ty), Loc(Restore(restore_target), pos)) in
           restore_instr, restores,
           {
             save_map = state.save_map;
@@ -457,12 +457,18 @@ let rewrite_program bb_map tyenv =
             tyenv = state.tyenv
           }
         | _ ->
+          let pos =
+            match cur_instr with
+            | Subst(_, Loc(_, pos)) -> pos
+            | Basic(Loc(_, pos)) -> pos
+            | _ -> Pos.make_dummy_pos ()
+          in
           let ty = M.find var state.tyenv in
           let newvar = Id.gentmp ty in
           (* print_alloc "Inserting restore for %s as %s\n" var newvar; *)
           incr sid_counter;
           (* 本来は適切なposを入れるべきだがpos周りが未整備なので一旦dummyで *)
-          let restore_instr = Subst((newvar, ty), make_node (Restore(restore_target))) in
+          let restore_instr = Subst((newvar, ty), Loc(Restore(restore_target), pos)) in
           let use_subst = M.add var newvar M.empty in
           subst_instr use_subst false cur_instr,
           (!sid_counter, restore_instr) :: restores,

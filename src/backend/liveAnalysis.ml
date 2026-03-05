@@ -5,7 +5,7 @@ open Utility
 let get_def_and_use instr =
   let def, use =
     let non_branch_result subst_target_list n =
-      let Loc(exp, _, _) = n in
+      let Loc(exp, _) = n in
       match exp with
       | CallCls(x, ys, zs) ->
         let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in

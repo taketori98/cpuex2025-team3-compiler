@@ -5,42 +5,35 @@ type if_cond = Eq | LE | GE
 type t =
   | Ans of node
   | Let of (Id.t * Type.t) * node * t
-and node = Loc of exp * (Lexing.position [@opaque]) * (Lexing.position [@opaque])
+and node = Loc of exp * Pos.position
 and exp =
   | Nop
   | Li of int
   | FLi of Id.l
   | SetL of Id.l
-  | Mr of Id.t
+  | Mv of Id.t
   | Neg of Id.t
   | Add of Id.t * id_or_imm
   | Sub of Id.t * id_or_imm
   | Xor of Id.t * id_or_imm
   | Slw of Id.t * id_or_imm
   | Srw of Id.t * id_or_imm
-  | Lwz of Id.t * id_or_imm
-  | Stw of Id.t * Id.t * id_or_imm
-  | FMr of Id.t
+  | Lw of Id.t * id_or_imm
+  | Sw of Id.t * Id.t * id_or_imm
+  | FMv of Id.t
   | FNeg of Id.t
   | FAdd of Id.t * Id.t
   | FSub of Id.t * Id.t
   | FMul of Id.t * Id.t
   | FInv of Id.t
-  | Lfd of Id.t * id_or_imm
-  | Stfd of Id.t * Id.t * id_or_imm
+  | FLw of Id.t * id_or_imm
+  | FSw of Id.t * Id.t * id_or_imm
   | Comment of string
-  (* virtual instructions *)
-  | IfEq of Id.t * Id.t * t * t
-  | IfLE of Id.t * Id.t * t * t
-  | IfGE of Id.t * Id.t * t * t
-  (* | IfFEq of Id.t * Id.t * t * t
-  | IfFLE of Id.t * Id.t * t * t *)
-  (* closure address, integer arguments, and float arguments *)
+  | If of if_cond * Id.t * Id.t * t * t
   | CallCls of Id.t * Id.t list * Id.t list
   | CallDir of Id.l * Id.t list * Id.t list
-  | Save of Id.t * Id.t (* レジスタ変数の値をスタック変数へ保存 *)
-  | Restore of Id.t (* スタック変数から値を復元 *)
-  (* 新たにハードウェア実装する命令たち *)
+  | Save of Id.t * Id.t
+  | Restore of Id.t
   | Read
   | FRead
   | Print of Id.t
@@ -105,7 +98,7 @@ val concat : t -> Id.t * Type.t -> t -> t
 
 val align : int -> int
 
-val make_node : exp -> node
+val make_dummy_node : exp -> node
 
 val subst_t : string M.t -> t -> t
 val subst_node : string M.t -> node -> node
