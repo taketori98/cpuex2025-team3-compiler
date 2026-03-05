@@ -2,6 +2,7 @@
 
 type id_or_imm = V of Id.t | C of int (* V:variable, C:constant *)
 [@@deriving show]
+
 type if_cond = Eq | LE | GE (* LEはble, bgtに対応 / isa的に不要だが一旦残しておく *)
 [@@deriving show]
 type t = (* 命令の列 (caml2html: sparcasm_t) *)
@@ -202,17 +203,19 @@ let rec subst_t subst_map t =
   match t with
   | Ans (node) -> Ans (subst_node subst_map node)
   | Let (xt, node, t) ->
-      Let (xt, subst_node subst_map node, subst_t subst_map t)
+    Let (xt, subst_node subst_map node, subst_t subst_map t)
 and subst_node subst_map node =
   let subst target subst_map =
     match M.find_opt target subst_map with
     | Some v -> v
     | None -> target
   in
-  let subst_vc target subst_map =
+  let subst_vc_normalized target subst_map =
     match target with
-    | V x -> V (subst x subst_map)
-    | C i -> C i
+    | V(x) ->
+      let x' = subst x subst_map in
+      if x' = reg_zero then C(0) else V(x')
+    | C(i) -> C(i)
   in
   let Loc(exp, pos) = node in
   let make_node exp = Loc(exp, pos) in
@@ -221,68 +224,68 @@ and subst_node subst_map node =
   | Mv (x) -> make_node (Mv (subst x subst_map))
   | Neg (x) -> make_node (Neg (subst x subst_map))
   | Add (x, y') ->
-      make_node (Add (subst x subst_map, subst_vc y' subst_map))
+    make_node (Add (subst x subst_map, subst_vc_normalized y' subst_map))
   | Sub (x, y') ->
-      make_node (Sub (subst x subst_map, subst_vc y' subst_map))
+    make_node (Sub (subst x subst_map, subst_vc_normalized y' subst_map))
   | Xor (x, y') ->
-      make_node (Xor (subst x subst_map, subst_vc y' subst_map))
+    make_node (Xor (subst x subst_map, subst_vc_normalized y' subst_map))
   | Slw (x, y') ->
-      make_node (Slw (subst x subst_map, subst_vc y' subst_map))
+    make_node (Slw (subst x subst_map, subst_vc_normalized y' subst_map))
   | Srw (x, y') ->
-      make_node (Srw (subst x subst_map, subst_vc y' subst_map))
+    make_node (Srw (subst x subst_map, subst_vc_normalized y' subst_map))
   | Lw (x, y') ->
-      make_node (Lw (subst x subst_map, subst_vc y' subst_map))
+    make_node (Lw (subst x subst_map, subst_vc_normalized y' subst_map))
   | Sw (x, y, z') ->
-      make_node (Sw (subst x subst_map, subst y subst_map, subst_vc z' subst_map))
+    make_node (Sw (subst x subst_map, subst y subst_map, subst_vc_normalized z' subst_map))
   | FMv (x) -> make_node (FMv (subst x subst_map))
   | FNeg (x) -> make_node (FNeg (subst x subst_map))
   | FAdd (x, y) ->
-      make_node (FAdd (subst x subst_map, subst y subst_map))
+    make_node (FAdd (subst x subst_map, subst y subst_map))
   | FSub (x, y) ->
-      make_node (FSub (subst x subst_map, subst y subst_map))
+    make_node (FSub (subst x subst_map, subst y subst_map))
   | FMul (x, y) ->
-      make_node (FMul (subst x subst_map, subst y subst_map))
+    make_node (FMul (subst x subst_map, subst y subst_map))
   | FInv (x) -> make_node (FInv (subst x subst_map))
   | FLw (x, y') ->
-      make_node (FLw (subst x subst_map, subst_vc y' subst_map))
+    make_node (FLw (subst x subst_map, subst_vc_normalized y' subst_map))
   | FSw (x, y, z') ->
-      make_node (FSw (subst x subst_map, subst y subst_map, subst_vc z' subst_map))
+    make_node (FSw (subst x subst_map, subst y subst_map, subst_vc_normalized z' subst_map))
   | If (cond, x, y, e1, e2) ->
-      make_node (If (cond, subst x subst_map, subst y subst_map, subst_t subst_map e1, subst_t subst_map e2))
+    make_node (If (cond, subst x subst_map, subst y subst_map, subst_t subst_map e1, subst_t subst_map e2))
   | CallCls (x, ys, zs) ->
-      make_node (CallCls (subst x subst_map, List.map (fun y -> subst y subst_map) ys, List.map (fun z -> subst z subst_map) zs))
+    make_node (CallCls (subst x subst_map, List.map (fun y -> subst y subst_map) ys, List.map (fun z -> subst z subst_map) zs))
   | CallDir (l, ys, zs) ->
-      make_node (CallDir (l, List.map (fun y -> subst y subst_map) ys, List.map (fun z -> subst z subst_map) zs))
+    make_node (CallDir (l, List.map (fun y -> subst y subst_map) ys, List.map (fun z -> subst z subst_map) zs))
   | Save (x, y) ->
-      (* yをスタック変数のままに *)
-      make_node (Save (subst x subst_map, y))
+    (* yをスタック変数のままに *)
+    make_node (Save (subst x subst_map, y))
   | Restore (x) ->
-      (* xをスタック変数のままに *)
-      make_node (Restore (x))
+    (* xをスタック変数のままに *)
+    make_node (Restore (x))
   | Print (x) ->
-      make_node (Print (subst x subst_map))
+    make_node (Print (subst x subst_map))
   | FHalf (x) ->
-      make_node (FHalf (subst x subst_map))
+    make_node (FHalf (subst x subst_map))
   | FSqr (x) ->
-      make_node (FSqr (subst x subst_map))
+    make_node (FSqr (subst x subst_map))
   | FSqrt (x) ->
-      make_node (FSqrt (subst x subst_map))
+    make_node (FSqrt (subst x subst_map))
   | FAbs (x) ->
-      make_node (FAbs (subst x subst_map))
+    make_node (FAbs (subst x subst_map))
   | FLess (x, y) ->
-      make_node (FLess (subst x subst_map, subst y subst_map))
+    make_node (FLess (subst x subst_map, subst y subst_map))
   | FIszero (x) ->
-      make_node (FIszero (subst x subst_map))
+    make_node (FIszero (subst x subst_map))
   | FIspos (x) ->
-      make_node (FIspos (subst x subst_map))
+    make_node (FIspos (subst x subst_map))
   | FIsneg (x) ->
-      make_node (FIsneg (subst x subst_map))
+    make_node (FIsneg (subst x subst_map))
   | Floor (x) ->
-      make_node (Floor (subst x subst_map))
+    make_node (Floor (subst x subst_map))
   | FToi (x) ->
-      make_node (FToi (subst x subst_map))
+    make_node (FToi (subst x subst_map))
   | ITof (x) ->
-      make_node (ITof (subst x subst_map))
+    make_node (ITof (subst x subst_map))
 
 (* asm出力用の関数 *)
 let rec print_t indent t outchan =
@@ -290,13 +293,13 @@ let rec print_t indent t outchan =
   let default_indent = 2 in
   match t with
   | Ans(exp) ->
-      Printf.fprintf outchan "%sAns\n" pad;
-      print_node (indent + default_indent) exp outchan
+    Printf.fprintf outchan "%sAns\n" pad;
+    print_node (indent + default_indent) exp outchan
   | Let((x, ty), exp, t) ->
-      Printf.fprintf outchan "%sLet (%s, %s) =\n" pad x (Type.display_type ty);
-      print_node (indent + default_indent) exp outchan;
-      Printf.fprintf outchan "%sin\n" pad;
-      print_t (indent + default_indent) t outchan
+    Printf.fprintf outchan "%sLet (%s, %s) =\n" pad x (Type.display_type ty);
+    print_node (indent + default_indent) exp outchan;
+    Printf.fprintf outchan "%sin\n" pad;
+    print_t (indent + default_indent) t outchan
 and print_node indent (Loc(exp, _)) outchan =
   print_exp indent exp outchan
 and print_exp indent exp outchan =
