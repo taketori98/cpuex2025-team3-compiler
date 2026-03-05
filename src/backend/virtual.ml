@@ -106,8 +106,8 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
   | Closure.AppCls(x, ys) ->
       let (int, float) = separate (List.map (fun y -> (y, M.find y env)) ys) in
       Ans(make_loc (CallCls(x, int, float)))
-  | Closure.AppDir(Id.L("min_caml_read_int"), [x]) -> Ans(make_loc (Read))
-  | Closure.AppDir(Id.L("min_caml_read_float"), [x]) -> Ans(make_loc (FRead))
+  | Closure.AppDir(Id.L("min_caml_read_int"), [_]) -> Ans(make_loc (Read))
+  | Closure.AppDir(Id.L("min_caml_read_float"), [_]) -> Ans(make_loc (FRead))
   | Closure.AppDir(Id.L("min_caml_print_char"), [x]) -> Ans(make_loc (Print x))
   | Closure.AppDir(Id.L("min_caml_fhalf"), [x]) -> Ans(make_loc (FHalf x))
   | Closure.AppDir(Id.L("min_caml_fsqr"), [x]) -> Ans(make_loc (FSqr x))
@@ -137,7 +137,7 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
               store))
   | Closure.LetTuple(xts, y, e2) ->
       let s = Closure.fv_node e2 in
-      let (offset, load) =
+      let (_, load) =
         expand
           xts
           (0, t_generator_wrapper (M.add_list xts env) e2)
@@ -176,7 +176,7 @@ and t_generator env pos_start pos_end = (* 式の仮想マシンコード生成 
 let func_generator { Closure.name = (Id.L(x), t); Closure.args = yts; Closure.formal_fv = zts; Closure.body = e } =
   let make_loc e = Loc(e, Lexing.dummy_pos, Lexing.dummy_pos) in
   let (int, float) = separate yts in
-  let (offset, load) =
+  let (_, load) =
     expand
       zts
       (4, t_generator_wrapper (M.add x t (M.add_list yts (M.add_list zts M.empty))) e)

@@ -65,6 +65,7 @@ let rec convert_lw_and_sw_t t =
     match t'' with
     | Ans(node') -> Let(xt, node', convert_lw_and_sw_t t')
     | Let(yt, node1, Ans(node2)) -> Let(yt, node1, Let(xt, node2, convert_lw_and_sw_t t'))
+    | _ -> failwith "unexpected pattern after converting lw/sw"
 and convert_lw_and_sw_node node =
   match node with
   | Loc(exp, pos_start, pos_end) ->

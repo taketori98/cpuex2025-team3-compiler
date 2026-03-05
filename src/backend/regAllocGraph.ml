@@ -163,7 +163,7 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
 
 
 let h fundef =
-  let { name = Id.L(x); args = ys; fargs = zs; body = t; ret = ty } = fundef in
+  let { name = Id.L(x); args = _; fargs = _; body = t; ret = ty } = fundef in
   let t' = insert_reg_moves_fun fundef in
   print_alloc "After insert_reg_moves_fun(%s):\n" x;
   apply_if_oc (print_t 0 t) !alloc_oc;

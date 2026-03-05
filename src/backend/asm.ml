@@ -188,7 +188,7 @@ let rec fv_exp = function
 and fv_node = function Loc(t, _, _) -> fv_exp t
 and fv = function
   | Ans(node) -> fv_node node
-  | Let((x, t), node, e) ->
+  | Let((x, _), node, e) ->
       fv_node node @ remove_and_uniq (S.singleton x) (fv e)
 let fv e = remove_and_uniq S.empty (fv e)
 

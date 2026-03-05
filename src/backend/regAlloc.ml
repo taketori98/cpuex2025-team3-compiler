@@ -40,19 +40,19 @@ and target_args src all n = function (* auxiliary function for Call *)
 type alloc_status = (* allocにおいてspillingがあったかどうかを表すデータ型 *)
   | Alloc of Id.t (* allocated register *)
   | Spill of Id.t (* spilled variable *)
-let rec alloc dest cont regenv x t =
+let try_alloc dest cont regenv x t =
   (* allocate a register or spill a variable *)
   assert (not (M.mem x regenv));
   let all =
     match t with
-    | Type.Unit -> ["%x0"] (* dummy *)
+    | Type.Unit -> [reg_zero] (* dummy *)
     | Type.Float -> allfregs
     | _ -> allregs in
-  if all = ["%x0"] then Alloc("%x0") else (* [XX] ad hoc optimization *)
+  if all = [reg_zero] then Alloc(reg_zero) else (* [XX] ad hoc optimization *)
   if is_reg x then Alloc(x) else
   let free = fv cont in
   try
-    let (c, prefer) = target_t x dest cont in
+    let (_, prefer) = target_t x dest cont in
     let live = (* 生きているレジスタ *)
       List.fold_left
         (fun live y ->
@@ -101,7 +101,7 @@ let rec alloc_t dest cont regenv = function (* 命令列のレジスタ割り当
       assert (not (M.mem x regenv));
       let cont' = concat e dest cont in
       let (e1', regenv1) = unspill xt cont' regenv node in
-      (match alloc dest cont' regenv1 x t with
+      (match try_alloc dest cont' regenv1 x t with
       | Spill(y) ->
           let r = M.find y regenv1 in
           let (e2', regenv2) = alloc_t dest cont (add x r (M.remove y regenv1)) e in
@@ -141,20 +141,20 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
   | FInv(x) -> (Ans(make_loc (FInv(find x Type.Float regenv))), regenv)
   | Lfd(x, y') -> (Ans(make_loc (Lfd(find x Type.Int regenv, find' y' regenv))), regenv)
   | Stfd(x, y, z') -> (Ans(make_loc (Stfd(find x Type.Float regenv, find y Type.Int regenv, find' z' regenv))), regenv)
-  | IfEq(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfEq(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
-  | IfLE(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfLE(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
-  | IfGE(x, y, e1, e2) as exp -> alloc_exp_if dest cont regenv exp (fun e1' e2' -> IfGE(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
-  | CallCls(x, ys, zs) as exp ->
+  | IfEq(x, y, e1, e2) -> alloc_exp_if dest cont regenv (fun e1' e2' -> IfEq(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
+  | IfLE(x, y, e1, e2) -> alloc_exp_if dest cont regenv (fun e1' e2' -> IfLE(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
+  | IfGE(x, y, e1, e2) -> alloc_exp_if dest cont regenv (fun e1' e2' -> IfGE(find x Type.Int regenv, find y Type.Int regenv, e1', e2')) e1 e2 pos_start pos_end
+  | CallCls(x, ys, zs) ->
       if List.length ys > Array.length regs - 2 || List.length zs > Array.length fregs - 1 then
         failwith (Format.sprintf "cannot allocate registers for arugments to %s" x)
       else
-        alloc_exp_call dest cont regenv exp (fun ys zs -> CallCls(find x Type.Int regenv, ys, zs)) ys zs pos_start pos_end
-  | CallDir(Id.L(x), ys, zs) as exp ->
+        alloc_exp_call dest cont regenv (fun ys zs -> CallCls(find x Type.Int regenv, ys, zs)) ys zs pos_start pos_end
+  | CallDir(Id.L(x), ys, zs) ->
       if List.length ys > Array.length regs - 1 || List.length zs > Array.length fregs - 1 then
         failwith (Format.sprintf "cannot allocate registers for arugments to %s" x)
       else
-        alloc_exp_call dest cont regenv exp (fun ys zs -> CallDir(Id.L(x), ys, zs)) ys zs pos_start pos_end
-  | Save(x, y) -> assert false
+        alloc_exp_call dest cont regenv (fun ys zs -> CallDir(Id.L(x), ys, zs)) ys zs pos_start pos_end
+  | Save(_, _) -> assert false
   | Print(x) -> (Ans(make_loc (Print(find x Type.Int regenv))), regenv)
   | FHalf(x) -> (Ans(make_loc (FHalf(find x Type.Float regenv))), regenv)
   | FSqr(x) -> (Ans(make_loc (FSqr(find x Type.Float regenv))), regenv)
@@ -167,7 +167,7 @@ and alloc_exp dest cont regenv pos_start pos_end = (* 各命令のレジスタ�
   | Floor(x) -> (Ans(make_loc (Floor(find x Type.Float regenv))), regenv)
   | FToi(x) -> (Ans(make_loc (FToi(find x Type.Float regenv))), regenv)
   | ITof(x) -> (Ans(make_loc (ITof(find x Type.Int regenv))), regenv)
-and alloc_exp_if dest cont regenv exp constr e1 e2 pos_start pos_end = (* ifのレジスタ割り当て (caml2html: regalloc_if) *)
+and alloc_exp_if dest cont regenv constr e1 e2 pos_start pos_end = (* ifのレジスタ割り当て (caml2html: regalloc_if) *)
   let (e1', regenv1) = alloc_t dest cont regenv e1 in
   let (e2', regenv2) = alloc_t dest cont regenv e2 in
   let regenv' = (* 両方に共通のレジスタ変数だけ利用 *)
@@ -189,7 +189,7 @@ and alloc_exp_if dest cont regenv exp constr e1 e2 pos_start pos_end = (* ifの�
      (Ans(Loc((constr e1' e2'), pos_start, pos_end)))
      (fv cont),
    regenv')
-and alloc_exp_call dest cont regenv exp constr ys zs pos_start pos_end = (* 関数呼び出しのレジスタ割り当て (caml2html: regalloc_call) *)
+and alloc_exp_call dest cont regenv constr ys zs pos_start pos_end = (* 関数呼び出しのレジスタ割り当て (caml2html: regalloc_call) *)
   (List.fold_left
      (fun e x ->
        if x = fst dest || not (M.mem x regenv) then e else
@@ -202,7 +202,7 @@ and alloc_exp_call dest cont regenv exp constr ys zs pos_start pos_end = (* 関�
 
 let alloc_fun { name = Id.L(x); args = ys; fargs = zs; body = e; ret = t } = (* 関数のレジスタ割り当て (caml2html: regalloc_h) *)
   let regenv = M.add x reg_cl M.empty in
-  let (i, arg_regs, regenv) =
+  let (_, arg_regs, regenv) =
     List.fold_left
       (fun (i, arg_regs, regenv) y ->
         let r = regs.(i) in
@@ -212,7 +212,7 @@ let alloc_fun { name = Id.L(x); args = ys; fargs = zs; body = e; ret = t } = (* 
           M.add y r regenv)))
       (0, [], regenv)
       ys in
-  let (d, farg_regs, regenv) =
+  let (_, farg_regs, regenv) =
     List.fold_left
       (fun (d, farg_regs, regenv) z ->
         let fr = fregs.(d) in
@@ -227,11 +227,11 @@ let alloc_fun { name = Id.L(x); args = ys; fargs = zs; body = e; ret = t } = (* 
     | Type.Unit -> Id.gentmp Type.Unit
     | Type.Float -> fregs.(0)
     | _ -> regs.(0) in
-  let (e', regenv') = alloc_t (a, t) (Ans(Loc(Mr(a), Lexing.dummy_pos, Lexing.dummy_pos))) regenv e in
+  let (e', _) = alloc_t (a, t) (Ans(Loc(Mr(a), Lexing.dummy_pos, Lexing.dummy_pos))) regenv e in
   { name = Id.L(x); args = arg_regs; fargs = farg_regs; body = e'; ret = t }
 
 let f (Prog(data, fundefs, e)) = (* プログラム全体のレジスタ割り当て (caml2html: regalloc_f) *)
   Format.eprintf "register allocation: may take some time (up to a few minutes, depending on the size of functions)@.";
   let fundefs' = List.map alloc_fun fundefs in
-  let e', regenv' = alloc_t (Id.gentmp Type.Unit, Type.Unit) (Ans(Loc(Nop, Lexing.dummy_pos, Lexing.dummy_pos))) M.empty e in
+  let e', _ = alloc_t (Id.gentmp Type.Unit, Type.Unit) (Ans(Loc(Nop, Lexing.dummy_pos, Lexing.dummy_pos))) M.empty e in
   Prog(data, fundefs', e')
