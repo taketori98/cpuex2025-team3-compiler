@@ -31,10 +31,10 @@ let expand xts ini addf addi =
     (fun (offset, acc) x ty ->
       (offset + 4, addi x ty offset acc))
 
-let rec t_generator_wrapper env = function
+let rec t_generator_wrapper env loop_env = function
   | Closure.Loc(e, pos) ->
-      t_generator env pos e
-and t_generator env pos = (* 式の仮想マシンコード生成 (caml2html: virtual_g) *)
+      t_generator env loop_env pos e
+and t_generator env loop_env pos = (* 式の仮想マシンコード生成 (caml2html: virtual_g) *)
   let make_node e = Loc(e, pos) in
   function
   | Closure.Unit -> Ans(make_node (Nop))
@@ -65,20 +65,20 @@ and t_generator env pos = (* 式の仮想マシンコード生成 (caml2html: vi
   | Closure.Xor(x, y) -> Ans(make_node (Xor(x, V(y))))
   | Closure.IfEq(x, y, n1, n2) ->
       (match M.find x env with
-      | Type.Bool | Type.Int -> Ans(make_node (If(Eq, x, y, t_generator_wrapper env n1, t_generator_wrapper env n2)))
+      | Type.Bool | Type.Int -> Ans(make_node (If(Eq, x, y, t_generator_wrapper env loop_env n1, t_generator_wrapper env loop_env n2)))
       | _ -> failwith "equality supported only for bool, int")
   | Closure.IfLE(x, y, n1, n2) ->
       (match M.find x env with
-      | Type.Bool | Type.Int -> Ans(make_node (If(GE, y, x, t_generator_wrapper env n1, t_generator_wrapper env n2)))
+      | Type.Bool | Type.Int -> Ans(make_node (If(GE, y, x, t_generator_wrapper env loop_env n1, t_generator_wrapper env loop_env n2)))
       | Type.Float ->
         (* flessでx<yが成り立つか見る。成り立つときは1。 *)
         let z = Id.genid "t" in
         Let((z, Type.Int), make_node (FLess(x, y)),
-            Ans(make_node (If(Eq, z, reg_zero, t_generator_wrapper env n2, t_generator_wrapper env n1))))
+            Ans(make_node (If(Eq, z, reg_zero, t_generator_wrapper env loop_env n2, t_generator_wrapper env loop_env n1))))
       | _ -> failwith "inequality supported only for bool, int, and float")
   | Closure.Let((x, ty), n1, n2) ->
-      let t1 = t_generator_wrapper env n1 in
-      let t2 = t_generator_wrapper (M.add x ty env) n2 in
+      let t1 = t_generator_wrapper env loop_env n1 in
+      let t2 = t_generator_wrapper (M.add x ty env) loop_env n2 in
       concat t1 (x, ty) t2
   | Closure.Var(x) ->
       (match M.find x env with
@@ -87,7 +87,7 @@ and t_generator env pos = (* 式の仮想マシンコード生成 (caml2html: vi
       | _ -> Ans(make_node (Mv(x))))
   | Closure.MakeCls((x, ty), { Closure.entry = l; Closure.actual_fv = ys }, n2) -> (* クロージャの生成 (caml2html: virtual_makecls) *)
       (* Closureのアドレスをセットしてから、自由変数の値をストア *)
-      let n2' = t_generator_wrapper (M.add x ty env) n2 in
+      let n2' = t_generator_wrapper (M.add x ty env) loop_env n2 in
       let offset, store_fv =
         expand
           (List.map (fun y -> (y, M.find y env)) ys)
@@ -137,7 +137,7 @@ and t_generator env pos = (* 式の仮想マシンコード生成 (caml2html: vi
       let (_, load) =
         expand
           xts
-          (0, t_generator_wrapper (M.add_list xts env) n2)
+          (0, t_generator_wrapper (M.add_list xts env) loop_env n2)
           (fun x offset load ->
             if not (S.mem x s) then load else (* [XX] a little ad hoc optimization *)
             fletd(x, make_node (FLw(y, C(offset))), load))
@@ -168,6 +168,35 @@ and t_generator env pos = (* 式の仮想マシンコード生成 (caml2html: vi
               Ans(make_node (Sw(z, x, V(offset)))))
       | _ -> assert false)
   | Closure.ExtArray(Id.L(x)) -> Ans(make_node (SetL(Id.L("min_caml_" ^ x))))
+  | Closure.Loop(args, inits, body) ->
+    if List.length args <> List.length inits then
+      failwith "loop arguments and initial values length mismatch";
+    let loop_label = Id.L(Id.genid "loop") in
+    let body_env = M.add_list args env in
+    let body_t = t_generator_wrapper body_env (Some(loop_label, args)) body in
+    let loop_node = Ans(make_node (LoopHeader(loop_label, body_t))) in
+    List.fold_right2
+      (fun (arg, ty) init acc ->
+        Let((arg, ty), make_node (if ty = Type.Float then FMv(init) else Mv(init)), acc))
+      args inits loop_node
+  | Closure.Continue(nexts) ->
+    let (loop_label, args) =
+      match loop_env with
+      | Some loop -> loop
+      | None -> failwith "continue used outside of loop"
+    in
+    if List.length nexts <> List.length args then
+      failwith "continue arguments length mismatch";
+    let temps = List.map (fun (_, ty) -> (Id.genid "tmp", ty)) args in
+    let jump_node = Ans(make_node (Jump(loop_label))) in
+    List.fold_right2
+      (fun x (temp, ty) acc ->
+        Let((temp, ty), make_node (if ty = Type.Float then FMv(x) else Mv(x)), acc))
+        nexts temps
+      (List.fold_right2
+        (fun (arg, ty) (temp, _) acc ->
+          Let((arg, ty), make_node (if ty = Type.Float then FMv(temp) else Mv(temp)), acc))
+        args temps jump_node)
 
 (* 関数の仮想マシンコード生成 (caml2html: virtual_h) *)
 let func_generator { Closure.name = (Id.L(x), ty); Closure.args = yts; Closure.formal_fv = zts; Closure.body = n } =
@@ -175,7 +204,7 @@ let func_generator { Closure.name = (Id.L(x), ty); Closure.args = yts; Closure.f
   let (_, load) =
     expand
       zts
-      (4, t_generator_wrapper (M.add x ty (M.add_list yts (M.add_list zts M.empty))) n)
+      (4, t_generator_wrapper (M.add x ty (M.add_list yts (M.add_list zts M.empty))) None n)
       (fun z offset load -> fletd(z, make_dummy_node (FLw(x, C(offset))), load))
       (fun z ty offset load -> Let((z, ty), make_dummy_node (Lw(x, C(offset))), load)) in
   match ty with
@@ -187,5 +216,5 @@ let func_generator { Closure.name = (Id.L(x), ty); Closure.args = yts; Closure.f
 let f (Closure.Prog(fundefs, n)) =
   data := [];
   let fundefs = List.map func_generator fundefs in
-  let t = t_generator_wrapper M.empty n in
+  let t = t_generator_wrapper M.empty None n in
   Prog(!data, fundefs, t)

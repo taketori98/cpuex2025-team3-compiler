@@ -48,6 +48,8 @@ and exp =
   | Floor of Id.t
   | FToi of Id.t
   | ITof of Id.t
+  | LoopHeader of Id.l * t
+  | Jump of Id.l
 [@@deriving show]
 type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret : Type.t }
 [@@deriving show]

@@ -54,6 +54,9 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
   | Floor of Id.t
   | FToi of Id.t
   | ITof of Id.t
+  (* ループ関係 *)
+  | LoopHeader of Id.l * t
+  | Jump of Id.l
 [@@deriving show]
 type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret : Type.t }
 [@@deriving show]
@@ -174,12 +177,13 @@ let rec remove_and_uniq xs = function
 let fv_id_or_imm = function V(x) -> [x] | _ -> []
 
 let rec fv_exp = function
-  | Nop | Li(_) | FLi(_) | Read | FRead | SetL(_) | Comment(_) | Restore(_) -> []
+  | Nop | Li(_) | FLi(_) | Read | FRead | SetL(_) | Comment(_) | Restore(_) | Jump(_) -> []
   | Mv(x) | Neg(x) | FMv(x) | FNeg(x) | Print(x) | FInv(x) | FHalf(x) | FSqr(x) | FSqrt(x) | FAbs(x) |  FIszero(x) | FIspos(x) | FIsneg(x) | Floor(x) | FToi(x) | ITof(x) | Save(x, _) -> [x]
   | Add(x, y') | Sub(x, y') | Xor(x, y') | Slw(x, y') | Srw(x, y') | Lw(x, y') | FLw(x, y') -> x :: fv_id_or_imm y'
   | Sw(x, y, z') | FSw(x, y, z') -> x :: y :: fv_id_or_imm z'
   | FAdd(x, y) | FSub(x, y) | FMul(x, y) | FLess(x, y) -> [x; y]
-  | If(_, x, y, e1, e2) ->  x :: y :: remove_and_uniq S.empty (fv e1 @ fv e2) (* uniq here just for efficiency *)
+  | If(_, x, y, t1, t2) ->  x :: y :: remove_and_uniq S.empty (fv t1 @ fv t2) (* uniq here just for efficiency *)
+  | LoopHeader(_, t) -> fv t
   | CallCls(x, ys, zs) -> x :: ys @ zs
   | CallDir(_, ys, zs) -> ys @ zs
 and fv_node = function Loc(n, _) -> fv_exp n
@@ -220,7 +224,7 @@ and subst_node subst_map node =
   let Loc(exp, pos) = node in
   let make_node exp = Loc(exp, pos) in
   match exp with
-  | Nop | Li (_) | FLi(_) | Read | FRead | SetL(_) | Comment(_) -> node
+  | Nop | Li (_) | FLi(_) | Read | FRead | SetL(_) | Comment(_) | Jump(_) -> node
   | Mv (x) -> make_node (Mv (subst x subst_map))
   | Neg (x) -> make_node (Neg (subst x subst_map))
   | Add (x, y') ->
@@ -250,8 +254,8 @@ and subst_node subst_map node =
     make_node (FLw (subst x subst_map, subst_vc_normalized y' subst_map))
   | FSw (x, y, z') ->
     make_node (FSw (subst x subst_map, subst y subst_map, subst_vc_normalized z' subst_map))
-  | If (cond, x, y, e1, e2) ->
-    make_node (If (cond, subst x subst_map, subst y subst_map, subst_t subst_map e1, subst_t subst_map e2))
+  | If (cond, x, y, t1, t2) ->
+    make_node (If (cond, subst x subst_map, subst y subst_map, subst_t subst_map t1, subst_t subst_map t2))
   | CallCls (x, ys, zs) ->
     make_node (CallCls (subst x subst_map, List.map (fun y -> subst y subst_map) ys, List.map (fun z -> subst z subst_map) zs))
   | CallDir (l, ys, zs) ->
@@ -286,6 +290,8 @@ and subst_node subst_map node =
     make_node (FToi (subst x subst_map))
   | ITof (x) ->
     make_node (ITof (subst x subst_map))
+  | LoopHeader (l, t) ->
+    make_node (LoopHeader (l, subst_t subst_map t))
 
 (* asm出力用の関数 *)
 let rec print_t indent t outchan =
@@ -368,6 +374,10 @@ and print_exp indent exp outchan =
   | Floor(x) -> Printf.fprintf outchan "%sFloor %s\n" pad x
   | FToi(x) -> Printf.fprintf outchan "%sFToi %s\n" pad x
   | ITof(x) -> Printf.fprintf outchan "%sITof %s\n" pad x
+  | LoopHeader(Id.L(l), t) ->
+      Printf.fprintf outchan "%sLoopHeader %s:\n" pad l;
+      print_t (indent + default_indent) t outchan
+  | Jump(Id.L(l)) -> Printf.fprintf outchan "%sJump %s\n" pad l
 
 let print_fundef indent { name = Id.L(l); args = xs; fargs = ys; body = e; ret = t } outchan =
   let pad = String.make indent ' ' in
