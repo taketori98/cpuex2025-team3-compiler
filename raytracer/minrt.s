@@ -24,109 +24,109 @@ create_float_array_cont:
 	j	create_float_array_loop
 	.data
 	.align 2
-l.6815:	 # 3.141593
+l.6804:	 # 3.141593
 	.word	1078530011
 	.align 2
-l.6811:	 # 128.000000
+l.6800:	 # 128.000000
 	.word	1124073472
 	.align 2
-l.6778:	 # 0.900000
+l.6767:	 # 0.900000
 	.word	1063675494
 	.align 2
-l.6777:	 # 0.200000
+l.6766:	 # 0.200000
 	.word	1045220557
 	.align 2
-l.6675:	 # 150.000000
+l.6664:	 # 150.000000
 	.word	1125515264
 	.align 2
-l.6672:	 # -150.000000
+l.6661:	 # -150.000000
 	.word	-1021968384
 	.align 2
-l.6656:	 # 0.100000
+l.6645:	 # 0.100000
 	.word	1036831949
 	.align 2
-l.6653:	 # -2.000000
+l.6642:	 # -2.000000
 	.word	-1073741824
 	.align 2
-l.6651:	 # 0.003906
+l.6640:	 # 0.003906
 	.word	998244352
 	.align 2
-l.6629:	 # 20.000000
+l.6618:	 # 20.000000
 	.word	1101004800
 	.align 2
-l.6628:	 # 0.050000
+l.6617:	 # 0.050000
 	.word	1028443341
 	.align 2
-l.6624:	 # 0.250000
+l.6613:	 # 0.250000
 	.word	1048576000
 	.align 2
-l.6619:	 # 10.000000
+l.6608:	 # 10.000000
 	.word	1092616192
 	.align 2
-l.6614:	 # 0.300000
+l.6603:	 # 0.300000
 	.word	1050253722
 	.align 2
-l.6613:	 # 255.000000
+l.6602:	 # 255.000000
 	.word	1132396544
 	.align 2
-l.6612:	 # 0.500000
+l.6601:	 # 0.500000
 	.word	1056964608
 	.align 2
-l.6611:	 # 0.150000
+l.6600:	 # 0.150000
 	.word	1041865114
 	.align 2
-l.6606:	 # 3.141593
+l.6595:	 # 3.141593
 	.word	1078530011
 	.align 2
-l.6605:	 # 30.000000
+l.6594:	 # 30.000000
 	.word	1106247680
 	.align 2
-l.6603:	 # 15.000000
+l.6592:	 # 15.000000
 	.word	1097859072
 	.align 2
-l.6602:	 # 0.000100
+l.6591:	 # 0.000100
 	.word	953267991
 	.align 2
-l.6559:	 # 100000000.000000
+l.6548:	 # 100000000.000000
 	.word	1287568416
 	.align 2
-l.6555:	 # 1000000000.000000
+l.6544:	 # 1000000000.000000
 	.word	1315859240
 	.align 2
-l.6535:	 # -0.100000
+l.6524:	 # -0.100000
 	.word	-1110651699
 	.align 2
-l.6522:	 # 0.010000
+l.6511:	 # 0.010000
 	.word	1008981770
 	.align 2
-l.6521:	 # -0.200000
+l.6510:	 # -0.200000
 	.word	-1102263091
 	.align 2
-l.6284:	 # -200.000000
+l.6273:	 # -200.000000
 	.word	-1018691584
 	.align 2
-l.6282:	 # 200.000000
+l.6271:	 # 200.000000
 	.word	1128792064
 	.align 2
-l.6278:	 # 0.017453
+l.6267:	 # 0.017453
 	.word	1016003125
 	.align 2
-l.6193:	 # -1.000000
+l.6182:	 # -1.000000
 	.word	-1082130432
 	.align 2
-l.6186:	 # 0.437500
+l.6177:	 # 0.437500
 	.word	1054867456
 	.align 2
-l.6183:	 # 2.437500
+l.6175:	 # 2.437500
 	.word	1075576832
 	.align 2
-l.6172:	 # 1.570796
+l.6169:	 # 1.570796
 	.word	1070141403
 	.align 2
-l.6169:	 # 0.785398
+l.6167:	 # 0.785398
 	.word	1061752795
 	.align 2
-l.6166:	 # 6.283185
+l.6165:	 # 6.283185
 	.word	1086918619
 	.align 2
 l.6163:	 # 0.000000
@@ -259,51 +259,46 @@ normalize.2484:
 	la	tmp, l.6163
 	flw	f1, 0(tmp)	! line 28
 	fless	t0, f1, f0	! line 28-30
-	li	t1, 0	! line 28-30
-	bne	t0, t1, beq_else.8865	! line 28-30
-	la	tmp, l.6166
+	bne	t0, zero, beq_else.8854	! line 28-30
+	la	tmp, l.6165
 	flw	f1, 0(tmp)	! line 28
 	fadd	f0, f1, f0	! line 28
 	jal	%zero, 	normalize.2484	! line 28
-beq_else.8865:
-	la	tmp, l.6166
+beq_else.8854:
+	la	tmp, l.6165
 	flw	f1, 0(tmp)	! line 29
 	fless	t0, f1, f0	! line 29-30
-	li	t1, 0	! line 29-30
-	bne	t0, t1, beq_else.8866	! line 29-30
+	bne	t0, zero, beq_else.8855	! line 29-30
 	ret
-beq_else.8866:
+beq_else.8855:
 	fsub	f0, f0, f1	! line 29
 	jal	%zero, 	normalize.2484	! line 29
 sin_reduce_to_pi_quarter.2486:
-	la	tmp, l.6169
+	la	tmp, l.6167
 	flw	f1, 0(tmp)	! line 33
 	fless	t0, f0, f1	! line 33-34
-	li	t1, 0	! line 33-34
-	bne	t0, t1, beq_else.8867	! line 33-34
-	la	tmp, l.6172
+	bne	t0, zero, beq_else.8856	! line 33-34
+	la	tmp, l.6169
 	flw	f1, 0(tmp)	! line 33
 	fsub	f0, f1, f0	! line 33
 	jal	%zero, 	cos_taylor.2480	! line 33
-beq_else.8867:
+beq_else.8856:
 	jal	%zero, 	sin_taylor.2478	! line 34
 sin_reduce_to_pi_half.2488:
 	flw	f1, 8(t6)	! line 0
-	la	tmp, l.6172
+	la	tmp, l.6169
 	flw	f2, 0(tmp)	! line 37
 	fless	t0, f0, f2	! line 37-38
-	li	t1, 0	! line 37-38
-	bne	t0, t1, beq_else.8868	! line 37-38
+	bne	t0, zero, beq_else.8857	! line 37-38
 	fsub	f0, f1, f0	! line 37
 	jal	%zero, 	sin_reduce_to_pi_quarter.2486	! line 37
-beq_else.8868:
+beq_else.8857:
 	jal	%zero, 	sin_reduce_to_pi_quarter.2486	! line 38
 sin_reduce_to_pi.2490:
 	lw	t0, 12(t6)	! line 0
 	flw	f1, 8(t6)	! line 0
 	fless	t1, f0, f1	! line 41-42
-	li	t2, 0	! line 41-42
-	bne	t1, t2, beq_else.8869	! line 41-42
+	bne	t1, zero, beq_else.8858	! line 41-42
 	fsub	f0, f0, f1	! line 41
 	mv	tmp, ra	! line 41
 	mv	t6, t0	! line 41
@@ -316,7 +311,7 @@ sin_reduce_to_pi.2490:
 	mv	ra, tmp	! line 41
 	fneg	f0, f0	! line 41
 	ret
-beq_else.8869:
+beq_else.8858:
 	mv	t6, t0	! line 42
 	lw	tmp, 0(t6)	! line 42
 	jalr	%zero, tmp, 0	! line 42
@@ -334,24 +329,22 @@ sin.2492:
 	lw	tmp, 0(t6)	! line 46
 	jalr	%zero, tmp, 0	! line 46
 cos_reduce_to_pi_quarter.2494:
-	la	tmp, l.6169
+	la	tmp, l.6167
 	flw	f1, 0(tmp)	! line 49
 	fless	t0, f0, f1	! line 49-50
-	li	t1, 0	! line 49-50
-	bne	t0, t1, beq_else.8870	! line 49-50
-	la	tmp, l.6172
+	bne	t0, zero, beq_else.8859	! line 49-50
+	la	tmp, l.6169
 	flw	f1, 0(tmp)	! line 49
 	fsub	f0, f1, f0	! line 49
 	jal	%zero, 	sin_taylor.2478	! line 49
-beq_else.8870:
+beq_else.8859:
 	jal	%zero, 	cos_taylor.2480	! line 50
 cos_reduce_to_pi_half.2496:
 	flw	f1, 8(t6)	! line 0
-	la	tmp, l.6172
+	la	tmp, l.6169
 	flw	f2, 0(tmp)	! line 53
 	fless	t0, f0, f2	! line 53-54
-	li	t1, 0	! line 53-54
-	bne	t0, t1, beq_else.8871	! line 53-54
+	bne	t0, zero, beq_else.8860	! line 53-54
 	fsub	f0, f1, f0	! line 53
 	mv	tmp, ra	! line 53
 	subi	sp, sp, 8	! line 53
@@ -362,14 +355,13 @@ cos_reduce_to_pi_half.2496:
 	mv	ra, tmp	! line 53
 	fneg	f0, f0	! line 53
 	ret
-beq_else.8871:
+beq_else.8860:
 	jal	%zero, 	cos_reduce_to_pi_quarter.2494	! line 54
 cos_reduce_to_pi.2498:
 	flw	f1, 8(t6)	! line 0
 	lw	t6, 4(t6)	! line 0
 	fless	t0, f0, f1	! line 57-58
-	li	t1, 0	! line 57-58
-	bne	t0, t1, beq_else.8872	! line 57-58
+	bne	t0, zero, beq_else.8861	! line 57-58
 	fsub	f0, f0, f1	! line 57
 	mv	tmp, ra	! line 57
 	subi	sp, sp, 8	! line 57
@@ -381,7 +373,7 @@ cos_reduce_to_pi.2498:
 	mv	ra, tmp	! line 57
 	fneg	f0, f0	! line 57
 	ret
-beq_else.8872:
+beq_else.8861:
 	lw	tmp, 0(t6)	! line 58
 	jalr	%zero, tmp, 0	! line 58
 cos.2500:
@@ -398,12 +390,11 @@ cos.2500:
 	lw	tmp, 0(t6)	! line 62
 	jalr	%zero, tmp, 0	! line 62
 atan_reduce.2502:
-	la	tmp, l.6183
+	la	tmp, l.6175
 	flw	f1, 0(tmp)	! line 65
 	fless	t0, f0, f1	! line 65-67
-	li	t1, 0	! line 65-67
-	bne	t0, t1, beq_else.8873	! line 65-67
-	la	tmp, l.6172
+	bne	t0, zero, beq_else.8862	! line 65-67
+	la	tmp, l.6169
 	flw	f1, 0(tmp)	! line 65
 	la	tmp, l.6146
 	flw	f2, 0(tmp)	! line 65
@@ -420,13 +411,12 @@ atan_reduce.2502:
 	flw	f1, -4(sp)	! line 65
 	fsub	f0, f1, f0	! line 65
 	ret
-beq_else.8873:
-	la	tmp, l.6186
+beq_else.8862:
+	la	tmp, l.6177
 	flw	f1, 0(tmp)	! line 66
 	fless	t0, f0, f1	! line 66-67
-	li	t1, 0	! line 66-67
-	bne	t0, t1, beq_else.8874	! line 66-67
-	la	tmp, l.6169
+	bne	t0, zero, beq_else.8863	! line 66-67
+	la	tmp, l.6167
 	flw	f1, 0(tmp)	! line 66
 	la	tmp, l.6146
 	flw	f2, 0(tmp)	! line 66
@@ -445,14 +435,13 @@ beq_else.8873:
 	flw	f1, -8(sp)	! line 66
 	fadd	f0, f1, f0	! line 66
 	ret
-beq_else.8874:
+beq_else.8863:
 	jal	%zero, 	atan_taylor.2482	! line 67
 atan.2504:
 	la	tmp, l.6163
 	flw	f1, 0(tmp)	! line 70
 	fless	t0, f1, f0	! line 70-71
-	li	t1, 0	! line 70-71
-	bne	t0, t1, beq_else.8875	! line 70-71
+	bne	t0, zero, beq_else.8864	! line 70-71
 	fneg	f0, f0	! line 70
 	mv	tmp, ra	! line 70
 	subi	sp, sp, 8	! line 70
@@ -463,24 +452,24 @@ atan.2504:
 	mv	ra, tmp	! line 70
 	fneg	f0, f0	! line 70
 	ret
-beq_else.8875:
+beq_else.8864:
 	jal	%zero, 	atan_reduce.2502	! line 71
 convert_num_to_char.6006:
 	addi	t0, t0, 48	! line 78
 	ret
 rest.6008:
 	li	t3, 10	! line 80
-	blt	t1, t3, bge_else.8876	! line 80-84
+	blt	t1, t3, bge_else.8865	! line 80-84
 	addi	t0, t0, 1	! line 80
 	subi	t1, t1, 10	! line 80
 	jal	%zero, 	rest.6008	! line 80
-bge_else.8876:
+bge_else.8865:
 	li	t3, 0	! line 82-83
 	sw	t1, -4(sp)	! line 82-83
-	bne	t2, t3, beq_else.8877	! line 82-83
-	blt	t3, t0, bge_else.8879	! line 83
-	jal	%zero, bge_cont.8880	! line 83
-bge_else.8879:
+	bne	t2, t3, beq_else.8866	! line 82-83
+	blt	t3, t0, bge_else.8868	! line 83
+	jal	%zero, bge_cont.8869	! line 83
+bge_else.8868:
 	mv	tmp, ra	! line 83
 	subi	sp, sp, 8	! line 83
 	sw	tmp, 0(sp)	! line 83
@@ -489,9 +478,9 @@ bge_else.8879:
 	addi	sp, sp, 8	! line 83
 	mv	ra, tmp	! line 83
 	print_char t0	! line 83
-bge_cont.8880:
-	jal	%zero, beq_cont.8878	! line 82-83
-beq_else.8877:
+bge_cont.8869:
+	jal	%zero, beq_cont.8867	! line 82-83
+beq_else.8866:
 	mv	tmp, ra	! line 82
 	subi	sp, sp, 8	! line 82
 	sw	tmp, 0(sp)	! line 82
@@ -500,7 +489,7 @@ beq_else.8877:
 	addi	sp, sp, 8	! line 82
 	mv	ra, tmp	! line 82
 	print_char t0	! line 82
-beq_cont.8878:
+beq_cont.8867:
 	lw	t0, -4(sp)	! line 84
 	mv	tmp, ra	! line 84
 	subi	sp, sp, 8	! line 84
@@ -513,18 +502,18 @@ beq_cont.8878:
 	ret
 hundred.6012:
 	li	t3, 100	! line 87
-	blt	t1, t3, bge_else.8881	! line 87-90
+	blt	t1, t3, bge_else.8870	! line 87-90
 	li	t2, 1	! line 87
 	addi	t0, t0, 1	! line 87
 	subi	t1, t1, 100	! line 87
 	jal	%zero, 	hundred.6012	! line 87
-bge_else.8881:
+bge_else.8870:
 	li	t3, 0	! line 89
 	sw	t2, -4(sp)	! line 89
 	sw	t1, -8(sp)	! line 89
-	blt	t3, t0, bge_else.8882	! line 89
-	jal	%zero, bge_cont.8883	! line 89
-bge_else.8882:
+	blt	t3, t0, bge_else.8871	! line 89
+	jal	%zero, bge_cont.8872	! line 89
+bge_else.8871:
 	mv	tmp, ra	! line 89
 	subi	sp, sp, 16	! line 89
 	sw	tmp, 0(sp)	! line 89
@@ -533,7 +522,7 @@ bge_else.8882:
 	addi	sp, sp, 16	! line 89
 	mv	ra, tmp	! line 89
 	print_char t0	! line 89
-bge_cont.8883:
+bge_cont.8872:
 	li	t0, 0	! line 90
 	lw	t1, -8(sp)	! line 90
 	lw	t2, -4(sp)	! line 90
@@ -546,35 +535,35 @@ print_int.2506:
 sgn.2538:
 	fiszero	t0, f0	! line 20
 	li	t1, 0	! line 20-22
-	bne	t0, t1, beq_else.8884	! line 20-22
+	bne	t0, t1, beq_else.8873	! line 20-22
 	fispos	t0, f0	! line 21
 	li	t1, 0	! line 21-22
-	bne	t0, t1, beq_else.8885	! line 21-22
-	la	tmp, l.6193
+	bne	t0, t1, beq_else.8874	! line 21-22
+	la	tmp, l.6182
 	flw	f0, 0(tmp)	! line 22
 	ret
-beq_else.8885:
+beq_else.8874:
 	la	tmp, l.6146
 	flw	f0, 0(tmp)	! line 21
 	ret
-beq_else.8884:
+beq_else.8873:
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 20
 	ret
 fneg_cond.2540:
 	li	t1, 0	! line 27
-	bne	t0, t1, beq_else.8886	! line 27
+	bne	t0, t1, beq_else.8875	! line 27
 	fneg	f0, f0	! line 27
 	ret
-beq_else.8886:
+beq_else.8875:
 	ret
 add_mod5.2543:
 	add	t0, t0, t1	! line 32
 	li	t1, 5	! line 33
-	blt	t0, t1, bge_else.8887	! line 33
+	blt	t0, t1, bge_else.8876	! line 33
 	subi	t0, t0, 5	! line 33
 	ret
-bge_else.8887:
+bge_else.8876:
 	ret
 vecset.2546:
 	fsw	f0, 0(t0)	! line 42
@@ -610,24 +599,24 @@ vecunit_sgn.2559:
 	fsqrt	f0, f0	! line 72
 	fiszero	t2, f0	! line 73
 	li	t3, 0	! line 73
-	bne	t2, t3, beq_else.8891	! line 73
-	bne	t1, t3, beq_else.8893	! line 73
+	bne	t2, t3, beq_else.8880	! line 73
+	bne	t1, t3, beq_else.8882	! line 73
 	la	tmp, l.6146
 	flw	f1, 0(tmp)	! line 73
 	finv	f0, f0	! line 73
 	fmul	f0, f1, f0	! line 73
-	jal	%zero, beq_cont.8894	! line 73
-beq_else.8893:
-	la	tmp, l.6193
+	jal	%zero, beq_cont.8883	! line 73
+beq_else.8882:
+	la	tmp, l.6182
 	flw	f1, 0(tmp)	! line 73
 	finv	f0, f0	! line 73
 	fmul	f0, f1, f0	! line 73
-beq_cont.8894:
-	jal	%zero, beq_cont.8892	! line 73
-beq_else.8891:
+beq_cont.8883:
+	jal	%zero, beq_cont.8881	! line 73
+beq_else.8880:
 	la	tmp, l.6146
 	flw	f0, 0(tmp)	! line 73
-beq_cont.8892:
+beq_cont.8881:
 	flw	f1, 0(t0)	! line 74
 	fmul	f1, f1, f0	! line 74
 	fsw	f1, 0(t0)	! line 74
@@ -845,7 +834,7 @@ r_bright.2653:
 	flw	f0, 8(t0)	! line 428-429
 	ret
 rad.2655:
-	la	tmp, l.6278
+	la	tmp, l.6267
 	flw	f1, 0(tmp)	! line 436
 	fmul	f0, f0, f1	! line 436
 	ret
@@ -934,19 +923,19 @@ read_screen_settings.2657:
 	mv	ra, tmp	! line 452
 	flw	f1, -36(sp)	! line 454
 	fmul	f2, f1, f0	! line 454
-	la	tmp, l.6282
+	la	tmp, l.6271
 	flw	f3, 0(tmp)	! line 454
 	fmul	f2, f2, f3	! line 454
 	lw	t0, -20(sp)	! line 454
 	fsw	f2, 0(t0)	! line 454
-	la	tmp, l.6284
+	la	tmp, l.6273
 	flw	f2, 0(tmp)	! line 455
 	flw	f3, -40(sp)	! line 455
 	fmul	f2, f2, f3	! line 455
 	fsw	f2, 4(t0)	! line 455
 	flw	f2, -48(sp)	! line 456
 	fmul	f4, f1, f2	! line 456
-	la	tmp, l.6282
+	la	tmp, l.6271
 	flw	f5, 0(tmp)	! line 456
 	fmul	f4, f4, f5	! line 456
 	fsw	f4, 8(t0)	! line 456
@@ -1245,10 +1234,10 @@ read_nth_object.2664:
 	lw	t2, 4(t6)	! line 0
 	read_int t3	! line 538
 	li	t4, -1	! line 539
-	bne	t3, t4, beq_else.8904	! line 539-615
+	bne	t3, t4, beq_else.8893	! line 539-615
 	li	t0, 0	! line 615
 	ret
-beq_else.8904:
+beq_else.8893:
 	read_int t4	! line 541
 	read_int t5	! line 542
 	read_int t6	! line 543
@@ -1345,9 +1334,9 @@ beq_else.8904:
 	mv	ra, tmp	! line 566
 	li	t1, 0	! line 567
 	lw	t2, -28(sp)	! line 567-573
-	bne	t2, t1, beq_else.8905	! line 567-573
-	jal	%zero, beq_cont.8906	! line 567-573
-beq_else.8905:
+	bne	t2, t1, beq_else.8894	! line 567-573
+	jal	%zero, beq_cont.8895	! line 567-573
+beq_else.8894:
 	read_float f0	! line 569
 	sw	t0, -52(sp)	! line 569
 	mv	tmp, ra	! line 569
@@ -1379,15 +1368,15 @@ beq_else.8905:
 	mv	ra, tmp	! line 571
 	lw	t0, -52(sp)	! line 571
 	fsw	f0, 8(t0)	! line 571
-beq_cont.8906:
+beq_cont.8895:
 	li	t1, 2	! line 578
 	lw	t2, -24(sp)	! line 578
-	bne	t2, t1, beq_else.8907	! line 578
+	bne	t2, t1, beq_else.8896	! line 578
 	li	t1, 1	! line 578
-	jal	%zero, beq_cont.8908	! line 578
-beq_else.8907:
+	jal	%zero, beq_cont.8897	! line 578
+beq_else.8896:
 	lw	t1, -40(sp)	! line 578
-beq_cont.8908:
+beq_cont.8897:
 	li	t3, 4	! line 579
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 579
@@ -1430,11 +1419,11 @@ beq_cont.8908:
 	add	t5, t6, t5	! line 590
 	sw	t1, 0(t5)	! line 590
 	li	t1, 3	! line 592
-	bne	t4, t1, beq_else.8909	! line 592-605
+	bne	t4, t1, beq_else.8898	! line 592-605
 	flw	f0, 0(t2)	! line 595
 	fiszero	t1, f0	! line 596
 	li	t4, 0	! line 596
-	bne	t1, t4, beq_else.8911	! line 596
+	bne	t1, t4, beq_else.8900	! line 596
 	fsw	f0, -60(sp)	! line 596
 	mv	tmp, ra	! line 596
 	subi	sp, sp, 64	! line 596
@@ -1447,17 +1436,17 @@ beq_cont.8908:
 	fsqr	f1, f1	! line 596
 	finv	f1, f1	! line 596
 	fmul	f0, f0, f1	! line 596
-	jal	%zero, beq_cont.8912	! line 596
-beq_else.8911:
+	jal	%zero, beq_cont.8901	! line 596
+beq_else.8900:
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 596
-beq_cont.8912:
+beq_cont.8901:
 	lw	t0, -32(sp)	! line 596
 	fsw	f0, 0(t0)	! line 596
 	flw	f0, 4(t0)	! line 597
 	fiszero	t1, f0	! line 598
 	li	t2, 0	! line 598
-	bne	t1, t2, beq_else.8913	! line 598
+	bne	t1, t2, beq_else.8902	! line 598
 	fsw	f0, -64(sp)	! line 598
 	mv	tmp, ra	! line 598
 	subi	sp, sp, 72	! line 598
@@ -1470,17 +1459,17 @@ beq_cont.8912:
 	fsqr	f1, f1	! line 598
 	finv	f1, f1	! line 598
 	fmul	f0, f0, f1	! line 598
-	jal	%zero, beq_cont.8914	! line 598
-beq_else.8913:
+	jal	%zero, beq_cont.8903	! line 598
+beq_else.8902:
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 598
-beq_cont.8914:
+beq_cont.8903:
 	lw	t0, -32(sp)	! line 598
 	fsw	f0, 4(t0)	! line 598
 	flw	f0, 8(t0)	! line 599
 	fiszero	t1, f0	! line 600
 	li	t2, 0	! line 600
-	bne	t1, t2, beq_else.8915	! line 600
+	bne	t1, t2, beq_else.8904	! line 600
 	fsw	f0, -68(sp)	! line 600
 	mv	tmp, ra	! line 600
 	subi	sp, sp, 72	! line 600
@@ -1493,17 +1482,17 @@ beq_cont.8914:
 	fsqr	f1, f1	! line 600
 	finv	f1, f1	! line 600
 	fmul	f0, f0, f1	! line 600
-	jal	%zero, beq_cont.8916	! line 600
-beq_else.8915:
+	jal	%zero, beq_cont.8905	! line 600
+beq_else.8904:
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 600
-beq_cont.8916:
+beq_cont.8905:
 	lw	t0, -32(sp)	! line 600
 	fsw	f0, 8(t0)	! line 600
-	jal	%zero, beq_cont.8910	! line 592-605
-beq_else.8909:
+	jal	%zero, beq_cont.8899	! line 592-605
+beq_else.8898:
 	li	t1, 2	! line 602
-	bne	t4, t1, beq_else.8917	! line 602-605
+	bne	t4, t1, beq_else.8906	! line 602-605
 	lw	t1, -40(sp)	! line 604
 	xori	t1, t1, 1	! line 604
 	mv	tmp, ra	! line 604
@@ -1514,15 +1503,15 @@ beq_else.8909:
 	lw	tmp, 0(sp)	! line 604
 	addi	sp, sp, 72	! line 604
 	mv	ra, tmp	! line 604
-	jal	%zero, beq_cont.8918	! line 602-605
-beq_else.8917:
-beq_cont.8918:
-beq_cont.8910:
+	jal	%zero, beq_cont.8907	! line 602-605
+beq_else.8906:
+beq_cont.8907:
+beq_cont.8899:
 	li	t0, 0	! line 608
 	lw	t1, -28(sp)	! line 608-610
-	bne	t1, t0, beq_else.8919	! line 608-610
-	jal	%zero, beq_cont.8920	! line 608-610
-beq_else.8919:
+	bne	t1, t0, beq_else.8908	! line 608-610
+	jal	%zero, beq_cont.8909	! line 608-610
+beq_else.8908:
 	lw	t0, -32(sp)	! line 609
 	lw	t1, -52(sp)	! line 609
 	lw	t6, -4(sp)	! line 609
@@ -1534,16 +1523,16 @@ beq_else.8919:
 	lw	tmp, 0(sp)	! line 609
 	addi	sp, sp, 72	! line 609
 	mv	ra, tmp	! line 609
-beq_cont.8920:
+beq_cont.8909:
 	li	t0, 1	! line 612
 	ret
 read_object.2666:
 	lw	t1, 8(t6)	! line 0
 	lw	t2, 4(t6)	! line 0
 	li	t3, 60	! line 620
-	blt	t0, t3, bge_else.8921	! line 620-625
+	blt	t0, t3, bge_else.8910	! line 620-625
 	ret
-bge_else.8921:
+bge_else.8910:
 	sw	t6, -4(sp)	! line 621
 	sw	t2, -8(sp)	! line 621
 	sw	t0, -12(sp)	! line 621
@@ -1557,12 +1546,12 @@ bge_else.8921:
 	addi	sp, sp, 16	! line 621
 	mv	ra, tmp	! line 621
 	li	t1, 0	! line 621-624
-	bne	t0, t1, beq_else.8923	! line 621-624
+	bne	t0, t1, beq_else.8912	! line 621-624
 	lw	t0, -8(sp)	! line 624
 	lw	t1, -12(sp)	! line 624
 	sw	t1, 0(t0)	! line 624
 	ret
-beq_else.8923:
+beq_else.8912:
 	lw	t0, -12(sp)	! line 622
 	addi	t0, t0, 1	! line 622
 	lw	t6, -4(sp)	! line 622
@@ -1576,11 +1565,11 @@ read_all_object.2668:
 read_net_item.2670:
 	read_int t1	! line 636
 	li	t2, -1	! line 637
-	bne	t1, t2, beq_else.8925	! line 637-640
+	bne	t1, t2, beq_else.8914	! line 637-640
 	addi	t0, t0, 1	! line 637
 	mv	t1, t2	! line 637
 	jal	%zero, 	min_caml_create_array	! line 637
-beq_else.8925:
+beq_else.8914:
 	addi	t2, t0, 1	! line 639
 	sw	t1, -4(sp)	! line 639
 	sw	t0, -8(sp)	! line 639
@@ -1612,11 +1601,11 @@ read_or_network.2672:
 	mv	ra, tmp	! line 644
 	lw	t0, 0(t1)	! line 645
 	li	t2, -1	! line 645
-	bne	t0, t2, beq_else.8926	! line 645-649
+	bne	t0, t2, beq_else.8915	! line 645-649
 	lw	t0, -4(sp)	! line 646
 	addi	t0, t0, 1	! line 646
 	jal	%zero, 	min_caml_create_array	! line 646
-beq_else.8926:
+beq_else.8915:
 	lw	t0, -4(sp)	! line 648
 	addi	t2, t0, 1	! line 648
 	sw	t1, -8(sp)	! line 648
@@ -1650,9 +1639,9 @@ read_and_network.2674:
 	mv	ra, tmp	! line 653
 	lw	t1, 0(t0)	! line 654
 	li	t2, -1	! line 654
-	bne	t1, t2, beq_else.8927	! line 654-658
+	bne	t1, t2, beq_else.8916	! line 654-658
 	ret
-beq_else.8927:
+beq_else.8916:
 	lw	t1, -12(sp)	! line 656
 	slli	t2, t1, 2	! line 656
 	lw	t3, -8(sp)	! line 656
@@ -1727,7 +1716,7 @@ solver_rect_surface.2678:
 	flw	f3, 0(t6)	! line 678
 	fiszero	t6, f3	! line 678
 	li	s0, 0	! line 678-687
-	bne	t6, s0, beq_else.8930	! line 678-687
+	bne	t6, s0, beq_else.8919	! line 678-687
 	sw	t5, -4(sp)	! line 679
 	fsw	f2, -8(sp)	! line 679
 	sw	t4, -12(sp)	! line 679
@@ -1795,10 +1784,10 @@ solver_rect_surface.2678:
 	flw	f2, 0(t0)	! line 683
 	fless	t0, f1, f2	! line 683
 	li	t3, 0	! line 683-687
-	bne	t0, t3, beq_else.8931	! line 683-687
+	bne	t0, t3, beq_else.8920	! line 683-687
 	li	t0, 0	! line 687
 	ret
-beq_else.8931:
+beq_else.8920:
 	lw	t0, -12(sp)	! line 684
 	slli	t3, t0, 2	! line 684
 	add	t1, t1, t3	! line 684
@@ -1812,15 +1801,15 @@ beq_else.8931:
 	flw	f2, 0(t0)	! line 684
 	fless	t0, f1, f2	! line 684
 	li	t1, 0	! line 684-686
-	bne	t0, t1, beq_else.8932	! line 684-686
+	bne	t0, t1, beq_else.8921	! line 684-686
 	li	t0, 0	! line 686
 	ret
-beq_else.8932:
+beq_else.8921:
 	lw	t0, -4(sp)	! line 685
 	fsw	f0, 0(t0)	! line 685
 	li	t0, 1	! line 685
 	ret
-beq_else.8930:
+beq_else.8919:
 	li	t0, 0	! line 678
 	ret
 solver_rect.2687:
@@ -1843,7 +1832,7 @@ solver_rect.2687:
 	addi	sp, sp, 32	! line 693
 	mv	ra, tmp	! line 693
 	li	t4, 0	! line 693-696
-	bne	t0, t4, beq_else.8933	! line 693-696
+	bne	t0, t4, beq_else.8922	! line 693-696
 	li	t2, 1	! line 694
 	li	t3, 2	! line 694
 	flw	f0, -12(sp)	! line 694
@@ -1861,7 +1850,7 @@ solver_rect.2687:
 	addi	sp, sp, 32	! line 694
 	mv	ra, tmp	! line 694
 	li	t3, 0	! line 694-696
-	bne	t0, t3, beq_else.8934	! line 694-696
+	bne	t0, t3, beq_else.8923	! line 694-696
 	li	t2, 2	! line 695
 	li	t4, 1	! line 695
 	flw	f0, -8(sp)	! line 695
@@ -1879,16 +1868,16 @@ solver_rect.2687:
 	addi	sp, sp, 32	! line 695
 	mv	ra, tmp	! line 695
 	li	t1, 0	! line 695-696
-	bne	t0, t1, beq_else.8935	! line 695-696
+	bne	t0, t1, beq_else.8924	! line 695-696
 	li	t0, 0	! line 696
 	ret
-beq_else.8935:
+beq_else.8924:
 	li	t0, 3	! line 695
 	ret
-beq_else.8934:
+beq_else.8923:
 	li	t0, 2	! line 694
 	ret
-beq_else.8933:
+beq_else.8922:
 	li	t0, 1	! line 693
 	ret
 solver_surface.2693:
@@ -1917,10 +1906,10 @@ solver_surface.2693:
 	mv	ra, tmp	! line 705
 	fispos	t0, f0	! line 706
 	li	t1, 0	! line 706-709
-	bne	t0, t1, beq_else.8936	! line 706-709
+	bne	t0, t1, beq_else.8925	! line 706-709
 	li	t0, 0	! line 709
 	ret
-beq_else.8936:
+beq_else.8925:
 	flw	f1, -16(sp)	! line 707
 	flw	f2, -12(sp)	! line 707
 	flw	f3, -8(sp)	! line 707
@@ -2002,10 +1991,10 @@ quadratic.2699:
 	addi	sp, sp, 48	! line 719
 	mv	ra, tmp	! line 719
 	li	t1, 0	! line 719
-	bne	t0, t1, beq_else.8937	! line 719-725
+	bne	t0, t1, beq_else.8926	! line 719-725
 	flw	f0, -40(sp)	! line 720
 	ret
-beq_else.8937:
+beq_else.8926:
 	flw	f0, -8(sp)	! line 723
 	flw	f1, -16(sp)	! line 723
 	fmul	f2, f1, f0	! line 723
@@ -2120,10 +2109,10 @@ bilinear.2704:
 	addi	sp, sp, 56	! line 735
 	mv	ra, tmp	! line 735
 	li	t1, 0	! line 735
-	bne	t0, t1, beq_else.8938	! line 735-741
+	bne	t0, t1, beq_else.8927	! line 735-741
 	flw	f0, -52(sp)	! line 736
 	ret
-beq_else.8938:
+beq_else.8927:
 	flw	f0, -24(sp)	! line 739
 	flw	f1, -16(sp)	! line 739
 	fmul	f2, f1, f0	! line 739
@@ -2211,7 +2200,7 @@ solver_second.2712:
 	mv	ra, tmp	! line 752
 	fiszero	t0, f0	! line 754
 	li	t1, 0	! line 754-773
-	bne	t0, t1, beq_else.8939	! line 754-773
+	bne	t0, t1, beq_else.8928	! line 754-773
 	lw	t0, -24(sp)	! line 759
 	flw	f1, 0(t0)	! line 759
 	flw	f2, 4(t0)	! line 759
@@ -2259,15 +2248,15 @@ solver_second.2712:
 	addi	sp, sp, 40	! line 762
 	mv	ra, tmp	! line 762
 	li	t1, 3	! line 762
-	bne	t0, t1, beq_else.8940	! line 762
+	bne	t0, t1, beq_else.8929	! line 762
 	la	tmp, l.6146
 	flw	f0, 0(tmp)	! line 762
 	flw	f1, -36(sp)	! line 762
 	fsub	f0, f1, f0	! line 762
-	jal	%zero, beq_cont.8941	! line 762
-beq_else.8940:
+	jal	%zero, beq_cont.8930	! line 762
+beq_else.8929:
 	flw	f0, -36(sp)	! line 762
-beq_cont.8941:
+beq_cont.8930:
 	flw	f1, -32(sp)	! line 764
 	fsqr	f2, f1	! line 764
 	flw	f3, -28(sp)	! line 764
@@ -2275,10 +2264,10 @@ beq_cont.8941:
 	fsub	f0, f2, f0	! line 764
 	fispos	t0, f0	! line 766
 	li	t1, 0	! line 766-772
-	bne	t0, t1, beq_else.8942	! line 766-772
+	bne	t0, t1, beq_else.8931	! line 766-772
 	li	t0, 0	! line 772
 	ret
-beq_else.8942:
+beq_else.8931:
 	fsqrt	f0, f0	! line 767
 	lw	t0, -20(sp)	! line 768
 	fsw	f0, -40(sp)	! line 768
@@ -2290,13 +2279,13 @@ beq_else.8942:
 	addi	sp, sp, 48	! line 768
 	mv	ra, tmp	! line 768
 	li	t1, 0	! line 768
-	bne	t0, t1, beq_else.8943	! line 768
+	bne	t0, t1, beq_else.8932	! line 768
 	flw	f0, -40(sp)	! line 768
 	fneg	f0, f0	! line 768
-	jal	%zero, beq_cont.8944	! line 768
-beq_else.8943:
+	jal	%zero, beq_cont.8933	! line 768
+beq_else.8932:
 	flw	f0, -40(sp)	! line 768
-beq_cont.8944:
+beq_cont.8933:
 	flw	f1, -32(sp)	! line 769
 	fsub	f0, f0, f1	! line 769
 	flw	f1, -28(sp)	! line 769
@@ -2306,7 +2295,7 @@ beq_cont.8944:
 	fsw	f0, 0(t0)	! line 769
 	li	t0, 1	! line 769
 	ret
-beq_else.8939:
+beq_else.8928:
 	li	t0, 0	! line 755
 	ret
 solver.2718:
@@ -2373,7 +2362,7 @@ solver.2718:
 	addi	sp, sp, 56	! line 783
 	mv	ra, tmp	! line 783
 	li	t1, 1	! line 785
-	bne	t0, t1, beq_else.8945	! line 785-787
+	bne	t0, t1, beq_else.8934	! line 785-787
 	flw	f0, -32(sp)	! line 785
 	flw	f1, -40(sp)	! line 785
 	flw	f2, -48(sp)	! line 785
@@ -2382,9 +2371,9 @@ solver.2718:
 	lw	t6, -16(sp)	! line 785
 	lw	tmp, 0(t6)	! line 785
 	jalr	%zero, tmp, 0	! line 785
-beq_else.8945:
+beq_else.8934:
 	li	t1, 2	! line 786
-	bne	t0, t1, beq_else.8946	! line 786-787
+	bne	t0, t1, beq_else.8935	! line 786-787
 	flw	f0, -32(sp)	! line 786
 	flw	f1, -40(sp)	! line 786
 	flw	f2, -48(sp)	! line 786
@@ -2393,7 +2382,7 @@ beq_else.8945:
 	lw	t6, -8(sp)	! line 786
 	lw	tmp, 0(t6)	! line 786
 	jalr	%zero, tmp, 0	! line 786
-beq_else.8946:
+beq_else.8935:
 	flw	f0, -32(sp)	! line 787
 	flw	f1, -40(sp)	! line 787
 	flw	f2, -48(sp)	! line 787
@@ -2431,10 +2420,10 @@ solver_rect_fast.2722:
 	flw	f1, -36(sp)	! line 797
 	fless	t0, f1, f0	! line 797
 	li	t1, 0	! line 797-801
-	bne	t0, t1, beq_else.8947	! line 797-801
+	bne	t0, t1, beq_else.8936	! line 797-801
 	li	t0, 0	! line 801
-	jal	%zero, beq_cont.8948	! line 797-801
-beq_else.8947:
+	jal	%zero, beq_cont.8937	! line 797-801
+beq_else.8936:
 	lw	t0, -32(sp)	! line 798
 	flw	f0, 8(t0)	! line 798
 	flw	f1, -28(sp)	! line 798
@@ -2455,18 +2444,18 @@ beq_else.8947:
 	flw	f1, -40(sp)	! line 798
 	fless	t0, f1, f0	! line 798
 	li	t1, 0	! line 798-800
-	bne	t0, t1, beq_else.8949	! line 798-800
+	bne	t0, t1, beq_else.8938	! line 798-800
 	li	t0, 0	! line 800
-	jal	%zero, beq_cont.8950	! line 798-800
-beq_else.8949:
+	jal	%zero, beq_cont.8939	! line 798-800
+beq_else.8938:
 	lw	t0, -16(sp)	! line 799
 	flw	f0, 4(t0)	! line 799
 	fiszero	t1, f0	! line 799
 	xori	t0, t1, 1	! line 799
-beq_cont.8950:
-beq_cont.8948:
+beq_cont.8939:
+beq_cont.8937:
 	li	t1, 0	! line 796-823
-	bne	t0, t1, beq_else.8951	! line 796-823
+	bne	t0, t1, beq_else.8940	! line 796-823
 	lw	t0, -16(sp)	! line 804
 	flw	f0, 8(t0)	! line 804
 	flw	f1, -12(sp)	! line 804
@@ -2493,10 +2482,10 @@ beq_cont.8948:
 	flw	f1, -48(sp)	! line 806
 	fless	t0, f1, f0	! line 806
 	li	t1, 0	! line 806-810
-	bne	t0, t1, beq_else.8952	! line 806-810
+	bne	t0, t1, beq_else.8941	! line 806-810
 	li	t0, 0	! line 810
-	jal	%zero, beq_cont.8953	! line 806-810
-beq_else.8952:
+	jal	%zero, beq_cont.8942	! line 806-810
+beq_else.8941:
 	lw	t0, -32(sp)	! line 807
 	flw	f0, 8(t0)	! line 807
 	flw	f1, -44(sp)	! line 807
@@ -2517,18 +2506,18 @@ beq_else.8952:
 	flw	f1, -52(sp)	! line 807
 	fless	t0, f1, f0	! line 807
 	li	t1, 0	! line 807-809
-	bne	t0, t1, beq_else.8954	! line 807-809
+	bne	t0, t1, beq_else.8943	! line 807-809
 	li	t0, 0	! line 809
-	jal	%zero, beq_cont.8955	! line 807-809
-beq_else.8954:
+	jal	%zero, beq_cont.8944	! line 807-809
+beq_else.8943:
 	lw	t0, -16(sp)	! line 808
 	flw	f0, 12(t0)	! line 808
 	fiszero	t1, f0	! line 808
 	xori	t0, t1, 1	! line 808
-beq_cont.8955:
-beq_cont.8953:
+beq_cont.8944:
+beq_cont.8942:
 	li	t1, 0	! line 805-823
-	bne	t0, t1, beq_else.8956	! line 805-823
+	bne	t0, t1, beq_else.8945	! line 805-823
 	lw	t0, -16(sp)	! line 813
 	flw	f0, 16(t0)	! line 813
 	flw	f1, -24(sp)	! line 813
@@ -2555,10 +2544,10 @@ beq_cont.8953:
 	flw	f1, -60(sp)	! line 815
 	fless	t0, f1, f0	! line 815
 	li	t1, 0	! line 815-819
-	bne	t0, t1, beq_else.8957	! line 815-819
+	bne	t0, t1, beq_else.8946	! line 815-819
 	li	t0, 0	! line 819
-	jal	%zero, beq_cont.8958	! line 815-819
-beq_else.8957:
+	jal	%zero, beq_cont.8947	! line 815-819
+beq_else.8946:
 	lw	t0, -32(sp)	! line 816
 	flw	f0, 4(t0)	! line 816
 	flw	f1, -56(sp)	! line 816
@@ -2578,33 +2567,33 @@ beq_else.8957:
 	flw	f1, -64(sp)	! line 816
 	fless	t0, f1, f0	! line 816
 	li	t1, 0	! line 816-818
-	bne	t0, t1, beq_else.8959	! line 816-818
+	bne	t0, t1, beq_else.8948	! line 816-818
 	li	t0, 0	! line 818
-	jal	%zero, beq_cont.8960	! line 816-818
-beq_else.8959:
+	jal	%zero, beq_cont.8949	! line 816-818
+beq_else.8948:
 	lw	t0, -16(sp)	! line 817
 	flw	f0, 20(t0)	! line 817
 	fiszero	t0, f0	! line 817
 	xori	t0, t0, 1	! line 817
-beq_cont.8960:
-beq_cont.8958:
+beq_cont.8949:
+beq_cont.8947:
 	li	t1, 0	! line 814-823
-	bne	t0, t1, beq_else.8961	! line 814-823
+	bne	t0, t1, beq_else.8950	! line 814-823
 	li	t0, 0	! line 823
 	ret
-beq_else.8961:
+beq_else.8950:
 	lw	t0, -4(sp)	! line 821
 	flw	f0, -56(sp)	! line 821
 	fsw	f0, 0(t0)	! line 821
 	li	t0, 3	! line 821
 	ret
-beq_else.8956:
+beq_else.8945:
 	lw	t0, -4(sp)	! line 812
 	flw	f0, -44(sp)	! line 812
 	fsw	f0, 0(t0)	! line 812
 	li	t0, 2	! line 812
 	ret
-beq_else.8951:
+beq_else.8940:
 	lw	t0, -4(sp)	! line 803
 	flw	f0, -28(sp)	! line 803
 	fsw	f0, 0(t0)	! line 803
@@ -2615,10 +2604,10 @@ solver_surface_fast.2729:
 	flw	f3, 0(t1)	! line 828
 	fisneg	t2, f3	! line 828
 	li	t3, 0	! line 828-832
-	bne	t2, t3, beq_else.8962	! line 828-832
+	bne	t2, t3, beq_else.8951	! line 828-832
 	li	t0, 0	! line 832
 	ret
-beq_else.8962:
+beq_else.8951:
 	flw	f3, 4(t1)	! line 830
 	fmul	f0, f3, f0	! line 830
 	flw	f3, 8(t1)	! line 830
@@ -2635,7 +2624,7 @@ solver_second_fast.2735:
 	flw	f3, 0(t1)	! line 838
 	fiszero	t3, f3	! line 839
 	li	t4, 0	! line 839-852
-	bne	t3, t4, beq_else.8963	! line 839-852
+	bne	t3, t4, beq_else.8952	! line 839-852
 	flw	f4, 4(t1)	! line 842
 	fmul	f4, f4, f0	! line 842
 	flw	f5, 8(t1)	! line 842
@@ -2666,15 +2655,15 @@ solver_second_fast.2735:
 	addi	sp, sp, 32	! line 844
 	mv	ra, tmp	! line 844
 	li	t1, 3	! line 844
-	bne	t0, t1, beq_else.8964	! line 844
+	bne	t0, t1, beq_else.8953	! line 844
 	la	tmp, l.6146
 	flw	f0, 0(tmp)	! line 844
 	flw	f1, -24(sp)	! line 844
 	fsub	f0, f1, f0	! line 844
-	jal	%zero, beq_cont.8965	! line 844
-beq_else.8964:
+	jal	%zero, beq_cont.8954	! line 844
+beq_else.8953:
 	flw	f0, -24(sp)	! line 844
-beq_cont.8965:
+beq_cont.8954:
 	flw	f1, -16(sp)	! line 845
 	fsqr	f2, f1	! line 845
 	flw	f3, -12(sp)	! line 845
@@ -2682,10 +2671,10 @@ beq_cont.8965:
 	fsub	f0, f2, f0	! line 845
 	fispos	t0, f0	! line 846
 	li	t1, 0	! line 846-852
-	bne	t0, t1, beq_else.8966	! line 846-852
+	bne	t0, t1, beq_else.8955	! line 846-852
 	li	t0, 0	! line 852
 	ret
-beq_else.8966:
+beq_else.8955:
 	lw	t0, -20(sp)	! line 847
 	fsw	f0, -28(sp)	! line 847
 	mv	tmp, ra	! line 847
@@ -2696,7 +2685,7 @@ beq_else.8966:
 	addi	sp, sp, 32	! line 847
 	mv	ra, tmp	! line 847
 	li	t1, 0	! line 847-850
-	bne	t0, t1, beq_else.8967	! line 847-850
+	bne	t0, t1, beq_else.8956	! line 847-850
 	flw	f0, -28(sp)	! line 850
 	fsqrt	f0, f0	! line 850
 	flw	f1, -16(sp)	! line 850
@@ -2706,8 +2695,8 @@ beq_else.8966:
 	fmul	f0, f0, f1	! line 850
 	lw	t0, -4(sp)	! line 850
 	fsw	f0, 0(t0)	! line 850
-	jal	%zero, beq_cont.8968	! line 847-850
-beq_else.8967:
+	jal	%zero, beq_cont.8957	! line 847-850
+beq_else.8956:
 	flw	f0, -28(sp)	! line 848
 	fsqrt	f0, f0	! line 848
 	flw	f1, -16(sp)	! line 848
@@ -2717,10 +2706,10 @@ beq_else.8967:
 	fmul	f0, f0, f1	! line 848
 	lw	t0, -4(sp)	! line 848
 	fsw	f0, 0(t0)	! line 848
-beq_cont.8968:
+beq_cont.8957:
 	li	t0, 1	! line 851
 	ret
-beq_else.8963:
+beq_else.8952:
 	li	t0, 0	! line 840
 	ret
 solver_fast.2741:
@@ -2803,7 +2792,7 @@ solver_fast.2741:
 	addi	sp, sp, 64	! line 863
 	mv	ra, tmp	! line 863
 	li	t1, 1	! line 864
-	bne	t0, t1, beq_else.8969	! line 864-869
+	bne	t0, t1, beq_else.8958	! line 864-869
 	lw	t0, -20(sp)	! line 865
 	mv	tmp, ra	! line 865
 	subi	sp, sp, 64	! line 865
@@ -2821,9 +2810,9 @@ solver_fast.2741:
 	lw	t6, -12(sp)	! line 865
 	lw	tmp, 0(t6)	! line 865
 	jalr	%zero, tmp, 0	! line 865
-beq_else.8969:
+beq_else.8958:
 	li	t1, 2	! line 866
-	bne	t0, t1, beq_else.8970	! line 866-869
+	bne	t0, t1, beq_else.8959	! line 866-869
 	flw	f0, -36(sp)	! line 867
 	flw	f1, -44(sp)	! line 867
 	flw	f2, -52(sp)	! line 867
@@ -2832,7 +2821,7 @@ beq_else.8969:
 	lw	t6, -8(sp)	! line 867
 	lw	tmp, 0(t6)	! line 867
 	jalr	%zero, tmp, 0	! line 867
-beq_else.8970:
+beq_else.8959:
 	flw	f0, -36(sp)	! line 869
 	flw	f1, -44(sp)	! line 869
 	flw	f2, -52(sp)	! line 869
@@ -2846,10 +2835,10 @@ solver_surface_fast2.2745:
 	flw	f0, 0(t1)	! line 877
 	fisneg	t3, f0	! line 877
 	li	t4, 0	! line 877-880
-	bne	t3, t4, beq_else.8971	! line 877-880
+	bne	t3, t4, beq_else.8960	! line 877-880
 	li	t0, 0	! line 880
 	ret
-beq_else.8971:
+beq_else.8960:
 	flw	f0, 0(t1)	! line 878
 	flw	f1, 12(t2)	! line 878
 	fmul	f0, f0, f1	! line 878
@@ -2861,7 +2850,7 @@ solver_second_fast2.2752:
 	flw	f3, 0(t1)	! line 886
 	fiszero	t4, f3	! line 887
 	li	t5, 0	! line 887-899
-	bne	t4, t5, beq_else.8972	! line 887-899
+	bne	t4, t5, beq_else.8961	! line 887-899
 	flw	f4, 4(t1)	! line 890
 	fmul	f0, f4, f0	! line 890
 	flw	f4, 8(t1)	! line 890
@@ -2876,10 +2865,10 @@ solver_second_fast2.2752:
 	fsub	f1, f2, f1	! line 892
 	fispos	t2, f1	! line 893
 	li	t4, 0	! line 893-899
-	bne	t2, t4, beq_else.8973	! line 893-899
+	bne	t2, t4, beq_else.8962	! line 893-899
 	li	t0, 0	! line 899
 	ret
-beq_else.8973:
+beq_else.8962:
 	sw	t3, -4(sp)	! line 894
 	sw	t1, -8(sp)	! line 894
 	fsw	f0, -12(sp)	! line 894
@@ -2892,7 +2881,7 @@ beq_else.8973:
 	addi	sp, sp, 24	! line 894
 	mv	ra, tmp	! line 894
 	li	t1, 0	! line 894-897
-	bne	t0, t1, beq_else.8974	! line 894-897
+	bne	t0, t1, beq_else.8963	! line 894-897
 	flw	f0, -16(sp)	! line 897
 	fsqrt	f0, f0	! line 897
 	flw	f1, -12(sp)	! line 897
@@ -2902,8 +2891,8 @@ beq_else.8973:
 	fmul	f0, f0, f1	! line 897
 	lw	t0, -4(sp)	! line 897
 	fsw	f0, 0(t0)	! line 897
-	jal	%zero, beq_cont.8975	! line 894-897
-beq_else.8974:
+	jal	%zero, beq_cont.8964	! line 894-897
+beq_else.8963:
 	flw	f0, -16(sp)	! line 895
 	fsqrt	f0, f0	! line 895
 	flw	f1, -12(sp)	! line 895
@@ -2913,10 +2902,10 @@ beq_else.8974:
 	fmul	f0, f0, f1	! line 895
 	lw	t0, -4(sp)	! line 895
 	fsw	f0, 0(t0)	! line 895
-beq_cont.8975:
+beq_cont.8964:
 	li	t0, 1	! line 898
 	ret
-beq_else.8972:
+beq_else.8961:
 	li	t0, 0	! line 888
 	ret
 solver_fast2.2759:
@@ -2972,7 +2961,7 @@ solver_fast2.2759:
 	addi	sp, sp, 48	! line 911
 	mv	ra, tmp	! line 911
 	li	t1, 1	! line 912
-	bne	t0, t1, beq_else.8976	! line 912-917
+	bne	t0, t1, beq_else.8965	! line 912-917
 	lw	t0, -24(sp)	! line 913
 	mv	tmp, ra	! line 913
 	subi	sp, sp, 48	! line 913
@@ -2990,9 +2979,9 @@ solver_fast2.2759:
 	lw	t6, -12(sp)	! line 913
 	lw	tmp, 0(t6)	! line 913
 	jalr	%zero, tmp, 0	! line 913
-beq_else.8976:
+beq_else.8965:
 	li	t1, 2	! line 914
-	bne	t0, t1, beq_else.8977	! line 914-917
+	bne	t0, t1, beq_else.8966	! line 914-917
 	flw	f0, -40(sp)	! line 915
 	flw	f1, -36(sp)	! line 915
 	flw	f2, -32(sp)	! line 915
@@ -3002,7 +2991,7 @@ beq_else.8976:
 	lw	t6, -8(sp)	! line 915
 	lw	tmp, 0(t6)	! line 915
 	jalr	%zero, tmp, 0	! line 915
-beq_else.8977:
+beq_else.8966:
 	flw	f0, -40(sp)	! line 917
 	flw	f1, -36(sp)	! line 917
 	flw	f2, -32(sp)	! line 917
@@ -3030,7 +3019,7 @@ setup_rect_table.2762:
 	flw	f0, 0(t1)	! line 926
 	fiszero	t2, f0	! line 926
 	li	t3, 0	! line 926-933
-	bne	t2, t3, beq_else.8978	! line 926-933
+	bne	t2, t3, beq_else.8967	! line 926-933
 	lw	t2, -4(sp)	! line 930
 	sw	t0, -12(sp)	! line 930
 	mv	tmp, ra	! line 930
@@ -3072,16 +3061,16 @@ setup_rect_table.2762:
 	finv	f1, f1	! line 932
 	fmul	f0, f0, f1	! line 932
 	fsw	f0, 4(t0)	! line 932
-	jal	%zero, beq_cont.8979	! line 926-933
-beq_else.8978:
+	jal	%zero, beq_cont.8968	! line 926-933
+beq_else.8967:
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 927
 	fsw	f0, 4(t0)	! line 927
-beq_cont.8979:
+beq_cont.8968:
 	flw	f0, 4(t1)	! line 934
 	fiszero	t2, f0	! line 934
 	li	t3, 0	! line 934-939
-	bne	t2, t3, beq_else.8980	! line 934-939
+	bne	t2, t3, beq_else.8969	! line 934-939
 	lw	t2, -4(sp)	! line 937
 	sw	t0, -12(sp)	! line 937
 	mv	tmp, ra	! line 937
@@ -3123,16 +3112,16 @@ beq_cont.8979:
 	finv	f1, f1	! line 938
 	fmul	f0, f0, f1	! line 938
 	fsw	f0, 12(t0)	! line 938
-	jal	%zero, beq_cont.8981	! line 934-939
-beq_else.8980:
+	jal	%zero, beq_cont.8970	! line 934-939
+beq_else.8969:
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 935
 	fsw	f0, 12(t0)	! line 935
-beq_cont.8981:
+beq_cont.8970:
 	flw	f0, 8(t1)	! line 940
 	fiszero	t2, f0	! line 940
 	li	t3, 0	! line 940-945
-	bne	t2, t3, beq_else.8982	! line 940-945
+	bne	t2, t3, beq_else.8971	! line 940-945
 	lw	t2, -4(sp)	! line 943
 	sw	t0, -12(sp)	! line 943
 	mv	tmp, ra	! line 943
@@ -3174,12 +3163,12 @@ beq_cont.8981:
 	finv	f1, f1	! line 944
 	fmul	f0, f0, f1	! line 944
 	fsw	f0, 20(t0)	! line 944
-	jal	%zero, beq_cont.8983	! line 940-945
-beq_else.8982:
+	jal	%zero, beq_cont.8972	! line 940-945
+beq_else.8971:
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 941
 	fsw	f0, 20(t0)	! line 941
-beq_cont.8983:
+beq_cont.8972:
 	ret
 setup_surface_table.2765:
 	li	t2, 4	! line 951
@@ -3245,14 +3234,14 @@ setup_surface_table.2765:
 	fadd	f0, f1, f0	! line 953
 	fispos	t0, f0	! line 955
 	li	t1, 0	! line 955-963
-	bne	t0, t1, beq_else.8984	! line 955-963
+	bne	t0, t1, beq_else.8973	! line 955-963
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 963
 	lw	t0, -12(sp)	! line 963
 	fsw	f0, 0(t0)	! line 963
-	jal	%zero, beq_cont.8985	! line 955-963
-beq_else.8984:
-	la	tmp, l.6193
+	jal	%zero, beq_cont.8974	! line 955-963
+beq_else.8973:
+	la	tmp, l.6182
 	flw	f1, 0(tmp)	! line 957
 	finv	f2, f0	! line 957
 	fmul	f1, f1, f2	! line 957
@@ -3304,7 +3293,7 @@ beq_else.8984:
 	fneg	f0, f0	! line 961
 	lw	t0, -12(sp)	! line 961
 	fsw	f0, 12(t0)	! line 961
-beq_cont.8985:
+beq_cont.8974:
 	ret
 setup_second_table.2768:
 	li	t2, 5	! line 970
@@ -3396,7 +3385,7 @@ setup_second_table.2768:
 	addi	sp, sp, 48	! line 980
 	mv	ra, tmp	! line 980
 	li	t1, 0	! line 980
-	bne	t0, t1, beq_else.8986	! line 980-988
+	bne	t0, t1, beq_else.8975	! line 980-988
 	lw	t0, -12(sp)	! line 985
 	flw	f0, -24(sp)	! line 985
 	fsw	f0, 4(t0)	! line 985
@@ -3404,8 +3393,8 @@ setup_second_table.2768:
 	fsw	f0, 8(t0)	! line 986
 	flw	f0, -40(sp)	! line 987
 	fsw	f0, 12(t0)	! line 987
-	jal	%zero, beq_cont.8987	! line 980-988
-beq_else.8986:
+	jal	%zero, beq_cont.8976	! line 980-988
+beq_else.8975:
 	lw	t0, -8(sp)	! line 981
 	flw	f0, 8(t0)	! line 981
 	lw	t1, -4(sp)	! line 981
@@ -3513,24 +3502,24 @@ beq_else.8986:
 	fsub	f0, f1, f0	! line 983
 	lw	t0, -12(sp)	! line 983
 	fsw	f0, 12(t0)	! line 983
-beq_cont.8987:
+beq_cont.8976:
 	flw	f0, -16(sp)	! line 989
 	fiszero	t1, f0	! line 989
 	li	t2, 0	! line 989-991
-	bne	t1, t2, beq_else.8988	! line 989-991
+	bne	t1, t2, beq_else.8977	! line 989-991
 	la	tmp, l.6146
 	flw	f1, 0(tmp)	! line 990
 	finv	f0, f0	! line 990
 	fmul	f0, f1, f0	! line 990
 	fsw	f0, 16(t0)	! line 990
-	jal	%zero, beq_cont.8989	! line 989-991
-beq_else.8988:
-beq_cont.8989:
+	jal	%zero, beq_cont.8978	! line 989-991
+beq_else.8977:
+beq_cont.8978:
 	ret
 iter_setup_dirvec_constants.2771:
 	lw	t2, 4(t6)	! line 0
 	li	t3, 0	! line 998
-	blt	t1, t3, bge_else.8990	! line 998-1011
+	blt	t1, t3, bge_else.8979	! line 998-1011
 	slli	t3, t1, 2	! line 999
 	add	t2, t2, t3	! line 999
 	lw	t2, 0(t2)	! line 999
@@ -3566,7 +3555,7 @@ iter_setup_dirvec_constants.2771:
 	addi	sp, sp, 32	! line 1002
 	mv	ra, tmp	! line 1002
 	li	t1, 1	! line 1003
-	bne	t0, t1, beq_else.8991	! line 1003-1008
+	bne	t0, t1, beq_else.8980	! line 1003-1008
 	lw	t0, -24(sp)	! line 1004
 	lw	t1, -12(sp)	! line 1004
 	mv	tmp, ra	! line 1004
@@ -3581,10 +3570,10 @@ iter_setup_dirvec_constants.2771:
 	lw	t3, -20(sp)	! line 1004
 	add	t2, t3, t2	! line 1004
 	sw	t0, 0(t2)	! line 1004
-	jal	%zero, beq_cont.8992	! line 1003-1008
-beq_else.8991:
+	jal	%zero, beq_cont.8981	! line 1003-1008
+beq_else.8980:
 	li	t1, 2	! line 1005
-	bne	t0, t1, beq_else.8993	! line 1005-1008
+	bne	t0, t1, beq_else.8982	! line 1005-1008
 	lw	t0, -24(sp)	! line 1006
 	lw	t1, -12(sp)	! line 1006
 	mv	tmp, ra	! line 1006
@@ -3599,8 +3588,8 @@ beq_else.8991:
 	lw	t3, -20(sp)	! line 1006
 	add	t2, t3, t2	! line 1006
 	sw	t0, 0(t2)	! line 1006
-	jal	%zero, beq_cont.8994	! line 1005-1008
-beq_else.8993:
+	jal	%zero, beq_cont.8983	! line 1005-1008
+beq_else.8982:
 	lw	t0, -24(sp)	! line 1008
 	lw	t1, -12(sp)	! line 1008
 	mv	tmp, ra	! line 1008
@@ -3615,14 +3604,14 @@ beq_else.8993:
 	lw	t3, -20(sp)	! line 1008
 	add	t2, t3, t2	! line 1008
 	sw	t0, 0(t2)	! line 1008
-beq_cont.8994:
-beq_cont.8992:
+beq_cont.8983:
+beq_cont.8981:
 	subi	t1, t1, 1	! line 1010
 	lw	t0, -16(sp)	! line 1010
 	lw	t6, -4(sp)	! line 1010
 	lw	tmp, 0(t6)	! line 1010
 	jalr	%zero, tmp, 0	! line 1010
-bge_else.8990:
+bge_else.8979:
 	ret
 setup_dirvec_constants.2774:
 	lw	t1, 8(t6)	! line 0
@@ -3634,7 +3623,7 @@ setup_dirvec_constants.2774:
 setup_startp_constants.2776:
 	lw	t2, 4(t6)	! line 0
 	li	t3, 0	! line 1021
-	blt	t1, t3, bge_else.8996	! line 1021-1036
+	blt	t1, t3, bge_else.8985	! line 1021-1036
 	slli	t3, t1, 2	! line 1022
 	add	t2, t2, t3	! line 1022
 	lw	t2, 0(t2)	! line 1022
@@ -3711,7 +3700,7 @@ setup_startp_constants.2776:
 	fsw	f0, 8(t0)	! line 1027
 	li	t1, 2	! line 1028
 	lw	t2, -24(sp)	! line 1028-1034
-	bne	t2, t1, beq_else.8997	! line 1028-1034
+	bne	t2, t1, beq_else.8986	! line 1028-1034
 	lw	t1, -16(sp)	! line 1030
 	mv	tmp, ra	! line 1030
 	mv	t0, t1	! line 1030
@@ -3734,11 +3723,11 @@ setup_startp_constants.2776:
 	mv	ra, tmp	! line 1030
 	lw	t0, -20(sp)	! line 1029-1030
 	fsw	f0, 12(t0)	! line 1029-1030
-	jal	%zero, beq_cont.8998	! line 1028-1034
-beq_else.8997:
-	blt	t1, t2, bge_else.8999	! line 1031-1034
-	jal	%zero, bge_cont.9000	! line 1031-1034
-bge_else.8999:
+	jal	%zero, beq_cont.8987	! line 1028-1034
+beq_else.8986:
+	blt	t1, t2, bge_else.8988	! line 1031-1034
+	jal	%zero, bge_cont.8989	! line 1031-1034
+bge_else.8988:
 	flw	f0, 0(t0)	! line 1032
 	flw	f1, 4(t0)	! line 1032
 	flw	f2, 8(t0)	! line 1032
@@ -3753,24 +3742,24 @@ bge_else.8999:
 	mv	ra, tmp	! line 1032
 	li	t0, 3	! line 1033
 	lw	t1, -24(sp)	! line 1033
-	bne	t1, t0, beq_else.9001	! line 1033
+	bne	t1, t0, beq_else.8990	! line 1033
 	la	tmp, l.6146
 	flw	f1, 0(tmp)	! line 1033
 	fsub	f0, f0, f1	! line 1033
-	jal	%zero, beq_cont.9002	! line 1033
-beq_else.9001:
-beq_cont.9002:
+	jal	%zero, beq_cont.8991	! line 1033
+beq_else.8990:
+beq_cont.8991:
 	lw	t0, -20(sp)	! line 1033
 	fsw	f0, 12(t0)	! line 1033
-bge_cont.9000:
-beq_cont.8998:
+bge_cont.8989:
+beq_cont.8987:
 	lw	t0, -8(sp)	! line 1035
 	subi	t1, t0, 1	! line 1035
 	lw	t0, -12(sp)	! line 1035
 	lw	t6, -4(sp)	! line 1035
 	lw	tmp, 0(t6)	! line 1035
 	jalr	%zero, tmp, 0	! line 1035
-bge_else.8996:
+bge_else.8985:
 	ret
 setup_startp.2779:
 	lw	t1, 12(t6)	! line 0
@@ -3812,10 +3801,10 @@ is_rect_outside.2781:
 	flw	f1, -16(sp)	! line 1051
 	fless	t0, f1, f0	! line 1051
 	li	t1, 0	! line 1051-1055
-	bne	t0, t1, beq_else.9004	! line 1051-1055
+	bne	t0, t1, beq_else.8993	! line 1051-1055
 	li	t0, 0	! line 1055
-	jal	%zero, beq_cont.9005	! line 1051-1055
-beq_else.9004:
+	jal	%zero, beq_cont.8994	! line 1051-1055
+beq_else.8993:
 	flw	f0, -12(sp)	! line 1052
 	fabs	f0, f0	! line 1052
 	lw	t0, -8(sp)	! line 1052
@@ -3830,10 +3819,10 @@ beq_else.9004:
 	flw	f1, -20(sp)	! line 1052
 	fless	t0, f1, f0	! line 1052
 	li	t1, 0	! line 1052-1054
-	bne	t0, t1, beq_else.9006	! line 1052-1054
+	bne	t0, t1, beq_else.8995	! line 1052-1054
 	li	t0, 0	! line 1054
-	jal	%zero, beq_cont.9007	! line 1052-1054
-beq_else.9006:
+	jal	%zero, beq_cont.8996	! line 1052-1054
+beq_else.8995:
 	flw	f0, -4(sp)	! line 1053
 	fabs	f0, f0	! line 1053
 	lw	t0, -8(sp)	! line 1053
@@ -3847,10 +3836,10 @@ beq_else.9006:
 	mv	ra, tmp	! line 1053
 	flw	f1, -24(sp)	! line 1053
 	fless	t0, f1, f0	! line 1053
-beq_cont.9007:
-beq_cont.9005:
+beq_cont.8996:
+beq_cont.8994:
 	li	t1, 0	! line 1050-1056
-	bne	t0, t1, beq_else.9008	! line 1050-1056
+	bne	t0, t1, beq_else.8997	! line 1050-1056
 	lw	t0, -8(sp)	! line 1056
 	mv	tmp, ra	! line 1056
 	subi	sp, sp, 32	! line 1056
@@ -3861,7 +3850,7 @@ beq_cont.9005:
 	mv	ra, tmp	! line 1056
 	xori	t0, t0, 1	! line 1056
 	ret
-beq_else.9008:
+beq_else.8997:
 	lw	t0, -8(sp)	! line 1056
 	jal	%zero, 	o_isinvert.2590	! line 1056
 is_plane_outside.2786:
@@ -3919,15 +3908,15 @@ is_second_outside.2791:
 	addi	sp, sp, 16	! line 1068
 	mv	ra, tmp	! line 1068
 	li	t1, 3	! line 1068
-	bne	t0, t1, beq_else.9009	! line 1068
+	bne	t0, t1, beq_else.8998	! line 1068
 	la	tmp, l.6146
 	flw	f0, 0(tmp)	! line 1068
 	flw	f1, -8(sp)	! line 1068
 	fsub	f0, f1, f0	! line 1068
-	jal	%zero, beq_cont.9010	! line 1068
-beq_else.9009:
+	jal	%zero, beq_cont.8999	! line 1068
+beq_else.8998:
 	flw	f0, -8(sp)	! line 1068
-beq_cont.9010:
+beq_cont.8999:
 	lw	t0, -4(sp)	! line 1069
 	fsw	f0, -12(sp)	! line 1069
 	mv	tmp, ra	! line 1069
@@ -3988,21 +3977,21 @@ is_outside.2796:
 	addi	sp, sp, 32	! line 1077
 	mv	ra, tmp	! line 1077
 	li	t1, 1	! line 1078
-	bne	t0, t1, beq_else.9011	! line 1078-1083
+	bne	t0, t1, beq_else.9000	! line 1078-1083
 	flw	f0, -20(sp)	! line 1079
 	flw	f1, -24(sp)	! line 1079
 	flw	f2, -28(sp)	! line 1079
 	lw	t0, -12(sp)	! line 1079
 	jal	%zero, 	is_rect_outside.2781	! line 1079
-beq_else.9011:
+beq_else.9000:
 	li	t1, 2	! line 1080
-	bne	t0, t1, beq_else.9012	! line 1080-1083
+	bne	t0, t1, beq_else.9001	! line 1080-1083
 	flw	f0, -20(sp)	! line 1081
 	flw	f1, -24(sp)	! line 1081
 	flw	f2, -28(sp)	! line 1081
 	lw	t0, -12(sp)	! line 1081
 	jal	%zero, 	is_plane_outside.2786	! line 1081
-beq_else.9012:
+beq_else.9001:
 	flw	f0, -20(sp)	! line 1083
 	flw	f1, -24(sp)	! line 1083
 	flw	f2, -28(sp)	! line 1083
@@ -4014,10 +4003,10 @@ check_all_inside.2801:
 	add	t3, t1, t3	! line 1088
 	lw	t3, 0(t3)	! line 1088
 	li	t4, -1	! line 1089
-	bne	t3, t4, beq_else.9013	! line 1089-1096
+	bne	t3, t4, beq_else.9002	! line 1089-1096
 	li	t0, 1	! line 1090
 	ret
-beq_else.9013:
+beq_else.9002:
 	slli	t3, t3, 2	! line 1092
 	add	t2, t2, t3	! line 1092
 	lw	t2, 0(t2)	! line 1092
@@ -4036,7 +4025,7 @@ beq_else.9013:
 	addi	sp, sp, 32	! line 1092
 	mv	ra, tmp	! line 1092
 	li	t1, 0	! line 1092-1095
-	bne	t0, t1, beq_else.9014	! line 1092-1095
+	bne	t0, t1, beq_else.9003	! line 1092-1095
 	lw	t0, -24(sp)	! line 1095
 	addi	t0, t0, 1	! line 1095
 	flw	f0, -12(sp)	! line 1095
@@ -4046,7 +4035,7 @@ beq_else.9013:
 	lw	t6, -20(sp)	! line 1095
 	lw	tmp, 0(t6)	! line 1095
 	jalr	%zero, tmp, 0	! line 1095
-beq_else.9014:
+beq_else.9003:
 	li	t0, 0	! line 1093
 	ret
 shadow_check_and_group.2807:
@@ -4063,10 +4052,10 @@ shadow_check_and_group.2807:
 	lw	s2, 0(s2)	! line 1106
 	sw	s0, -8(sp)	! line 1106
 	li	s0, -1	! line 1106
-	bne	s2, s0, beq_else.9015	! line 1106-1131
+	bne	s2, s0, beq_else.9004	! line 1106-1131
 	li	t0, 0	! line 1107
 	ret
-beq_else.9015:
+beq_else.9004:
 	sw	s1, -12(sp)	! line 1110
 	sw	t1, -16(sp)	! line 1110
 	sw	t6, -20(sp)	! line 1110
@@ -4089,16 +4078,16 @@ beq_else.9015:
 	li	t1, 0	! line 1111
 	lw	t2, -36(sp)	! line 1111
 	flw	f0, 0(t2)	! line 1111
-	bne	t0, t1, beq_else.9016	! line 1112
+	bne	t0, t1, beq_else.9005	! line 1112
 	li	t0, 0	! line 1112
-	jal	%zero, beq_cont.9017	! line 1112
-beq_else.9016:
-	la	tmp, l.6521
+	jal	%zero, beq_cont.9006	! line 1112
+beq_else.9005:
+	la	tmp, l.6510
 	flw	f1, 0(tmp)	! line 1112
 	fless	t0, f0, f1	! line 1112
-beq_cont.9017:
+beq_cont.9006:
 	li	t1, 0	! line 1112-1131
-	bne	t0, t1, beq_else.9018	! line 1112-1131
+	bne	t0, t1, beq_else.9007	! line 1112-1131
 	lw	t0, -32(sp)	! line 1128
 	slli	t0, t0, 2	! line 1128
 	lw	t1, -28(sp)	! line 1128
@@ -4112,18 +4101,18 @@ beq_cont.9017:
 	addi	sp, sp, 40	! line 1128
 	mv	ra, tmp	! line 1128
 	li	t1, 0	! line 1128-1131
-	bne	t0, t1, beq_else.9019	! line 1128-1131
+	bne	t0, t1, beq_else.9008	! line 1128-1131
 	li	t0, 0	! line 1131
 	ret
-beq_else.9019:
+beq_else.9008:
 	lw	t0, -24(sp)	! line 1129
 	addi	t0, t0, 1	! line 1129
 	lw	t1, -16(sp)	! line 1129
 	lw	t6, -20(sp)	! line 1129
 	lw	tmp, 0(t6)	! line 1129
 	jalr	%zero, tmp, 0	! line 1129
-beq_else.9018:
-	la	tmp, l.6522
+beq_else.9007:
+	la	tmp, l.6511
 	flw	f1, 0(tmp)	! line 1115
 	fadd	f0, f1, f0	! line 1115
 	lw	t0, -8(sp)	! line 1116
@@ -4158,14 +4147,14 @@ beq_else.9018:
 	addi	sp, sp, 40	! line 1119
 	mv	ra, tmp	! line 1119
 	li	t1, 0	! line 1119-1122
-	bne	t0, t1, beq_else.9020	! line 1119-1122
+	bne	t0, t1, beq_else.9009	! line 1119-1122
 	lw	t0, -24(sp)	! line 1122
 	addi	t0, t0, 1	! line 1122
 	lw	t1, -16(sp)	! line 1122
 	lw	t6, -20(sp)	! line 1122
 	lw	tmp, 0(t6)	! line 1122
 	jalr	%zero, tmp, 0	! line 1122
-beq_else.9020:
+beq_else.9009:
 	li	t0, 1	! line 1120
 	ret
 shadow_check_one_or_group.2810:
@@ -4175,10 +4164,10 @@ shadow_check_one_or_group.2810:
 	add	t4, t1, t4	! line 1136
 	lw	t4, 0(t4)	! line 1136
 	li	t5, -1	! line 1137
-	bne	t4, t5, beq_else.9021	! line 1137-1146
+	bne	t4, t5, beq_else.9010	! line 1137-1146
 	li	t0, 0	! line 1138
 	ret
-beq_else.9021:
+beq_else.9010:
 	slli	t4, t4, 2	! line 1140
 	add	t3, t3, t4	! line 1140
 	lw	t3, 0(t3)	! line 1140
@@ -4198,14 +4187,14 @@ beq_else.9021:
 	addi	sp, sp, 16	! line 1141
 	mv	ra, tmp	! line 1141
 	li	t1, 0	! line 1142-1145
-	bne	t0, t1, beq_else.9022	! line 1142-1145
+	bne	t0, t1, beq_else.9011	! line 1142-1145
 	lw	t0, -12(sp)	! line 1145
 	addi	t0, t0, 1	! line 1145
 	lw	t1, -4(sp)	! line 1145
 	lw	t6, -8(sp)	! line 1145
 	lw	tmp, 0(t6)	! line 1145
 	jalr	%zero, tmp, 0	! line 1145
-beq_else.9022:
+beq_else.9011:
 	li	t0, 1	! line 1143
 	ret
 shadow_check_one_or_matrix.2813:
@@ -4220,19 +4209,19 @@ shadow_check_one_or_matrix.2813:
 	lw	s2, 0(s1)	! line 1152
 	sw	t1, -4(sp)	! line 1153
 	li	t1, -1	! line 1153
-	bne	s2, t1, beq_else.9023	! line 1153-1176
+	bne	s2, t1, beq_else.9012	! line 1153-1176
 	li	t0, 0	! line 1154
 	ret
-beq_else.9023:
+beq_else.9012:
 	li	t1, 99	! line 1157
 	sw	s1, -8(sp)	! line 1157-1169
 	sw	t4, -12(sp)	! line 1157-1169
 	sw	t6, -16(sp)	! line 1157-1169
 	sw	t0, -20(sp)	! line 1157-1169
-	bne	s2, t1, beq_else.9024	! line 1157-1169
+	bne	s2, t1, beq_else.9013	! line 1157-1169
 	li	t0, 1	! line 1158
-	jal	%zero, beq_cont.9025	! line 1157-1169
-beq_else.9024:
+	jal	%zero, beq_cont.9014	! line 1157-1169
+beq_else.9013:
 	sw	t3, -24(sp)	! line 1160
 	mv	tmp, ra	! line 1160
 	mv	t1, t5	! line 1160
@@ -4247,20 +4236,20 @@ beq_else.9024:
 	addi	sp, sp, 32	! line 1160
 	mv	ra, tmp	! line 1160
 	li	t1, 0	! line 1163
-	bne	t0, t1, beq_else.9026	! line 1163-1169
+	bne	t0, t1, beq_else.9015	! line 1163-1169
 	li	t0, 0	! line 1169
-	jal	%zero, beq_cont.9027	! line 1163-1169
-beq_else.9026:
+	jal	%zero, beq_cont.9016	! line 1163-1169
+beq_else.9015:
 	lw	t0, -24(sp)	! line 1164
 	flw	f0, 0(t0)	! line 1164
-	la	tmp, l.6535
+	la	tmp, l.6524
 	flw	f1, 0(tmp)	! line 1164
 	fless	t0, f0, f1	! line 1164
 	li	t1, 0	! line 1164-1168
-	bne	t0, t1, beq_else.9028	! line 1164-1168
+	bne	t0, t1, beq_else.9017	! line 1164-1168
 	li	t0, 0	! line 1168
-	jal	%zero, beq_cont.9029	! line 1164-1168
-beq_else.9028:
+	jal	%zero, beq_cont.9018	! line 1164-1168
+beq_else.9017:
 	li	t0, 1	! line 1165
 	lw	t1, -8(sp)	! line 1165
 	lw	t6, -12(sp)	! line 1165
@@ -4273,24 +4262,24 @@ beq_else.9028:
 	addi	sp, sp, 32	! line 1165
 	mv	ra, tmp	! line 1165
 	li	t1, 0	! line 1165-1167
-	bne	t0, t1, beq_else.9030	! line 1165-1167
+	bne	t0, t1, beq_else.9019	! line 1165-1167
 	li	t0, 0	! line 1167
-	jal	%zero, beq_cont.9031	! line 1165-1167
-beq_else.9030:
+	jal	%zero, beq_cont.9020	! line 1165-1167
+beq_else.9019:
 	li	t0, 1	! line 1166
-beq_cont.9031:
-beq_cont.9029:
-beq_cont.9027:
-beq_cont.9025:
+beq_cont.9020:
+beq_cont.9018:
+beq_cont.9016:
+beq_cont.9014:
 	li	t1, 0	! line 1156-1176
-	bne	t0, t1, beq_else.9032	! line 1156-1176
+	bne	t0, t1, beq_else.9021	! line 1156-1176
 	lw	t0, -20(sp)	! line 1176
 	addi	t0, t0, 1	! line 1176
 	lw	t1, -4(sp)	! line 1176
 	lw	t6, -16(sp)	! line 1176
 	lw	tmp, 0(t6)	! line 1176
 	jalr	%zero, tmp, 0	! line 1176
-beq_else.9032:
+beq_else.9021:
 	li	t0, 1	! line 1171
 	lw	t1, -8(sp)	! line 1171
 	lw	t6, -12(sp)	! line 1171
@@ -4303,14 +4292,14 @@ beq_else.9032:
 	addi	sp, sp, 32	! line 1171
 	mv	ra, tmp	! line 1171
 	li	t1, 0	! line 1171-1174
-	bne	t0, t1, beq_else.9033	! line 1171-1174
+	bne	t0, t1, beq_else.9022	! line 1171-1174
 	lw	t0, -20(sp)	! line 1174
 	addi	t0, t0, 1	! line 1174
 	lw	t1, -4(sp)	! line 1174
 	lw	t6, -16(sp)	! line 1174
 	lw	tmp, 0(t6)	! line 1174
 	jalr	%zero, tmp, 0	! line 1174
-beq_else.9033:
+beq_else.9022:
 	li	t0, 1	! line 1172
 	ret
 solve_each_element.2816:
@@ -4332,9 +4321,9 @@ solve_each_element.2816:
 	lw	s2, 0(s2)	! line 1185
 	sw	t3, -20(sp)	! line 1186
 	li	t3, -1	! line 1186
-	bne	s2, t3, beq_else.9034	! line 1186-1221
+	bne	s2, t3, beq_else.9023	! line 1186-1221
 	ret
-beq_else.9034:
+beq_else.9023:
 	sw	t4, -24(sp)	! line 1188
 	sw	t5, -28(sp)	! line 1188
 	sw	t2, -32(sp)	! line 1188
@@ -4356,7 +4345,7 @@ beq_else.9034:
 	addi	sp, sp, 56	! line 1188
 	mv	ra, tmp	! line 1188
 	li	t1, 0	! line 1189
-	bne	t0, t1, beq_else.9036	! line 1189-1219
+	bne	t0, t1, beq_else.9025	! line 1189-1219
 	lw	t0, -52(sp)	! line 1217
 	slli	t0, t0, 2	! line 1217
 	lw	t1, -48(sp)	! line 1217
@@ -4370,9 +4359,9 @@ beq_else.9034:
 	addi	sp, sp, 56	! line 1217
 	mv	ra, tmp	! line 1217
 	li	t1, 0	! line 1217-1219
-	bne	t0, t1, beq_else.9037	! line 1217-1219
+	bne	t0, t1, beq_else.9026	! line 1217-1219
 	ret
-beq_else.9037:
+beq_else.9026:
 	lw	t0, -44(sp)	! line 1218
 	addi	t0, t0, 1	! line 1218
 	lw	t1, -36(sp)	! line 1218
@@ -4380,24 +4369,24 @@ beq_else.9037:
 	lw	t6, -40(sp)	! line 1218
 	lw	tmp, 0(t6)	! line 1218
 	jalr	%zero, tmp, 0	! line 1218
-beq_else.9036:
+beq_else.9025:
 	lw	t1, -28(sp)	! line 1193
 	flw	f0, 0(t1)	! line 1193
 	la	tmp, l.6163
 	flw	f1, 0(tmp)	! line 1195
 	fless	t1, f1, f0	! line 1195
 	li	t2, 0	! line 1195-1212
-	bne	t1, t2, beq_else.9039	! line 1195-1212
-	jal	%zero, beq_cont.9040	! line 1195-1212
-beq_else.9039:
+	bne	t1, t2, beq_else.9028	! line 1195-1212
+	jal	%zero, beq_cont.9029	! line 1195-1212
+beq_else.9028:
 	lw	t1, -20(sp)	! line 1196
 	flw	f1, 0(t1)	! line 1196
 	fless	t2, f0, f1	! line 1196
 	li	t3, 0	! line 1196-1211
-	bne	t2, t3, beq_else.9041	! line 1196-1211
-	jal	%zero, beq_cont.9042	! line 1196-1211
-beq_else.9041:
-	la	tmp, l.6522
+	bne	t2, t3, beq_else.9030	! line 1196-1211
+	jal	%zero, beq_cont.9031	! line 1196-1211
+beq_else.9030:
+	la	tmp, l.6511
 	flw	f1, 0(tmp)	! line 1198
 	fadd	f0, f1, f0	! line 1198
 	lw	t2, -32(sp)	! line 1199
@@ -4435,9 +4424,9 @@ beq_else.9041:
 	addi	sp, sp, 80	! line 1202
 	mv	ra, tmp	! line 1202
 	li	t1, 0	! line 1202-1209
-	bne	t0, t1, beq_else.9043	! line 1202-1209
-	jal	%zero, beq_cont.9044	! line 1202-1209
-beq_else.9043:
+	bne	t0, t1, beq_else.9032	! line 1202-1209
+	jal	%zero, beq_cont.9033	! line 1202-1209
+beq_else.9032:
 	lw	t0, -20(sp)	! line 1204
 	flw	f0, -72(sp)	! line 1204
 	fsw	f0, 0(t0)	! line 1204
@@ -4458,9 +4447,9 @@ beq_else.9043:
 	lw	t0, -4(sp)	! line 1207
 	lw	t1, -56(sp)	! line 1207
 	sw	t1, 0(t0)	! line 1207
-beq_cont.9044:
-beq_cont.9042:
-beq_cont.9040:
+beq_cont.9033:
+beq_cont.9031:
+beq_cont.9029:
 	lw	t0, -44(sp)	! line 1213
 	addi	t0, t0, 1	! line 1213
 	lw	t1, -36(sp)	! line 1213
@@ -4475,9 +4464,9 @@ solve_one_or_network.2820:
 	add	t5, t1, t5	! line 1226
 	lw	t5, 0(t5)	! line 1226
 	li	s0, -1	! line 1227
-	bne	t5, s0, beq_else.9045	! line 1227-1231
+	bne	t5, s0, beq_else.9034	! line 1227-1231
 	ret
-beq_else.9045:
+beq_else.9034:
 	slli	t5, t5, 2	! line 1228
 	add	t4, t4, t5	! line 1228
 	lw	t4, 0(t4)	! line 1228
@@ -4517,13 +4506,13 @@ trace_or_matrix.2824:
 	lw	t1, 0(s2)	! line 1237
 	sw	t6, -8(sp)	! line 1238
 	li	t6, -1	! line 1238
-	bne	t1, t6, beq_else.9047	! line 1238-1255
+	bne	t1, t6, beq_else.9036	! line 1238-1255
 	ret
-beq_else.9047:
+beq_else.9036:
 	li	t6, 99	! line 1241
 	sw	t2, -12(sp)	! line 1241-1253
 	sw	t0, -16(sp)	! line 1241-1253
-	bne	t1, t6, beq_else.9049	! line 1241-1253
+	bne	t1, t6, beq_else.9038	! line 1241-1253
 	li	t1, 1	! line 1242
 	mv	tmp, ra	! line 1242
 	mv	t0, t1	! line 1242
@@ -4536,8 +4525,8 @@ beq_else.9047:
 	lw	tmp, 0(sp)	! line 1242
 	addi	sp, sp, 24	! line 1242
 	mv	ra, tmp	! line 1242
-	jal	%zero, beq_cont.9050	! line 1241-1253
-beq_else.9049:
+	jal	%zero, beq_cont.9039	! line 1241-1253
+beq_else.9038:
 	sw	s2, -20(sp)	! line 1246
 	sw	s1, -24(sp)	! line 1246
 	sw	t3, -28(sp)	! line 1246
@@ -4555,18 +4544,18 @@ beq_else.9049:
 	addi	sp, sp, 40	! line 1246
 	mv	ra, tmp	! line 1246
 	li	t1, 0	! line 1247
-	bne	t0, t1, beq_else.9051	! line 1247-1252
-	jal	%zero, beq_cont.9052	! line 1247-1252
-beq_else.9051:
+	bne	t0, t1, beq_else.9040	! line 1247-1252
+	jal	%zero, beq_cont.9041	! line 1247-1252
+beq_else.9040:
 	lw	t0, -32(sp)	! line 1248
 	flw	f0, 0(t0)	! line 1248
 	lw	t0, -28(sp)	! line 1249
 	flw	f1, 0(t0)	! line 1249
 	fless	t0, f0, f1	! line 1249
 	li	t1, 0	! line 1249-1251
-	bne	t0, t1, beq_else.9053	! line 1249-1251
-	jal	%zero, beq_cont.9054	! line 1249-1251
-beq_else.9053:
+	bne	t0, t1, beq_else.9042	! line 1249-1251
+	jal	%zero, beq_cont.9043	! line 1249-1251
+beq_else.9042:
 	li	t0, 1	! line 1250
 	lw	t1, -20(sp)	! line 1250
 	lw	t2, -12(sp)	! line 1250
@@ -4579,9 +4568,9 @@ beq_else.9053:
 	lw	tmp, 0(sp)	! line 1250
 	addi	sp, sp, 40	! line 1250
 	mv	ra, tmp	! line 1250
-beq_cont.9054:
-beq_cont.9052:
-beq_cont.9050:
+beq_cont.9043:
+beq_cont.9041:
+beq_cont.9039:
 	lw	t0, -16(sp)	! line 1254
 	addi	t0, t0, 1	! line 1254
 	lw	t1, -4(sp)	! line 1254
@@ -4593,7 +4582,7 @@ judge_intersection.2828:
 	lw	t1, 12(t6)	! line 0
 	lw	t2, 8(t6)	! line 0
 	lw	t3, 4(t6)	! line 0
-	la	tmp, l.6555
+	la	tmp, l.6544
 	flw	f0, 0(tmp)	! line 1263
 	fsw	f0, 0(t2)	! line 1263
 	li	t4, 0	! line 1264
@@ -4613,15 +4602,15 @@ judge_intersection.2828:
 	mv	ra, tmp	! line 1264
 	lw	t0, -4(sp)	! line 1265
 	flw	f0, 0(t0)	! line 1265
-	la	tmp, l.6535
+	la	tmp, l.6524
 	flw	f1, 0(tmp)	! line 1267
 	fless	t0, f1, f0	! line 1267
 	li	t1, 0	! line 1267-1269
-	bne	t0, t1, beq_else.9055	! line 1267-1269
+	bne	t0, t1, beq_else.9044	! line 1267-1269
 	li	t0, 0	! line 1269
 	ret
-beq_else.9055:
-	la	tmp, l.6559
+beq_else.9044:
+	la	tmp, l.6548
 	flw	f1, 0(tmp)	! line 1268
 	fless	t0, f0, f1	! line 1268
 	ret
@@ -4662,9 +4651,9 @@ solve_each_element_fast.2830:
 	add	t2, t3, t2	! line 1277
 	lw	t2, 0(t2)	! line 1277
 	li	t4, -1	! line 1278
-	bne	t2, t4, beq_else.9056	! line 1278-1312
+	bne	t2, t4, beq_else.9045	! line 1278-1312
 	ret
-beq_else.9056:
+beq_else.9045:
 	lw	t4, -40(sp)	! line 1280
 	lw	t6, -44(sp)	! line 1280
 	sw	t0, -56(sp)	! line 1280
@@ -4680,7 +4669,7 @@ beq_else.9056:
 	addi	sp, sp, 64	! line 1280
 	mv	ra, tmp	! line 1280
 	li	t1, 0	! line 1281
-	bne	t0, t1, beq_else.9058	! line 1281-1311
+	bne	t0, t1, beq_else.9047	! line 1281-1311
 	lw	t0, -60(sp)	! line 1309
 	slli	t0, t0, 2	! line 1309
 	lw	t1, -36(sp)	! line 1309
@@ -4694,9 +4683,9 @@ beq_else.9056:
 	addi	sp, sp, 64	! line 1309
 	mv	ra, tmp	! line 1309
 	li	t1, 0	! line 1309-1311
-	bne	t0, t1, beq_else.9059	! line 1309-1311
+	bne	t0, t1, beq_else.9048	! line 1309-1311
 	ret
-beq_else.9059:
+beq_else.9048:
 	lw	t0, -52(sp)	! line 1310
 	addi	t0, t0, 1	! line 1310
 	lw	t1, -48(sp)	! line 1310
@@ -4704,24 +4693,24 @@ beq_else.9059:
 	lw	t6, -32(sp)	! line 1310
 	lw	tmp, 0(t6)	! line 1310
 	jalr	%zero, tmp, 0	! line 1310
-beq_else.9058:
+beq_else.9047:
 	lw	t1, -28(sp)	! line 1285
 	flw	f0, 0(t1)	! line 1285
 	la	tmp, l.6163
 	flw	f1, 0(tmp)	! line 1287
 	fless	t1, f1, f0	! line 1287
 	li	t2, 0	! line 1287-1304
-	bne	t1, t2, beq_else.9061	! line 1287-1304
-	jal	%zero, beq_cont.9062	! line 1287-1304
-beq_else.9061:
+	bne	t1, t2, beq_else.9050	! line 1287-1304
+	jal	%zero, beq_cont.9051	! line 1287-1304
+beq_else.9050:
 	lw	t1, -24(sp)	! line 1288
 	flw	f1, 0(t1)	! line 1288
 	fless	t2, f0, f1	! line 1288
 	li	t3, 0	! line 1288-1303
-	bne	t2, t3, beq_else.9063	! line 1288-1303
-	jal	%zero, beq_cont.9064	! line 1288-1303
-beq_else.9063:
-	la	tmp, l.6522
+	bne	t2, t3, beq_else.9052	! line 1288-1303
+	jal	%zero, beq_cont.9053	! line 1288-1303
+beq_else.9052:
+	la	tmp, l.6511
 	flw	f1, 0(tmp)	! line 1290
 	fadd	f0, f1, f0	! line 1290
 	lw	t2, -56(sp)	! line 1291
@@ -4759,9 +4748,9 @@ beq_else.9063:
 	addi	sp, sp, 88	! line 1294
 	mv	ra, tmp	! line 1294
 	li	t1, 0	! line 1294-1301
-	bne	t0, t1, beq_else.9065	! line 1294-1301
-	jal	%zero, beq_cont.9066	! line 1294-1301
-beq_else.9065:
+	bne	t0, t1, beq_else.9054	! line 1294-1301
+	jal	%zero, beq_cont.9055	! line 1294-1301
+beq_else.9054:
 	lw	t0, -24(sp)	! line 1296
 	flw	f0, -80(sp)	! line 1296
 	fsw	f0, 0(t0)	! line 1296
@@ -4782,9 +4771,9 @@ beq_else.9065:
 	lw	t0, -4(sp)	! line 1299
 	lw	t1, -64(sp)	! line 1299
 	sw	t1, 0(t0)	! line 1299
-beq_cont.9066:
-beq_cont.9064:
-beq_cont.9062:
+beq_cont.9055:
+beq_cont.9053:
+beq_cont.9051:
 	lw	t0, -52(sp)	! line 1305
 	addi	t0, t0, 1	! line 1305
 	lw	t1, -48(sp)	! line 1305
@@ -4799,9 +4788,9 @@ solve_one_or_network_fast.2834:
 	add	t5, t1, t5	! line 1317
 	lw	t5, 0(t5)	! line 1317
 	li	s0, -1	! line 1318
-	bne	t5, s0, beq_else.9067	! line 1318-1322
+	bne	t5, s0, beq_else.9056	! line 1318-1322
 	ret
-beq_else.9067:
+beq_else.9056:
 	slli	t5, t5, 2	! line 1319
 	add	t4, t4, t5	! line 1319
 	lw	t4, 0(t4)	! line 1319
@@ -4839,14 +4828,14 @@ trace_or_matrix_fast.2838:
 	lw	s2, 0(s1)	! line 1328
 	sw	t1, -4(sp)	! line 1329
 	li	t1, -1	! line 1329
-	bne	s2, t1, beq_else.9069	! line 1329-1346
+	bne	s2, t1, beq_else.9058	! line 1329-1346
 	ret
-beq_else.9069:
+beq_else.9058:
 	li	t1, 99	! line 1332
 	sw	t2, -8(sp)	! line 1332-1344
 	sw	t6, -12(sp)	! line 1332-1344
 	sw	t0, -16(sp)	! line 1332-1344
-	bne	s2, t1, beq_else.9071	! line 1332-1344
+	bne	s2, t1, beq_else.9060	! line 1332-1344
 	li	t1, 1	! line 1333
 	mv	tmp, ra	! line 1333
 	mv	t0, t1	! line 1333
@@ -4859,8 +4848,8 @@ beq_else.9069:
 	lw	tmp, 0(sp)	! line 1333
 	addi	sp, sp, 24	! line 1333
 	mv	ra, tmp	! line 1333
-	jal	%zero, beq_cont.9072	! line 1332-1344
-beq_else.9071:
+	jal	%zero, beq_cont.9061	! line 1332-1344
+beq_else.9060:
 	sw	s1, -20(sp)	! line 1337
 	sw	s0, -24(sp)	! line 1337
 	sw	t3, -28(sp)	! line 1337
@@ -4877,18 +4866,18 @@ beq_else.9071:
 	addi	sp, sp, 40	! line 1337
 	mv	ra, tmp	! line 1337
 	li	t1, 0	! line 1338
-	bne	t0, t1, beq_else.9073	! line 1338-1343
-	jal	%zero, beq_cont.9074	! line 1338-1343
-beq_else.9073:
+	bne	t0, t1, beq_else.9062	! line 1338-1343
+	jal	%zero, beq_cont.9063	! line 1338-1343
+beq_else.9062:
 	lw	t0, -32(sp)	! line 1339
 	flw	f0, 0(t0)	! line 1339
 	lw	t0, -28(sp)	! line 1340
 	flw	f1, 0(t0)	! line 1340
 	fless	t0, f0, f1	! line 1340
 	li	t1, 0	! line 1340-1342
-	bne	t0, t1, beq_else.9075	! line 1340-1342
-	jal	%zero, beq_cont.9076	! line 1340-1342
-beq_else.9075:
+	bne	t0, t1, beq_else.9064	! line 1340-1342
+	jal	%zero, beq_cont.9065	! line 1340-1342
+beq_else.9064:
 	li	t0, 1	! line 1341
 	lw	t1, -20(sp)	! line 1341
 	lw	t2, -8(sp)	! line 1341
@@ -4901,9 +4890,9 @@ beq_else.9075:
 	lw	tmp, 0(sp)	! line 1341
 	addi	sp, sp, 40	! line 1341
 	mv	ra, tmp	! line 1341
-beq_cont.9076:
-beq_cont.9074:
-beq_cont.9072:
+beq_cont.9065:
+beq_cont.9063:
+beq_cont.9061:
 	lw	t0, -16(sp)	! line 1345
 	addi	t0, t0, 1	! line 1345
 	lw	t1, -4(sp)	! line 1345
@@ -4915,7 +4904,7 @@ judge_intersection_fast.2842:
 	lw	t1, 12(t6)	! line 0
 	lw	t2, 8(t6)	! line 0
 	lw	t3, 4(t6)	! line 0
-	la	tmp, l.6555
+	la	tmp, l.6544
 	flw	f0, 0(tmp)	! line 1352
 	fsw	f0, 0(t2)	! line 1352
 	li	t4, 0	! line 1353
@@ -4935,15 +4924,15 @@ judge_intersection_fast.2842:
 	mv	ra, tmp	! line 1353
 	lw	t0, -4(sp)	! line 1354
 	flw	f0, 0(t0)	! line 1354
-	la	tmp, l.6535
+	la	tmp, l.6524
 	flw	f1, 0(tmp)	! line 1356
 	fless	t0, f1, f0	! line 1356
 	li	t1, 0	! line 1356-1358
-	bne	t0, t1, beq_else.9077	! line 1356-1358
+	bne	t0, t1, beq_else.9066	! line 1356-1358
 	li	t0, 0	! line 1358
 	ret
-beq_else.9077:
-	la	tmp, l.6559
+beq_else.9066:
+	la	tmp, l.6548
 	flw	f1, 0(tmp)	! line 1357
 	fless	t0, f0, f1	! line 1357
 	ret
@@ -5111,7 +5100,7 @@ get_nvector_second.2848:
 	addi	sp, sp, 56	! line 1394
 	mv	ra, tmp	! line 1394
 	li	t1, 0	! line 1394
-	bne	t0, t1, beq_else.9080	! line 1394-1402
+	bne	t0, t1, beq_else.9069	! line 1394-1402
 	lw	t0, -4(sp)	! line 1395
 	flw	f0, -40(sp)	! line 1395
 	fsw	f0, 0(t0)	! line 1395
@@ -5119,8 +5108,8 @@ get_nvector_second.2848:
 	fsw	f0, 4(t0)	! line 1396
 	flw	f0, -48(sp)	! line 1397
 	fsw	f0, 8(t0)	! line 1397
-	jal	%zero, beq_cont.9081	! line 1394-1402
-beq_else.9080:
+	jal	%zero, beq_cont.9070	! line 1394-1402
+beq_else.9069:
 	lw	t0, -8(sp)	! line 1399
 	mv	tmp, ra	! line 1399
 	subi	sp, sp, 56	! line 1399
@@ -5207,7 +5196,7 @@ beq_else.9080:
 	fadd	f0, f0, f1	! line 1401
 	lw	t0, -4(sp)	! line 1401
 	fsw	f0, 8(t0)	! line 1401
-beq_cont.9081:
+beq_cont.9070:
 	lw	t1, -8(sp)	! line 1403
 	mv	tmp, ra	! line 1403
 	mv	t0, t1	! line 1403
@@ -5237,19 +5226,19 @@ get_nvector.2850:
 	addi	sp, sp, 24	! line 1408
 	mv	ra, tmp	! line 1408
 	li	t1, 1	! line 1409
-	bne	t0, t1, beq_else.9082	! line 1409-1414
+	bne	t0, t1, beq_else.9071	! line 1409-1414
 	lw	t0, -16(sp)	! line 1410
 	lw	t6, -20(sp)	! line 1410
 	lw	tmp, 0(t6)	! line 1410
 	jalr	%zero, tmp, 0	! line 1410
-beq_else.9082:
+beq_else.9071:
 	li	t1, 2	! line 1411
-	bne	t0, t1, beq_else.9083	! line 1411-1414
+	bne	t0, t1, beq_else.9072	! line 1411-1414
 	lw	t0, -8(sp)	! line 1412
 	lw	t6, -12(sp)	! line 1412
 	lw	tmp, 0(t6)	! line 1412
 	jalr	%zero, tmp, 0	! line 1412
-beq_else.9083:
+beq_else.9072:
 	lw	t0, -8(sp)	! line 1414
 	lw	t6, -4(sp)	! line 1414
 	lw	tmp, 0(t6)	! line 1414
@@ -5306,7 +5295,7 @@ utexture.2853:
 	fsw	f0, 8(t0)	! line 1426
 	li	t1, 1	! line 1427
 	lw	t2, -24(sp)	! line 1427-1491
-	bne	t2, t1, beq_else.9084	! line 1427-1491
+	bne	t2, t1, beq_else.9073	! line 1427-1491
 	lw	t1, -12(sp)	! line 1430
 	flw	f0, 0(t1)	! line 1430
 	lw	t2, -20(sp)	! line 1430
@@ -5321,15 +5310,15 @@ utexture.2853:
 	mv	ra, tmp	! line 1430
 	flw	f1, -28(sp)	! line 1430
 	fsub	f0, f1, f0	! line 1430
-	la	tmp, l.6628
+	la	tmp, l.6617
 	flw	f1, 0(tmp)	! line 1432
 	fmul	f1, f1, f0	! line 1432
 	floor	f1, f1	! line 1432
-	la	tmp, l.6629
+	la	tmp, l.6618
 	flw	f2, 0(tmp)	! line 1432
 	fmul	f1, f1, f2	! line 1432
 	fsub	f0, f0, f1	! line 1433
-	la	tmp, l.6619
+	la	tmp, l.6608
 	flw	f1, 0(tmp)	! line 1433
 	fless	t0, f0, f1	! line 1432-1433
 	lw	t1, -12(sp)	! line 1435
@@ -5347,48 +5336,48 @@ utexture.2853:
 	mv	ra, tmp	! line 1435
 	flw	f1, -36(sp)	! line 1435
 	fsub	f0, f1, f0	! line 1435
-	la	tmp, l.6628
+	la	tmp, l.6617
 	flw	f1, 0(tmp)	! line 1437
 	fmul	f1, f1, f0	! line 1437
 	floor	f1, f1	! line 1437
-	la	tmp, l.6629
+	la	tmp, l.6618
 	flw	f2, 0(tmp)	! line 1437
 	fmul	f1, f1, f2	! line 1437
 	fsub	f0, f0, f1	! line 1438
-	la	tmp, l.6619
+	la	tmp, l.6608
 	flw	f1, 0(tmp)	! line 1438
 	fless	t0, f0, f1	! line 1437-1438
 	li	t1, 0	! line 1441-1443
 	lw	t2, -32(sp)	! line 1441-1443
-	bne	t2, t1, beq_else.9085	! line 1441-1443
-	bne	t0, t1, beq_else.9087	! line 1443
-	la	tmp, l.6613
+	bne	t2, t1, beq_else.9074	! line 1441-1443
+	bne	t0, t1, beq_else.9076	! line 1443
+	la	tmp, l.6602
 	flw	f0, 0(tmp)	! line 1443
-	jal	%zero, beq_cont.9088	! line 1443
-beq_else.9087:
+	jal	%zero, beq_cont.9077	! line 1443
+beq_else.9076:
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 1443
-beq_cont.9088:
-	jal	%zero, beq_cont.9086	! line 1441-1443
-beq_else.9085:
-	bne	t0, t1, beq_else.9089	! line 1442
+beq_cont.9077:
+	jal	%zero, beq_cont.9075	! line 1441-1443
+beq_else.9074:
+	bne	t0, t1, beq_else.9078	! line 1442
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 1442
-	jal	%zero, beq_cont.9090	! line 1442
-beq_else.9089:
-	la	tmp, l.6613
+	jal	%zero, beq_cont.9079	! line 1442
+beq_else.9078:
+	la	tmp, l.6602
 	flw	f0, 0(tmp)	! line 1442
-beq_cont.9090:
-beq_cont.9086:
+beq_cont.9079:
+beq_cont.9075:
 	lw	t0, -16(sp)	! line 1440-1443
 	fsw	f0, 4(t0)	! line 1440-1443
 	ret
-beq_else.9084:
+beq_else.9073:
 	li	t1, 2	! line 1445
-	bne	t2, t1, beq_else.9092	! line 1445-1491
+	bne	t2, t1, beq_else.9081	! line 1445-1491
 	lw	t1, -12(sp)	! line 1448
 	flw	f0, 4(t1)	! line 1448
-	la	tmp, l.6624
+	la	tmp, l.6613
 	flw	f1, 0(tmp)	! line 1448
 	fmul	f0, f0, f1	! line 1448
 	lw	t6, -8(sp)	! line 1448
@@ -5401,12 +5390,12 @@ beq_else.9084:
 	addi	sp, sp, 40	! line 1448
 	mv	ra, tmp	! line 1448
 	fsqr	f0, f0	! line 1448
-	la	tmp, l.6613
+	la	tmp, l.6602
 	flw	f1, 0(tmp)	! line 1449
 	fmul	f1, f1, f0	! line 1449
 	lw	t0, -16(sp)	! line 1449
 	fsw	f1, 0(t0)	! line 1449
-	la	tmp, l.6613
+	la	tmp, l.6602
 	flw	f1, 0(tmp)	! line 1450
 	la	tmp, l.6146
 	flw	f2, 0(tmp)	! line 1450
@@ -5414,9 +5403,9 @@ beq_else.9084:
 	fmul	f0, f1, f0	! line 1450
 	fsw	f0, 4(t0)	! line 1450
 	ret
-beq_else.9092:
+beq_else.9081:
 	li	t1, 3	! line 1452
-	bne	t2, t1, beq_else.9094	! line 1452-1491
+	bne	t2, t1, beq_else.9083	! line 1452-1491
 	lw	t1, -12(sp)	! line 1455
 	flw	f0, 0(t1)	! line 1455
 	lw	t2, -20(sp)	! line 1455
@@ -5450,13 +5439,13 @@ beq_else.9092:
 	fsqr	f0, f0	! line 1457
 	fadd	f0, f1, f0	! line 1457
 	fsqrt	f0, f0	! line 1457
-	la	tmp, l.6619
+	la	tmp, l.6608
 	flw	f1, 0(tmp)	! line 1457
 	finv	f1, f1	! line 1457
 	fmul	f0, f0, f1	! line 1457
 	floor	f1, f0	! line 1458
 	fsub	f0, f0, f1	! line 1458
-	la	tmp, l.6606
+	la	tmp, l.6595
 	flw	f1, 0(tmp)	! line 1458
 	fmul	f0, f0, f1	! line 1458
 	lw	t6, -4(sp)	! line 1459
@@ -5469,7 +5458,7 @@ beq_else.9092:
 	addi	sp, sp, 56	! line 1459
 	mv	ra, tmp	! line 1459
 	fsqr	f0, f0	! line 1459
-	la	tmp, l.6613
+	la	tmp, l.6602
 	flw	f1, 0(tmp)	! line 1460
 	fmul	f1, f1, f0	! line 1460
 	lw	t0, -16(sp)	! line 1460
@@ -5477,14 +5466,14 @@ beq_else.9092:
 	la	tmp, l.6146
 	flw	f1, 0(tmp)	! line 1461
 	fsub	f0, f1, f0	! line 1461
-	la	tmp, l.6613
+	la	tmp, l.6602
 	flw	f1, 0(tmp)	! line 1461
 	fmul	f0, f0, f1	! line 1461
 	fsw	f0, 8(t0)	! line 1461
 	ret
-beq_else.9094:
+beq_else.9083:
 	li	t1, 4	! line 1463
-	bne	t2, t1, beq_else.9096	! line 1463-1491
+	bne	t2, t1, beq_else.9085	! line 1463-1491
 	lw	t1, -12(sp)	! line 1465
 	flw	f0, 0(t1)	! line 1465
 	lw	t2, -20(sp)	! line 1465
@@ -5543,12 +5532,12 @@ beq_else.9094:
 	fsqr	f3, f0	! line 1467
 	fadd	f2, f2, f3	! line 1467
 	fabs	f3, f1	! line 1469
-	la	tmp, l.6602
+	la	tmp, l.6591
 	flw	f4, 0(tmp)	! line 1469
 	fless	t0, f3, f4	! line 1469
 	li	t1, 0	! line 1469-1474
 	fsw	f2, -72(sp)	! line 1469-1474
-	bne	t0, t1, beq_else.9097	! line 1469-1474
+	bne	t0, t1, beq_else.9086	! line 1469-1474
 	finv	f1, f1	! line 1472
 	fmul	f0, f0, f1	! line 1472
 	fabs	f0, f0	! line 1472
@@ -5559,18 +5548,18 @@ beq_else.9094:
 	lw	tmp, 0(sp)	! line 1474
 	addi	sp, sp, 80	! line 1474
 	mv	ra, tmp	! line 1474
-	la	tmp, l.6605
+	la	tmp, l.6594
 	flw	f1, 0(tmp)	! line 1474
 	fmul	f0, f0, f1	! line 1474
-	la	tmp, l.6606
+	la	tmp, l.6595
 	flw	f1, 0(tmp)	! line 1474
 	finv	f1, f1	! line 1474
 	fmul	f0, f0, f1	! line 1474
-	jal	%zero, beq_cont.9098	! line 1469-1474
-beq_else.9097:
-	la	tmp, l.6603
+	jal	%zero, beq_cont.9087	! line 1469-1474
+beq_else.9086:
+	la	tmp, l.6592
 	flw	f0, 0(tmp)	! line 1470
-beq_cont.9098:
+beq_cont.9087:
 	floor	f1, f0	! line 1476
 	fsub	f0, f0, f1	! line 1476
 	lw	t0, -12(sp)	! line 1478
@@ -5601,11 +5590,11 @@ beq_cont.9098:
 	fmul	f0, f1, f0	! line 1478
 	flw	f1, -72(sp)	! line 1480
 	fabs	f2, f1	! line 1480
-	la	tmp, l.6602
+	la	tmp, l.6591
 	flw	f3, 0(tmp)	! line 1480
 	fless	t0, f2, f3	! line 1480
 	li	t1, 0	! line 1480-1484
-	bne	t0, t1, beq_else.9099	! line 1480-1484
+	bne	t0, t1, beq_else.9088	! line 1480-1484
 	finv	f1, f1	! line 1483
 	fmul	f0, f0, f1	! line 1483
 	fabs	f0, f0	! line 1483
@@ -5616,52 +5605,52 @@ beq_cont.9098:
 	lw	tmp, 0(sp)	! line 1484
 	addi	sp, sp, 88	! line 1484
 	mv	ra, tmp	! line 1484
-	la	tmp, l.6605
+	la	tmp, l.6594
 	flw	f1, 0(tmp)	! line 1484
 	fmul	f0, f0, f1	! line 1484
-	la	tmp, l.6606
+	la	tmp, l.6595
 	flw	f1, 0(tmp)	! line 1484
 	finv	f1, f1	! line 1484
 	fmul	f0, f0, f1	! line 1484
-	jal	%zero, beq_cont.9100	! line 1480-1484
-beq_else.9099:
-	la	tmp, l.6603
+	jal	%zero, beq_cont.9089	! line 1480-1484
+beq_else.9088:
+	la	tmp, l.6592
 	flw	f0, 0(tmp)	! line 1481
-beq_cont.9100:
+beq_cont.9089:
 	floor	f1, f0	! line 1486
 	fsub	f0, f0, f1	! line 1486
-	la	tmp, l.6611
+	la	tmp, l.6600
 	flw	f1, 0(tmp)	! line 1487
-	la	tmp, l.6612
+	la	tmp, l.6601
 	flw	f2, 0(tmp)	! line 1487
 	flw	f3, -76(sp)	! line 1487
 	fsub	f2, f2, f3	! line 1487
 	fsqr	f2, f2	! line 1487
 	fsub	f1, f1, f2	! line 1487
-	la	tmp, l.6612
+	la	tmp, l.6601
 	flw	f2, 0(tmp)	! line 1487
 	fsub	f0, f2, f0	! line 1487
 	fsqr	f0, f0	! line 1487
 	fsub	f0, f1, f0	! line 1487
 	fisneg	t0, f0	! line 1488
 	li	t1, 0	! line 1488
-	bne	t0, t1, beq_else.9101	! line 1488
-	jal	%zero, beq_cont.9102	! line 1488
-beq_else.9101:
+	bne	t0, t1, beq_else.9090	! line 1488
+	jal	%zero, beq_cont.9091	! line 1488
+beq_else.9090:
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 1488
-beq_cont.9102:
-	la	tmp, l.6613
+beq_cont.9091:
+	la	tmp, l.6602
 	flw	f1, 0(tmp)	! line 1489
 	fmul	f0, f1, f0	! line 1489
-	la	tmp, l.6614
+	la	tmp, l.6603
 	flw	f1, 0(tmp)	! line 1489
 	finv	f1, f1	! line 1489
 	fmul	f0, f0, f1	! line 1489
 	lw	t0, -16(sp)	! line 1489
 	fsw	f0, 8(t0)	! line 1489
 	ret
-beq_else.9096:
+beq_else.9085:
 	ret
 add_light.2856:
 	lw	t1, 8(t6)	! line 0
@@ -5671,9 +5660,9 @@ add_light.2856:
 	sw	t0, -4(sp)	! line 1500-1502
 	fsw	f2, -8(sp)	! line 1500-1502
 	fsw	f1, -12(sp)	! line 1500-1502
-	bne	t2, t3, beq_else.9105	! line 1500-1502
-	jal	%zero, beq_cont.9106	! line 1500-1502
-beq_else.9105:
+	bne	t2, t3, beq_else.9094	! line 1500-1502
+	jal	%zero, beq_cont.9095	! line 1500-1502
+beq_else.9094:
 	mv	tmp, ra	! line 1501
 	subi	sp, sp, 16	! line 1501
 	sw	tmp, 0(sp)	! line 1501
@@ -5681,13 +5670,13 @@ beq_else.9105:
 	lw	tmp, 0(sp)	! line 1501
 	addi	sp, sp, 16	! line 1501
 	mv	ra, tmp	! line 1501
-beq_cont.9106:
+beq_cont.9095:
 	flw	f0, -12(sp)	! line 1505
 	fispos	t0, f0	! line 1505
 	li	t1, 0	! line 1505-1510
-	bne	t0, t1, beq_else.9107	! line 1505-1510
+	bne	t0, t1, beq_else.9096	! line 1505-1510
 	ret
-beq_else.9107:
+beq_else.9096:
 	fsqr	f0, f0	! line 1506
 	fsqr	f0, f0	! line 1506
 	flw	f1, -8(sp)	! line 1506
@@ -5715,7 +5704,7 @@ trace_reflections.2860:
 	lw	t6, 4(t6)	! line 0
 	sw	t6, -8(sp)	! line 1516
 	li	t6, 0	! line 1516
-	blt	t0, t6, bge_else.9110	! line 1516-1536
+	blt	t0, t6, bge_else.9099	! line 1516-1536
 	slli	t6, t0, 2	! line 1517
 	add	t3, t3, t6	! line 1517
 	lw	t3, 0(t3)	! line 1517
@@ -5749,9 +5738,9 @@ trace_reflections.2860:
 	addi	sp, sp, 64	! line 1521
 	mv	ra, tmp	! line 1521
 	li	t1, 0	! line 1521-1534
-	bne	t0, t1, beq_else.9111	! line 1521-1534
-	jal	%zero, beq_cont.9112	! line 1521-1534
-beq_else.9111:
+	bne	t0, t1, beq_else.9100	! line 1521-1534
+	jal	%zero, beq_cont.9101	! line 1521-1534
+beq_else.9100:
 	lw	t0, -48(sp)	! line 1522
 	lw	t0, 0(t0)	! line 1522
 	slli	t0, t0, 2	! line 1522
@@ -5769,7 +5758,7 @@ beq_else.9111:
 	addi	sp, sp, 64	! line 1523
 	mv	ra, tmp	! line 1523
 	lw	t1, -60(sp)	! line 1523-1533
-	bne	t1, t0, beq_else.9113	! line 1523-1533
+	bne	t1, t0, beq_else.9102	! line 1523-1533
 	li	t0, 0	! line 1525
 	lw	t1, -36(sp)	! line 1525
 	lw	t1, 0(t1)	! line 1525
@@ -5783,7 +5772,7 @@ beq_else.9111:
 	addi	sp, sp, 64	! line 1525
 	mv	ra, tmp	! line 1525
 	li	t1, 0	! line 1525-1532
-	bne	t0, t1, beq_else.9115	! line 1525-1532
+	bne	t0, t1, beq_else.9104	! line 1525-1532
 	lw	t0, -56(sp)	! line 1527
 	mv	tmp, ra	! line 1527
 	subi	sp, sp, 64	! line 1527
@@ -5846,13 +5835,13 @@ beq_else.9111:
 	lw	tmp, 0(sp)	! line 1531
 	addi	sp, sp, 80	! line 1531
 	mv	ra, tmp	! line 1531
-	jal	%zero, beq_cont.9116	! line 1525-1532
-beq_else.9115:
-beq_cont.9116:
-	jal	%zero, beq_cont.9114	! line 1523-1533
-beq_else.9113:
-beq_cont.9114:
-beq_cont.9112:
+	jal	%zero, beq_cont.9105	! line 1525-1532
+beq_else.9104:
+beq_cont.9105:
+	jal	%zero, beq_cont.9103	! line 1523-1533
+beq_else.9102:
+beq_cont.9103:
+beq_cont.9101:
 	lw	t0, -12(sp)	! line 1535
 	subi	t0, t0, 1	! line 1535
 	flw	f0, -24(sp)	! line 1535
@@ -5861,7 +5850,7 @@ beq_cont.9112:
 	lw	t6, -4(sp)	! line 1535
 	lw	tmp, 0(t6)	! line 1535
 	jalr	%zero, tmp, 0	! line 1535
-bge_else.9110:
+bge_else.9099:
 	ret
 trace_ray.2865:
 	lw	t3, 80(t6)	! line 0
@@ -5900,7 +5889,7 @@ trace_ray.2865:
 	lw	t6, 4(t6)	! line 0
 	sw	t6, -60(sp)	! line 1542
 	li	t6, 4	! line 1542
-	blt	t6, t0, bge_else.9118	! line 1542-1623
+	blt	t6, t0, bge_else.9107	! line 1542-1623
 	fsw	f1, -64(sp)	! line 1543
 	sw	t2, -68(sp)	! line 1543
 	sw	s2, -72(sp)	! line 1543
@@ -5933,7 +5922,7 @@ trace_ray.2865:
 	addi	sp, sp, 112	! line 1544
 	mv	ra, tmp	! line 1544
 	li	t1, 0	! line 1544-1622
-	bne	t0, t1, beq_else.9119	! line 1544-1622
+	bne	t0, t1, beq_else.9108	! line 1544-1622
 	li	t0, -1	! line 1607
 	lw	t1, -96(sp)	! line 1607
 	slli	t2, t1, 2	! line 1607
@@ -5941,9 +5930,9 @@ trace_ray.2865:
 	add	t2, t3, t2	! line 1607
 	sw	t0, 0(t2)	! line 1607
 	li	t0, 0	! line 1609
-	bne	t1, t0, beq_else.9120	! line 1609-1621
+	bne	t1, t0, beq_else.9109	! line 1609-1621
 	ret
-beq_else.9120:
+beq_else.9109:
 	lw	t0, -100(sp)	! line 1610
 	lw	t1, -92(sp)	! line 1610
 	mv	tmp, ra	! line 1610
@@ -5956,9 +5945,9 @@ beq_else.9120:
 	fneg	f0, f0	! line 1610
 	fispos	t0, f0	! line 1612
 	li	t1, 0	! line 1612-1620
-	bne	t0, t1, beq_else.9122	! line 1612-1620
+	bne	t0, t1, beq_else.9111	! line 1612-1620
 	ret
-beq_else.9122:
+beq_else.9111:
 	fsqr	f1, f0	! line 1615
 	fmul	f0, f1, f0	! line 1615
 	flw	f1, -88(sp)	! line 1615
@@ -5977,7 +5966,7 @@ beq_else.9122:
 	fadd	f0, f1, f0	! line 1618
 	fsw	f0, 8(t0)	! line 1618
 	ret
-beq_else.9119:
+beq_else.9108:
 	lw	t0, -76(sp)	! line 1546
 	lw	t0, 0(t0)	! line 1546
 	slli	t1, t0, 2	! line 1547
@@ -6087,11 +6076,11 @@ beq_else.9119:
 	lw	tmp, 0(sp)	! line 1562
 	addi	sp, sp, 136	! line 1562
 	mv	ra, tmp	! line 1562
-	la	tmp, l.6612
+	la	tmp, l.6601
 	flw	f1, 0(tmp)	! line 1562
 	fless	t0, f0, f1	! line 1562
 	li	t1, 0	! line 1562-1571
-	bne	t0, t1, beq_else.9125	! line 1562-1571
+	bne	t0, t1, beq_else.9114	! line 1562-1571
 	li	t0, 1	! line 1565
 	lw	t1, -96(sp)	! line 1565
 	slli	t2, t1, 2	! line 1565
@@ -6126,7 +6115,7 @@ beq_else.9119:
 	lw	t2, -132(sp)	! line 1568
 	add	t1, t2, t1	! line 1568
 	lw	t1, 0(t1)	! line 1568
-	la	tmp, l.6651
+	la	tmp, l.6640
 	flw	f0, 0(tmp)	! line 1568
 	flw	f1, -124(sp)	! line 1568
 	fmul	f0, f0, f1	! line 1568
@@ -6159,15 +6148,15 @@ beq_else.9119:
 	lw	tmp, 0(sp)	! line 1570
 	addi	sp, sp, 136	! line 1570
 	mv	ra, tmp	! line 1570
-	jal	%zero, beq_cont.9126	! line 1562-1571
-beq_else.9125:
+	jal	%zero, beq_cont.9115	! line 1562-1571
+beq_else.9114:
 	lw	t0, -96(sp)	! line 1563
 	slli	t2, t0, 2	! line 1563
 	lw	t3, -128(sp)	! line 1563
 	add	t2, t3, t2	! line 1563
 	sw	t1, 0(t2)	! line 1563
-beq_cont.9126:
-	la	tmp, l.6653
+beq_cont.9115:
+	la	tmp, l.6642
 	flw	f0, 0(tmp)	! line 1573
 	lw	t0, -100(sp)	! line 1573
 	lw	t1, -24(sp)	! line 1573
@@ -6214,7 +6203,7 @@ beq_cont.9126:
 	addi	sp, sp, 144	! line 1580
 	mv	ra, tmp	! line 1580
 	li	t1, 0	! line 1580-1584
-	bne	t0, t1, beq_else.9127	! line 1580-1584
+	bne	t0, t1, beq_else.9116	! line 1580-1584
 	lw	t0, -24(sp)	! line 1581
 	lw	t1, -92(sp)	! line 1581
 	mv	tmp, ra	! line 1581
@@ -6249,9 +6238,9 @@ beq_cont.9126:
 	lw	tmp, 0(sp)	! line 1583
 	addi	sp, sp, 152	! line 1583
 	mv	ra, tmp	! line 1583
-	jal	%zero, beq_cont.9128	! line 1580-1584
-beq_else.9127:
-beq_cont.9128:
+	jal	%zero, beq_cont.9117	! line 1580-1584
+beq_else.9116:
+beq_cont.9117:
 	lw	t0, -44(sp)	! line 1587
 	lw	t6, -12(sp)	! line 1587
 	mv	tmp, ra	! line 1587
@@ -6277,29 +6266,29 @@ beq_cont.9128:
 	lw	tmp, 0(sp)	! line 1588
 	addi	sp, sp, 152	! line 1588
 	mv	ra, tmp	! line 1588
-	la	tmp, l.6656
+	la	tmp, l.6645
 	flw	f0, 0(tmp)	! line 1591
 	flw	f1, -88(sp)	! line 1591
 	fless	t0, f0, f1	! line 1591
 	li	t1, 0	! line 1591-1602
-	bne	t0, t1, beq_else.9129	! line 1591-1602
+	bne	t0, t1, beq_else.9118	! line 1591-1602
 	ret
-beq_else.9129:
+beq_else.9118:
 	li	t0, 4	! line 1593
 	lw	t1, -96(sp)	! line 1593-1595
-	blt	t1, t0, bge_else.9131	! line 1593-1595
-	jal	%zero, bge_cont.9132	! line 1593-1595
-bge_else.9131:
+	blt	t1, t0, bge_else.9120	! line 1593-1595
+	jal	%zero, bge_cont.9121	! line 1593-1595
+bge_else.9120:
 	addi	t0, t1, 1	! line 1594
 	li	t2, -1	! line 1594
 	slli	t0, t0, 2	! line 1594
 	lw	t3, -108(sp)	! line 1594
 	add	t0, t3, t0	! line 1594
 	sw	t2, 0(t0)	! line 1594
-bge_cont.9132:
+bge_cont.9121:
 	li	t0, 2	! line 1597
 	lw	t2, -120(sp)	! line 1597-1600
-	bne	t2, t0, beq_else.9133	! line 1597-1600
+	bne	t2, t0, beq_else.9122	! line 1597-1600
 	la	tmp, l.6146
 	flw	f0, 0(tmp)	! line 1598
 	lw	t0, -116(sp)	! line 1598
@@ -6326,9 +6315,9 @@ bge_cont.9132:
 	lw	t6, -56(sp)	! line 1599
 	lw	tmp, 0(t6)	! line 1599
 	jalr	%zero, tmp, 0	! line 1599
-beq_else.9133:
+beq_else.9122:
 	ret
-bge_else.9118:
+bge_else.9107:
 	ret
 trace_diffuse_ray.2871:
 	lw	t1, 48(t6)	! line 0
@@ -6366,9 +6355,9 @@ trace_diffuse_ray.2871:
 	addi	sp, sp, 56	! line 1634
 	mv	ra, tmp	! line 1634
 	li	t1, 0	! line 1634-1645
-	bne	t0, t1, beq_else.9136	! line 1634-1645
+	bne	t0, t1, beq_else.9125	! line 1634-1645
 	ret
-beq_else.9136:
+beq_else.9125:
 	lw	t0, -52(sp)	! line 1635
 	lw	t0, 0(t0)	! line 1635
 	slli	t0, t0, 2	! line 1635
@@ -6420,7 +6409,7 @@ beq_else.9136:
 	addi	sp, sp, 64	! line 1640
 	mv	ra, tmp	! line 1640
 	li	t1, 0	! line 1640-1644
-	bne	t0, t1, beq_else.9138	! line 1640-1644
+	bne	t0, t1, beq_else.9127	! line 1640-1644
 	lw	t0, -12(sp)	! line 1641
 	lw	t1, -8(sp)	! line 1641
 	mv	tmp, ra	! line 1641
@@ -6433,12 +6422,12 @@ beq_else.9136:
 	fneg	f0, f0	! line 1641
 	fispos	t0, f0	! line 1642
 	li	t1, 0	! line 1642
-	bne	t0, t1, beq_else.9139	! line 1642
+	bne	t0, t1, beq_else.9128	! line 1642
 	la	tmp, l.6163
 	flw	f0, 0(tmp)	! line 1642
-	jal	%zero, beq_cont.9140	! line 1642
-beq_else.9139:
-beq_cont.9140:
+	jal	%zero, beq_cont.9129	! line 1642
+beq_else.9128:
+beq_cont.9129:
 	flw	f1, -20(sp)	! line 1643
 	fmul	f0, f0, f1	! line 1643
 	lw	t0, -56(sp)	! line 1643
@@ -6455,12 +6444,12 @@ beq_cont.9140:
 	lw	t0, -16(sp)	! line 1643
 	lw	t1, -4(sp)	! line 1643
 	jal	%zero, 	vecaccum.2570	! line 1643
-beq_else.9138:
+beq_else.9127:
 	ret
 iter_trace_diffuse_rays.2874:
 	lw	t4, 4(t6)	! line 0
 	li	t5, 0	! line 1650
-	blt	t3, t5, bge_else.9142	! line 1650-1660
+	blt	t3, t5, bge_else.9131	! line 1650-1660
 	slli	t5, t3, 2	! line 1651
 	add	t5, t0, t5	! line 1651
 	lw	t5, 0(t5)	! line 1651
@@ -6488,13 +6477,13 @@ iter_trace_diffuse_rays.2874:
 	mv	ra, tmp	! line 1651
 	fisneg	t0, f0	! line 1654
 	li	t1, 0	! line 1654-1657
-	bne	t0, t1, beq_else.9143	! line 1654-1657
+	bne	t0, t1, beq_else.9132	! line 1654-1657
 	lw	t0, -20(sp)	! line 1657
 	slli	t1, t0, 2	! line 1657
 	lw	t2, -16(sp)	! line 1657
 	add	t1, t2, t1	! line 1657
 	lw	t1, 0(t1)	! line 1657
-	la	tmp, l.6675
+	la	tmp, l.6664
 	flw	f1, 0(tmp)	! line 1657
 	finv	f1, f1	! line 1657
 	fmul	f0, f0, f1	! line 1657
@@ -6508,15 +6497,15 @@ iter_trace_diffuse_rays.2874:
 	lw	tmp, 0(sp)	! line 1657
 	addi	sp, sp, 32	! line 1657
 	mv	ra, tmp	! line 1657
-	jal	%zero, beq_cont.9144	! line 1654-1657
-beq_else.9143:
+	jal	%zero, beq_cont.9133	! line 1654-1657
+beq_else.9132:
 	lw	t0, -20(sp)	! line 1655
 	addi	t1, t0, 1	! line 1655
 	slli	t1, t1, 2	! line 1655
 	lw	t2, -16(sp)	! line 1655
 	add	t1, t2, t1	! line 1655
 	lw	t1, 0(t1)	! line 1655
-	la	tmp, l.6672
+	la	tmp, l.6661
 	flw	f1, 0(tmp)	! line 1655
 	finv	f1, f1	! line 1655
 	fmul	f0, f0, f1	! line 1655
@@ -6530,7 +6519,7 @@ beq_else.9143:
 	lw	tmp, 0(sp)	! line 1655
 	addi	sp, sp, 32	! line 1655
 	mv	ra, tmp	! line 1655
-beq_cont.9144:
+beq_cont.9133:
 	lw	t0, -20(sp)	! line 1659
 	subi	t3, t0, 2	! line 1659
 	lw	t0, -16(sp)	! line 1659
@@ -6539,7 +6528,7 @@ beq_cont.9144:
 	lw	t6, -8(sp)	! line 1659
 	lw	tmp, 0(t6)	! line 1659
 	jalr	%zero, tmp, 0	! line 1659
-bge_else.9142:
+bge_else.9131:
 	ret
 trace_diffuse_rays.2879:
 	lw	t3, 8(t6)	! line 0
@@ -6574,9 +6563,9 @@ trace_diffuse_ray_80percent.2883:
 	sw	t3, -12(sp)	! line 1674-1676
 	sw	t4, -16(sp)	! line 1674-1676
 	sw	t0, -20(sp)	! line 1674-1676
-	bne	t0, t5, beq_else.9146	! line 1674-1676
-	jal	%zero, beq_cont.9147	! line 1674-1676
-beq_else.9146:
+	bne	t0, t5, beq_else.9135	! line 1674-1676
+	jal	%zero, beq_cont.9136	! line 1674-1676
+beq_else.9135:
 	lw	t5, 0(t4)	! line 1675
 	mv	tmp, ra	! line 1675
 	mv	t0, t5	! line 1675
@@ -6588,12 +6577,12 @@ beq_else.9146:
 	lw	tmp, 0(sp)	! line 1675
 	addi	sp, sp, 24	! line 1675
 	mv	ra, tmp	! line 1675
-beq_cont.9147:
+beq_cont.9136:
 	li	t0, 1	! line 1678
 	lw	t1, -20(sp)	! line 1678-1680
-	bne	t1, t0, beq_else.9148	! line 1678-1680
-	jal	%zero, beq_cont.9149	! line 1678-1680
-beq_else.9148:
+	bne	t1, t0, beq_else.9137	! line 1678-1680
+	jal	%zero, beq_cont.9138	! line 1678-1680
+beq_else.9137:
 	lw	t0, -16(sp)	! line 1679
 	lw	t2, 4(t0)	! line 1679
 	lw	t3, -8(sp)	! line 1679
@@ -6610,12 +6599,12 @@ beq_else.9148:
 	lw	tmp, 0(sp)	! line 1679
 	addi	sp, sp, 24	! line 1679
 	mv	ra, tmp	! line 1679
-beq_cont.9149:
+beq_cont.9138:
 	li	t0, 2	! line 1682
 	lw	t1, -20(sp)	! line 1682-1684
-	bne	t1, t0, beq_else.9150	! line 1682-1684
-	jal	%zero, beq_cont.9151	! line 1682-1684
-beq_else.9150:
+	bne	t1, t0, beq_else.9139	! line 1682-1684
+	jal	%zero, beq_cont.9140	! line 1682-1684
+beq_else.9139:
 	lw	t0, -16(sp)	! line 1683
 	lw	t2, 8(t0)	! line 1683
 	lw	t3, -8(sp)	! line 1683
@@ -6632,12 +6621,12 @@ beq_else.9150:
 	lw	tmp, 0(sp)	! line 1683
 	addi	sp, sp, 24	! line 1683
 	mv	ra, tmp	! line 1683
-beq_cont.9151:
+beq_cont.9140:
 	li	t0, 3	! line 1686
 	lw	t1, -20(sp)	! line 1686-1688
-	bne	t1, t0, beq_else.9152	! line 1686-1688
-	jal	%zero, beq_cont.9153	! line 1686-1688
-beq_else.9152:
+	bne	t1, t0, beq_else.9141	! line 1686-1688
+	jal	%zero, beq_cont.9142	! line 1686-1688
+beq_else.9141:
 	lw	t0, -16(sp)	! line 1687
 	lw	t2, 12(t0)	! line 1687
 	lw	t3, -8(sp)	! line 1687
@@ -6654,12 +6643,12 @@ beq_else.9152:
 	lw	tmp, 0(sp)	! line 1687
 	addi	sp, sp, 24	! line 1687
 	mv	ra, tmp	! line 1687
-beq_cont.9153:
+beq_cont.9142:
 	li	t0, 4	! line 1690
 	lw	t1, -20(sp)	! line 1690-1692
-	bne	t1, t0, beq_else.9154	! line 1690-1692
+	bne	t1, t0, beq_else.9143	! line 1690-1692
 	ret
-beq_else.9154:
+beq_else.9143:
 	lw	t0, -16(sp)	! line 1691
 	lw	t0, 16(t0)	! line 1691
 	lw	t1, -8(sp)	! line 1691
@@ -6937,7 +6926,7 @@ calc_diffuse_using_5points.2890:
 do_without_neighbors.2896:
 	lw	t2, 4(t6)	! line 0
 	li	t3, 4	! line 1736
-	blt	t3, t1, bge_else.9156	! line 1736-1746
+	blt	t3, t1, bge_else.9145	! line 1736-1746
 	sw	t6, -4(sp)	! line 1738
 	sw	t2, -8(sp)	! line 1738
 	sw	t0, -12(sp)	! line 1738
@@ -6954,7 +6943,7 @@ do_without_neighbors.2896:
 	slli	t3, t2, 2	! line 1739
 	add	t0, t0, t3	! line 1739
 	lw	t0, 0(t0)	! line 1739
-	blt	t0, t1, bge_else.9157	! line 1739-1745
+	blt	t0, t1, bge_else.9146	! line 1739-1745
 	lw	t0, -12(sp)	! line 1740
 	mv	tmp, ra	! line 1740
 	subi	sp, sp, 24	! line 1740
@@ -6968,9 +6957,9 @@ do_without_neighbors.2896:
 	add	t0, t0, t2	! line 1741
 	lw	t0, 0(t0)	! line 1741
 	li	t2, 0	! line 1741-1743
-	bne	t0, t2, beq_else.9158	! line 1741-1743
-	jal	%zero, beq_cont.9159	! line 1741-1743
-beq_else.9158:
+	bne	t0, t2, beq_else.9147	! line 1741-1743
+	jal	%zero, beq_cont.9148	! line 1741-1743
+beq_else.9147:
 	lw	t0, -12(sp)	! line 1742
 	lw	t6, -8(sp)	! line 1742
 	mv	tmp, ra	! line 1742
@@ -6981,40 +6970,40 @@ beq_else.9158:
 	lw	tmp, 0(sp)	! line 1742
 	addi	sp, sp, 24	! line 1742
 	mv	ra, tmp	! line 1742
-beq_cont.9159:
+beq_cont.9148:
 	lw	t0, -16(sp)	! line 1744
 	addi	t1, t0, 1	! line 1744
 	lw	t0, -12(sp)	! line 1744
 	lw	t6, -4(sp)	! line 1744
 	lw	tmp, 0(t6)	! line 1744
 	jalr	%zero, tmp, 0	! line 1744
-bge_else.9157:
+bge_else.9146:
 	ret
-bge_else.9156:
+bge_else.9145:
 	ret
 neighbors_exist.2899:
 	lw	t2, 4(t6)	! line 0
 	lw	t3, 4(t2)	! line 1751
 	addi	t4, t1, 1	! line 1751
-	blt	t4, t3, bge_else.9162	! line 1751-1759
+	blt	t4, t3, bge_else.9151	! line 1751-1759
 	li	t0, 0	! line 1759
 	ret
-bge_else.9162:
+bge_else.9151:
 	li	t3, 0	! line 1752
-	blt	t3, t1, bge_else.9163	! line 1752-1758
+	blt	t3, t1, bge_else.9152	! line 1752-1758
 	li	t0, 0	! line 1758
 	ret
-bge_else.9163:
+bge_else.9152:
 	lw	t1, 0(t2)	! line 1753
 	addi	t2, t0, 1	! line 1753
-	blt	t2, t1, bge_else.9164	! line 1753-1757
+	blt	t2, t1, bge_else.9153	! line 1753-1757
 	li	t0, 0	! line 1757
 	ret
-bge_else.9164:
-	blt	t3, t0, bge_else.9165	! line 1754-1756
+bge_else.9153:
+	blt	t3, t0, bge_else.9154	! line 1754-1756
 	li	t0, 0	! line 1756
 	ret
-bge_else.9165:
+bge_else.9154:
 	li	t0, 1	! line 1755
 	ret
 get_surface_id.2903:
@@ -7066,7 +7055,7 @@ neighbors_are_available.2906:
 	addi	sp, sp, 32	! line 1771
 	mv	ra, tmp	! line 1771
 	lw	t1, -24(sp)	! line 1771-1779
-	bne	t0, t1, beq_else.9166	! line 1771-1779
+	bne	t0, t1, beq_else.9155	! line 1771-1779
 	lw	t0, -20(sp)	! line 1772
 	slli	t2, t0, 2	! line 1772
 	lw	t3, -8(sp)	! line 1772
@@ -7083,7 +7072,7 @@ neighbors_are_available.2906:
 	addi	sp, sp, 32	! line 1772
 	mv	ra, tmp	! line 1772
 	lw	t1, -24(sp)	! line 1772-1778
-	bne	t0, t1, beq_else.9167	! line 1772-1778
+	bne	t0, t1, beq_else.9156	! line 1772-1778
 	lw	t0, -20(sp)	! line 1773
 	subi	t2, t0, 1	! line 1773
 	slli	t2, t2, 2	! line 1773
@@ -7101,7 +7090,7 @@ neighbors_are_available.2906:
 	addi	sp, sp, 32	! line 1773
 	mv	ra, tmp	! line 1773
 	lw	t1, -24(sp)	! line 1773-1777
-	bne	t0, t1, beq_else.9168	! line 1773-1777
+	bne	t0, t1, beq_else.9157	! line 1773-1777
 	lw	t0, -20(sp)	! line 1774
 	addi	t0, t0, 1	! line 1774
 	slli	t0, t0, 2	! line 1774
@@ -7118,19 +7107,19 @@ neighbors_are_available.2906:
 	addi	sp, sp, 32	! line 1774
 	mv	ra, tmp	! line 1774
 	lw	t1, -24(sp)	! line 1774-1776
-	bne	t0, t1, beq_else.9169	! line 1774-1776
+	bne	t0, t1, beq_else.9158	! line 1774-1776
 	li	t0, 1	! line 1775
 	ret
-beq_else.9169:
+beq_else.9158:
 	li	t0, 0	! line 1776
 	ret
-beq_else.9168:
+beq_else.9157:
 	li	t0, 0	! line 1777
 	ret
-beq_else.9167:
+beq_else.9156:
 	li	t0, 0	! line 1778
 	ret
-beq_else.9166:
+beq_else.9155:
 	li	t0, 0	! line 1779
 	ret
 try_exploit_neighbors.2912:
@@ -7141,7 +7130,7 @@ try_exploit_neighbors.2912:
 	lw	s2, 0(s2)	! line 1785
 	sw	t1, -4(sp)	! line 1786
 	li	t1, 4	! line 1786
-	blt	t1, t5, bge_else.9170	! line 1786-1805
+	blt	t1, t5, bge_else.9159	! line 1786-1805
 	li	t1, 0	! line 1789
 	sw	t6, -8(sp)	! line 1789
 	sw	s1, -12(sp)	! line 1789
@@ -7163,7 +7152,7 @@ try_exploit_neighbors.2912:
 	addi	sp, sp, 48	! line 1789
 	mv	ra, tmp	! line 1789
 	lw	t1, -44(sp)	! line 1789-1804
-	blt	t0, t1, bge_else.9171	! line 1789-1804
+	blt	t0, t1, bge_else.9160	! line 1789-1804
 	lw	t0, -40(sp)	! line 1791
 	lw	t1, -36(sp)	! line 1791
 	lw	t2, -32(sp)	! line 1791
@@ -7177,7 +7166,7 @@ try_exploit_neighbors.2912:
 	addi	sp, sp, 48	! line 1791
 	mv	ra, tmp	! line 1791
 	li	t1, 0	! line 1791-1803
-	bne	t0, t1, beq_else.9172	! line 1791-1803
+	bne	t0, t1, beq_else.9161	! line 1791-1803
 	lw	t0, -40(sp)	! line 1803
 	slli	t0, t0, 2	! line 1803
 	lw	t1, -32(sp)	! line 1803
@@ -7187,7 +7176,7 @@ try_exploit_neighbors.2912:
 	lw	t6, -20(sp)	! line 1803
 	lw	tmp, 0(t6)	! line 1803
 	jalr	%zero, tmp, 0	! line 1803
-beq_else.9172:
+beq_else.9161:
 	lw	t0, -16(sp)	! line 1794
 	mv	tmp, ra	! line 1794
 	subi	sp, sp, 48	! line 1794
@@ -7201,9 +7190,9 @@ beq_else.9172:
 	add	t0, t0, t1	! line 1795
 	lw	t0, 0(t0)	! line 1795
 	li	t1, 0	! line 1795-1797
-	bne	t0, t1, beq_else.9173	! line 1795-1797
-	jal	%zero, beq_cont.9174	! line 1795-1797
-beq_else.9173:
+	bne	t0, t1, beq_else.9162	! line 1795-1797
+	jal	%zero, beq_cont.9163	! line 1795-1797
+beq_else.9162:
 	lw	t0, -40(sp)	! line 1796
 	lw	t1, -36(sp)	! line 1796
 	lw	t2, -32(sp)	! line 1796
@@ -7217,7 +7206,7 @@ beq_else.9173:
 	lw	tmp, 0(sp)	! line 1796
 	addi	sp, sp, 48	! line 1796
 	mv	ra, tmp	! line 1796
-beq_cont.9174:
+beq_cont.9163:
 	lw	t0, -24(sp)	! line 1800
 	addi	t5, t0, 1	! line 1800
 	lw	t0, -40(sp)	! line 1800
@@ -7228,9 +7217,9 @@ beq_cont.9174:
 	lw	t6, -8(sp)	! line 1800
 	lw	tmp, 0(t6)	! line 1800
 	jalr	%zero, tmp, 0	! line 1800
-bge_else.9171:
+bge_else.9160:
 	ret
-bge_else.9170:
+bge_else.9159:
 	ret
 write_ppm_header.2919:
 	lw	t1, 4(t6)	! line 0
@@ -7276,38 +7265,38 @@ write_ppm_header.2919:
 write_rgb_element_int.2921:
 	ftoi	t0, f0	! line 1824
 	li	t1, 255	! line 1825
-	blt	t1, t0, bge_else.9177	! line 1825
+	blt	t1, t0, bge_else.9166	! line 1825
 	li	t1, 0	! line 1825
-	blt	t0, t1, bge_else.9179	! line 1825
-	jal	%zero, bge_cont.9180	! line 1825
-bge_else.9179:
+	blt	t0, t1, bge_else.9168	! line 1825
+	jal	%zero, bge_cont.9169	! line 1825
+bge_else.9168:
 	li	t0, 0	! line 1825
-bge_cont.9180:
-	jal	%zero, bge_cont.9178	! line 1825
-bge_else.9177:
+bge_cont.9169:
+	jal	%zero, bge_cont.9167	! line 1825
+bge_else.9166:
 	li	t0, 255	! line 1825
-bge_cont.9178:
+bge_cont.9167:
 	jal	%zero, 	print_int.2506	! line 1826
 write_rgb_element_char.2923:
 	ftoi	t0, f0	! line 1830
 	li	t1, 255	! line 1831
-	blt	t1, t0, bge_else.9181	! line 1831
+	blt	t1, t0, bge_else.9170	! line 1831
 	li	t1, 0	! line 1831
-	blt	t0, t1, bge_else.9183	! line 1831
-	jal	%zero, bge_cont.9184	! line 1831
-bge_else.9183:
+	blt	t0, t1, bge_else.9172	! line 1831
+	jal	%zero, bge_cont.9173	! line 1831
+bge_else.9172:
 	li	t0, 0	! line 1831
-bge_cont.9184:
-	jal	%zero, bge_cont.9182	! line 1831
-bge_else.9181:
+bge_cont.9173:
+	jal	%zero, bge_cont.9171	! line 1831
+bge_else.9170:
 	li	t0, 255	! line 1831
-bge_cont.9182:
+bge_cont.9171:
 	print_char t0	! line 1832
 	ret
 write_rgb.2925:
 	lw	t1, 4(t6)	! line 0
 	li	t2, 3	! line 1836
-	bne	t0, t2, beq_else.9185	! line 1836-1847
+	bne	t0, t2, beq_else.9174	! line 1836-1847
 	flw	f0, 0(t1)	! line 1837
 	sw	t1, -4(sp)	! line 1837
 	mv	tmp, ra	! line 1837
@@ -7342,7 +7331,7 @@ write_rgb.2925:
 	li	t0, 10	! line 1842
 	print_char t0	! line 1842
 	ret
-beq_else.9185:
+beq_else.9174:
 	flw	f0, 0(t1)	! line 1844
 	sw	t1, -4(sp)	! line 1844
 	mv	tmp, ra	! line 1844
@@ -7369,7 +7358,7 @@ pretrace_diffuse_rays.2927:
 	lw	t3, 8(t6)	! line 0
 	lw	t4, 4(t6)	! line 0
 	li	t5, 4	! line 1856
-	blt	t5, t1, bge_else.9186	! line 1856-1879
+	blt	t5, t1, bge_else.9175	! line 1856-1879
 	sw	t6, -4(sp)	! line 1859
 	sw	t2, -8(sp)	! line 1859
 	sw	t3, -12(sp)	! line 1859
@@ -7384,7 +7373,7 @@ pretrace_diffuse_rays.2927:
 	addi	sp, sp, 32	! line 1859
 	mv	ra, tmp	! line 1859
 	li	t1, 0	! line 1860
-	blt	t0, t1, bge_else.9187	! line 1860-1878
+	blt	t0, t1, bge_else.9176	! line 1860-1878
 	lw	t0, -24(sp)	! line 1862
 	mv	tmp, ra	! line 1862
 	subi	sp, sp, 32	! line 1862
@@ -7398,9 +7387,9 @@ pretrace_diffuse_rays.2927:
 	add	t0, t0, t2	! line 1863
 	lw	t0, 0(t0)	! line 1863
 	li	t2, 0	! line 1863-1876
-	bne	t0, t2, beq_else.9188	! line 1863-1876
-	jal	%zero, beq_cont.9189	! line 1863-1876
-beq_else.9188:
+	bne	t0, t2, beq_else.9177	! line 1863-1876
+	jal	%zero, beq_cont.9178	! line 1863-1876
+beq_else.9177:
 	lw	t0, -24(sp)	! line 1864
 	mv	tmp, ra	! line 1864
 	subi	sp, sp, 32	! line 1864
@@ -7483,16 +7472,16 @@ beq_else.9188:
 	lw	tmp, 0(sp)	! line 1875
 	addi	sp, sp, 40	! line 1875
 	mv	ra, tmp	! line 1875
-beq_cont.9189:
+beq_cont.9178:
 	lw	t0, -20(sp)	! line 1877
 	addi	t1, t0, 1	! line 1877
 	lw	t0, -24(sp)	! line 1877
 	lw	t6, -4(sp)	! line 1877
 	lw	tmp, 0(t6)	! line 1877
 	jalr	%zero, tmp, 0	! line 1877
-bge_else.9187:
+bge_else.9176:
 	ret
-bge_else.9186:
+bge_else.9175:
 	ret
 pretrace_pixels.2930:
 	lw	t3, 36(t6)	! line 0
@@ -7509,7 +7498,7 @@ pretrace_pixels.2930:
 	lw	t6, 4(t6)	! line 0
 	sw	t4, -16(sp)	! line 1885
 	li	t4, 0	! line 1885
-	blt	t1, t4, bge_else.9192	! line 1885-1905
+	blt	t1, t4, bge_else.9181	! line 1885-1905
 	flw	f3, 0(s1)	! line 1887
 	lw	t4, 0(t6)	! line 1887
 	sub	t4, t1, t4	! line 1887
@@ -7659,7 +7648,7 @@ pretrace_pixels.2930:
 	lw	t6, -12(sp)	! line 1903
 	lw	tmp, 0(t6)	! line 1903
 	jalr	%zero, tmp, 0	! line 1903
-bge_else.9192:
+bge_else.9181:
 	ret
 pretrace_line.2937:
 	lw	t3, 24(t6)	! line 0
@@ -7705,9 +7694,9 @@ scan_pixel.2941:
 	sw	t6, -12(sp)	! line 0
 	lw	t6, 4(t6)	! line 0
 	lw	s0, 0(s0)	! line 1924
-	blt	t0, s0, bge_else.9194	! line 1924-1939
+	blt	t0, s0, bge_else.9183	! line 1924-1939
 	ret
-bge_else.9194:
+bge_else.9183:
 	slli	s0, t0, 2	! line 1927
 	add	s0, t3, s0	! line 1927
 	lw	s0, 0(s0)	! line 1927
@@ -7750,7 +7739,7 @@ bge_else.9194:
 	addi	sp, sp, 56	! line 1930
 	mv	ra, tmp	! line 1930
 	li	t1, 0	! line 1930-1933
-	bne	t0, t1, beq_else.9196	! line 1930-1933
+	bne	t0, t1, beq_else.9185	! line 1930-1933
 	lw	t0, -40(sp)	! line 1933
 	slli	t2, t0, 2	! line 1933
 	lw	t3, -28(sp)	! line 1933
@@ -7766,8 +7755,8 @@ bge_else.9194:
 	lw	tmp, 0(sp)	! line 1933
 	addi	sp, sp, 56	! line 1933
 	mv	ra, tmp	! line 1933
-	jal	%zero, beq_cont.9197	! line 1930-1933
-beq_else.9196:
+	jal	%zero, beq_cont.9186	! line 1930-1933
+beq_else.9185:
 	lw	t0, -40(sp)	! line 1931
 	lw	t2, -36(sp)	! line 1931
 	lw	t3, -16(sp)	! line 1931
@@ -7788,7 +7777,7 @@ beq_else.9196:
 	lw	tmp, 0(sp)	! line 1931
 	addi	sp, sp, 56	! line 1931
 	mv	ra, tmp	! line 1931
-beq_cont.9197:
+beq_cont.9186:
 	lw	t0, -4(sp)	! line 1936
 	lw	t6, -8(sp)	! line 1936
 	mv	tmp, ra	! line 1936
@@ -7814,9 +7803,9 @@ scan_line.2948:
 	lw	s1, 8(t6)	! line 0
 	lw	s2, 4(t6)	! line 0
 	lw	s2, 4(s2)	! line 1945
-	blt	t0, s2, bge_else.9198	! line 1945-1952
+	blt	t0, s2, bge_else.9187	! line 1945-1952
 	ret
-bge_else.9198:
+bge_else.9187:
 	subi	s2, s2, 1	! line 1947
 	sw	t6, -4(sp)	! line 1947-1949
 	sw	t4, -8(sp)	! line 1947-1949
@@ -7826,9 +7815,9 @@ bge_else.9198:
 	sw	t1, -24(sp)	! line 1947-1949
 	sw	t0, -28(sp)	! line 1947-1949
 	sw	s0, -32(sp)	! line 1947-1949
-	blt	t0, s2, bge_else.9200	! line 1947-1949
-	jal	%zero, bge_cont.9201	! line 1947-1949
-bge_else.9200:
+	blt	t0, s2, bge_else.9189	! line 1947-1949
+	jal	%zero, bge_cont.9190	! line 1947-1949
+bge_else.9189:
 	addi	s2, t0, 1	! line 1948
 	mv	tmp, ra	! line 1948
 	mv	t2, t4	! line 1948
@@ -7842,7 +7831,7 @@ bge_else.9200:
 	lw	tmp, 0(sp)	! line 1948
 	addi	sp, sp, 40	! line 1948
 	mv	ra, tmp	! line 1948
-bge_cont.9201:
+bge_cont.9190:
 	li	t0, 0	! line 1950
 	lw	t1, -28(sp)	! line 1950
 	lw	t2, -24(sp)	! line 1950
@@ -8052,7 +8041,7 @@ create_pixel.2957:
 	ret
 init_line_elements.2959:
 	li	t2, 0	! line 1985
-	blt	t1, t2, bge_else.9202	! line 1985-1989
+	blt	t1, t2, bge_else.9191	! line 1985-1989
 	sw	t0, -4(sp)	! line 1986
 	sw	t1, -8(sp)	! line 1986
 	mv	tmp, ra	! line 1986
@@ -8070,7 +8059,7 @@ init_line_elements.2959:
 	subi	t1, t1, 1	! line 1987
 	mv	t0, t3	! line 1987
 	jal	%zero, 	init_line_elements.2959	! line 1987
-bge_else.9202:
+bge_else.9191:
 	ret
 create_pixelline.2962:
 	lw	t0, 4(t6)	! line 0
@@ -8130,7 +8119,7 @@ tan.2964:
 adjust_position.2966:
 	lw	t0, 4(t6)	! line 0
 	fmul	f0, f0, f0	! line 2008
-	la	tmp, l.6656
+	la	tmp, l.6645
 	flw	f2, 0(tmp)	! line 2008
 	fadd	f0, f0, f2	! line 2008
 	fsqrt	f0, f0	! line 2008
@@ -8167,7 +8156,7 @@ calc_dirvec.2969:
 	lw	t3, 8(t6)	! line 0
 	lw	t4, 4(t6)	! line 0
 	li	t5, 5	! line 2017
-	blt	t0, t5, bge_else.9203	! line 2017-2033
+	blt	t0, t5, bge_else.9192	! line 2017-2033
 	fsqr	f2, f0	! line 2018
 	fsqr	f3, f1	! line 2018
 	fadd	f2, f2, f3	! line 2018
@@ -8344,7 +8333,7 @@ calc_dirvec.2969:
 	flw	f1, -20(sp)	! line 2030
 	flw	f2, -16(sp)	! line 2030
 	jal	%zero, 	vecset.2546	! line 2030
-bge_else.9203:
+bge_else.9192:
 	fsw	f2, -24(sp)	! line 2032
 	sw	t2, -8(sp)	! line 2032
 	sw	t1, -28(sp)	! line 2032
@@ -8376,7 +8365,7 @@ bge_else.9203:
 	jalr	ra, tmp, 0	! line 2033
 	lw	tmp, 0(sp)	! line 2033
 	addi	sp, sp, 56	! line 2033
-	fmv	f1, f0	! line 2033
+	fmv	f1, f0	! line 2033	
 	mv	ra, tmp	! line 2033
 	flw	f0, -48(sp)	! line 2033
 	flw	f2, -24(sp)	! line 2033
@@ -8390,12 +8379,12 @@ bge_else.9203:
 calc_dirvecs.2977:
 	lw	t3, 4(t6)	! line 0
 	li	t4, 0	! line 2038
-	blt	t0, t4, bge_else.9204	! line 2038-2047
+	blt	t0, t4, bge_else.9193	! line 2038-2047
 	itof	f1, t0	! line 2040
-	la	tmp, l.6777
+	la	tmp, l.6766
 	flw	f2, 0(tmp)	! line 2040
 	fmul	f1, f1, f2	! line 2040
-	la	tmp, l.6778
+	la	tmp, l.6767
 	flw	f2, 0(tmp)	! line 2040
 	fsub	f2, f1, f2	! line 2040
 	li	t4, 0	! line 2041
@@ -8421,10 +8410,10 @@ calc_dirvecs.2977:
 	mv	ra, tmp	! line 2041
 	lw	t0, -24(sp)	! line 2043
 	itof	f0, t0	! line 2043
-	la	tmp, l.6777
+	la	tmp, l.6766
 	flw	f1, 0(tmp)	! line 2043
 	fmul	f0, f0, f1	! line 2043
-	la	tmp, l.6656
+	la	tmp, l.6645
 	flw	f1, 0(tmp)	! line 2043
 	fadd	f2, f0, f1	! line 2043
 	li	t1, 0	! line 2044
@@ -8467,17 +8456,17 @@ calc_dirvecs.2977:
 	lw	t6, -4(sp)	! line 2046
 	lw	tmp, 0(t6)	! line 2046
 	jalr	%zero, tmp, 0	! line 2046
-bge_else.9204:
+bge_else.9193:
 	ret
 calc_dirvec_rows.2982:
 	lw	t3, 4(t6)	! line 0
 	li	t4, 0	! line 2052
-	blt	t0, t4, bge_else.9206	! line 2052-2056
+	blt	t0, t4, bge_else.9195	! line 2052-2056
 	itof	f0, t0	! line 2053
-	la	tmp, l.6777
+	la	tmp, l.6766
 	flw	f1, 0(tmp)	! line 2053
 	fmul	f0, f0, f1	! line 2053
-	la	tmp, l.6778
+	la	tmp, l.6767
 	flw	f1, 0(tmp)	! line 2053
 	fsub	f0, f0, f1	! line 2053
 	li	t4, 4	! line 2054
@@ -8515,7 +8504,7 @@ calc_dirvec_rows.2982:
 	lw	t6, -4(sp)	! line 2055
 	lw	tmp, 0(t6)	! line 2055
 	jalr	%zero, tmp, 0	! line 2055
-bge_else.9206:
+bge_else.9195:
 	ret
 create_dirvec.2986:
 	lw	t0, 4(t6)	! line 0
@@ -8552,7 +8541,7 @@ create_dirvec.2986:
 create_dirvec_elements.2988:
 	lw	t2, 4(t6)	! line 0
 	li	t3, 0	! line 2069
-	blt	t1, t3, bge_else.9208	! line 2069-2072
+	blt	t1, t3, bge_else.9197	! line 2069-2072
 	sw	t6, -4(sp)	! line 2070
 	sw	t0, -8(sp)	! line 2070
 	sw	t1, -12(sp)	! line 2070
@@ -8575,14 +8564,14 @@ create_dirvec_elements.2988:
 	mv	t0, t3	! line 2071
 	lw	tmp, 0(t6)	! line 2071
 	jalr	%zero, tmp, 0	! line 2071
-bge_else.9208:
+bge_else.9197:
 	ret
 create_dirvecs.2991:
 	lw	t1, 12(t6)	! line 0
 	lw	t2, 8(t6)	! line 0
 	lw	t3, 4(t6)	! line 0
 	li	t4, 0	! line 2076
-	blt	t0, t4, bge_else.9210	! line 2076-2080
+	blt	t0, t4, bge_else.9199	! line 2076-2080
 	li	t4, 120	! line 2077
 	sw	t6, -4(sp)	! line 2077
 	sw	t2, -8(sp)	! line 2077
@@ -8631,12 +8620,12 @@ create_dirvecs.2991:
 	lw	t6, -4(sp)	! line 2079
 	lw	tmp, 0(t6)	! line 2079
 	jalr	%zero, tmp, 0	! line 2079
-bge_else.9210:
+bge_else.9199:
 	ret
 init_dirvec_constants.2993:
 	lw	t2, 4(t6)	! line 0
 	li	t3, 0	! line 2086
-	blt	t1, t3, bge_else.9212	! line 2086-2089
+	blt	t1, t3, bge_else.9201	! line 2086-2089
 	slli	t3, t1, 2	! line 2087
 	add	t3, t0, t3	! line 2087
 	lw	t3, 0(t3)	! line 2087
@@ -8659,13 +8648,13 @@ init_dirvec_constants.2993:
 	lw	t6, -8(sp)	! line 2088
 	lw	tmp, 0(t6)	! line 2088
 	jalr	%zero, tmp, 0	! line 2088
-bge_else.9212:
+bge_else.9201:
 	ret
 init_vecset_constants.2996:
 	lw	t1, 8(t6)	! line 0
 	lw	t2, 4(t6)	! line 0
 	li	t3, 0	! line 2093
-	blt	t0, t3, bge_else.9214	! line 2093-2096
+	blt	t0, t3, bge_else.9203	! line 2093-2096
 	slli	t3, t0, 2	! line 2094
 	add	t2, t2, t3	! line 2094
 	lw	t2, 0(t2)	! line 2094
@@ -8688,7 +8677,7 @@ init_vecset_constants.2996:
 	lw	t6, -4(sp)	! line 2095
 	lw	tmp, 0(t6)	! line 2095
 	jalr	%zero, tmp, 0	! line 2095
-bge_else.9214:
+bge_else.9203:
 	ret
 init_dirvecs.2998:
 	lw	t0, 12(t6)	! line 0
@@ -9008,7 +8997,7 @@ setup_reflections.3013:
 	lw	t2, 8(t6)	! line 0
 	lw	t3, 4(t6)	! line 0
 	li	t4, 0	! line 2147
-	blt	t0, t4, bge_else.9219	! line 2147-2160
+	blt	t0, t4, bge_else.9208	! line 2147-2160
 	slli	t4, t0, 2	! line 2148
 	add	t3, t3, t4	! line 2148
 	lw	t3, 0(t3)	! line 2148
@@ -9025,7 +9014,7 @@ setup_reflections.3013:
 	addi	sp, sp, 24	! line 2149
 	mv	ra, tmp	! line 2149
 	li	t1, 2	! line 2149
-	bne	t0, t1, beq_else.9220	! line 2149-2159
+	bne	t0, t1, beq_else.9209	! line 2149-2159
 	lw	t0, -16(sp)	! line 2150
 	mv	tmp, ra	! line 2150
 	subi	sp, sp, 24	! line 2150
@@ -9038,9 +9027,9 @@ setup_reflections.3013:
 	flw	f1, 0(tmp)	! line 2150
 	fless	t0, f0, f1	! line 2150
 	li	t1, 0	! line 2150-2158
-	bne	t0, t1, beq_else.9221	! line 2150-2158
+	bne	t0, t1, beq_else.9210	! line 2150-2158
 	ret
-beq_else.9221:
+beq_else.9210:
 	lw	t0, -16(sp)	! line 2151
 	mv	tmp, ra	! line 2151
 	subi	sp, sp, 24	! line 2151
@@ -9050,25 +9039,25 @@ beq_else.9221:
 	addi	sp, sp, 24	! line 2151
 	mv	ra, tmp	! line 2151
 	li	t1, 1	! line 2153
-	bne	t0, t1, beq_else.9223	! line 2153-2157
+	bne	t0, t1, beq_else.9212	! line 2153-2157
 	lw	t0, -8(sp)	! line 2154
 	lw	t1, -16(sp)	! line 2154
 	lw	t6, -12(sp)	! line 2154
 	lw	tmp, 0(t6)	! line 2154
 	jalr	%zero, tmp, 0	! line 2154
-beq_else.9223:
+beq_else.9212:
 	li	t1, 2	! line 2155
-	bne	t0, t1, beq_else.9224	! line 2155-2157
+	bne	t0, t1, beq_else.9213	! line 2155-2157
 	lw	t0, -8(sp)	! line 2156
 	lw	t1, -16(sp)	! line 2156
 	lw	t6, -4(sp)	! line 2156
 	lw	tmp, 0(t6)	! line 2156
 	jalr	%zero, tmp, 0	! line 2156
-beq_else.9224:
+beq_else.9213:
 	ret
-beq_else.9220:
+beq_else.9209:
 	ret
-bge_else.9219:
+bge_else.9208:
 	ret
 rt.3015:
 	lw	t3, 56(t6)	! line 0
@@ -9100,7 +9089,7 @@ rt.3015:
 	li	s1, 1	! line 2170
 	srl	t1, t1, s1	! line 2170
 	sw	t1, 4(t4)	! line 2170
-	la	tmp, l.6811
+	la	tmp, l.6800
 	flw	f0, 0(tmp)	! line 2171
 	itof	f1, t0	! line 2171
 	finv	f1, f1	! line 2171
@@ -9231,7 +9220,7 @@ _min_caml_start: # main entry point
 	subi sp, sp, 4
 	sw ra, 0(sp)
 #	main program starts
-	la	tmp, l.6815
+	la	tmp, l.6804
 	flw	f0, 0(tmp)	! line 2
 	mv	t0, hp	! line 3-92
 	addi	hp, hp, 16	! line 3-92
@@ -9353,7 +9342,7 @@ _min_caml_start: # main entry point
 	addi	sp, sp, 32	! line 22
 	mv	ra, tmp	! line 22
 	li	t1, 1	! line 25
-	la	tmp, l.6613
+	la	tmp, l.6602
 	flw	f0, 0(tmp)	! line 25
 	sw	t0, -28(sp)	! line 25
 	mv	tmp, ra	! line 25
@@ -9434,7 +9423,7 @@ _min_caml_start: # main entry point
 	addi	sp, sp, 56	! line 39
 	mv	ra, tmp	! line 39
 	li	t1, 1	! line 42
-	la	tmp, l.6555
+	la	tmp, l.6544
 	flw	f0, 0(tmp)	! line 42
 	sw	t0, -56(sp)	! line 42
 	mv	tmp, ra	! line 42
@@ -10429,7 +10418,7 @@ _min_caml_start: # main entry point
 	sw	t0, 8(t4)	! line 2166-2189
 	lw	t0, -212(sp)	! line 2166-2189
 	sw	t0, 4(t4)	! line 2166-2189
-	li	t0, 256	! line 2187
+	li	t0, 8	! line 2187
 	li	t2, 3	! line 2187
 	mv	tmp, ra	! line 2187
 	mv	t1, t0	! line 2187
