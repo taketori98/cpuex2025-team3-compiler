@@ -71,6 +71,7 @@ let rec iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *
   iter (n - 1) e'
 
 let alloc_by_graph = ref true
+let does_convert_loop = ref true
 
 let lexbuf outchans l ml_name =
   Id.counter := 0;
@@ -112,7 +113,7 @@ let lexbuf outchans l ml_name =
       exit 1
   in
   let normalized = KNormal.f typed in
-  let loop_converted = LoopConvert.f normalized in
+  let loop_converted = if !does_convert_loop then LoopConvert.f normalized else normalized in
   let alphaed = Alpha.f loop_converted in
   dump_opt outchans "normalized" (KNormal.print_node 0 alphaed);
   let itered = iter !iter_limit (alphaed) in
@@ -212,6 +213,7 @@ let () = (* ここからコンパイラの実行が開始される (caml2html: m
     ("--no-iter", Arg.Unit (fun () ->
       List.iter (fun (target: iter_target) -> target.enabled := false) iter_targets), "disable all optimizations");
     ("--naive-alloc", Arg.Unit (fun () -> alloc_by_graph := false), "register allocation by naive method, not graph coloring");
+    ("--no-loop", Arg.Unit (fun () -> does_convert_loop := false), "disable loop conversion");
   ] in
   Arg.parse
     (static_specs @ iter_specs @ additional_files_specs)
