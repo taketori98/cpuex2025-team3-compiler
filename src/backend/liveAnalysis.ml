@@ -25,6 +25,8 @@ let get_def_and_use instr =
       ([], [x; y])
     | Basic(n) ->
       non_branch_result [] n
+    | Jump(_) ->
+      ([], [])
   in (S.of_list def, S.of_list use)
 
 (* 各ブロックの(gen, kill) *)
