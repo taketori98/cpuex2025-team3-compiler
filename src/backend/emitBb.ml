@@ -4,22 +4,34 @@ open BasicBlock
 module BlockSet = Set.Make(Int)
 
 (* exit以外の子孫すべて *)
-let get_descendants cfg bid =
-  let module CFG_dfs = Graph.Traverse.Dfs(CFG) in
-  let descendants = ref BlockSet.empty in
-  let add v = descendants := BlockSet.add v !descendants in
-  CFG_dfs.prefix_component add cfg bid;
-  BlockSet.remove max_int !descendants
+let get_descendants bb_map bid =
+  (* dfs search *)
+  let visited = ref BlockSet.empty in
+  let stack = ref [bid] in
+  while !stack <> [] do
+    let v = List.hd !stack in
+    stack := List.tl !stack;
+    if not (BlockSet.mem v !visited) then (
+      visited := BlockSet.add v !visited;
+      match BlockMap.find_opt v bb_map with
+      | Some block ->
+        (match block.succ with
+        | Some succs -> stack := succs @ !stack
+        | None -> ())
+      | None -> ()
+    )
+  done;
+  BlockSet.remove max_int !visited
 
-let get_common_descendant cfg block =
+let get_common_descendant bb_map block =
   let succ1, succ2 =
     match block.succ with
     | Some([x; y]) -> (x, y)
     | _ -> failwith "is_branch_tail: not a branch block"
   in
   (* 共通の子孫がいればnon-tail *)
-  let desc1 = get_descendants cfg succ1 in
-  let desc2 = get_descendants cfg succ2 in
+  let desc1 = get_descendants bb_map succ1 in
+  let desc2 = get_descendants bb_map succ2 in
   let inter = BlockSet.inter desc1 desc2 in
   BlockSet.fold (fun x acc ->
     match acc with
@@ -133,17 +145,10 @@ let op_str exp =
   | Print(_) -> "print_char"
   | _ -> failwith "op_str: invalid operation"
 
-let generator bid oc dest node =
+let rec generator bid oc dest node =
   let Loc(exp, pos) = node in
   let start_line, end_line = Pos.calculate_line pos in
-  let line_msg =
-    (* match (start_line, end_line) with
-    | (s, e) when s = e ->
-        Printf.sprintf "! line %d" s
-    | (s, e) ->
-        Printf.sprintf "! line %d-%d" start_line end_line *)
-    Printf.sprintf "! block %d" bid
-  in
+  let line_msg = Printf.sprintf "! block %d" bid in
   match dest with
   | Some(x) -> (
     match exp with
@@ -183,7 +188,7 @@ let generator bid oc dest node =
     | Sw(y, z, C(w)) | FSw(y, z, C(w)) ->
       print_code (op_str exp) (Reg2Imm {rd = y; rs1 = z; imm = w}) (Some line_msg) oc
     | Lw(_, V(_)) | FLw(_, V(_)) | Sw(_, _, V(_)) | FSw(_, _, V(_)) ->
-      let msg = Printf.sprintf "emit: immediate required for %s" (op_str exp) in
+      let msg = Printf.sprintf "emitBb: immediate required for %s" (op_str exp) in
       failwith msg
     | Read | FRead ->
       print_code (op_str exp) (Read {rd = x}) (Some line_msg) oc
@@ -199,7 +204,7 @@ let generator bid oc dest node =
     | Save(y, z) ->
       if (S.mem z !stackset) then ()
       else
-        let msg = Printf.sprintf "emit: trying to save unrecognized register %s as %s" y z in
+        let msg = Printf.sprintf "emitBb: trying to save unrecognized register %s as %s" y z in
         failwith msg
     | Restore(y) when List.mem x allregs ->
       print_code "lw" (Reg2Imm {rd = x; rs1 = reg_sp; imm = -4 - offset y}) (Some line_msg) oc
@@ -219,54 +224,62 @@ let generator bid oc dest node =
       | _ -> failwith "unreachable");
       print_code "lw" (Reg2Imm {rd = reg_ra; rs1 = reg_sp; imm = 0}) (Some line_msg) oc;
       print_code "addi" (Reg2Imm {rd = reg_sp; rs1 = reg_sp; imm = ss}) (Some line_msg) oc
-    | _ -> failwith "emit: unimplemented branch expr"
+    | _ -> failwith "emitBb: unexpected branch expr"
   )
   | None -> (
     match exp with
     | CallCls(_, _, _) ->
-      print_code "lw" (Reg2Imm {rd = reg_tmp; rs1 = reg_cl; imm = 0}) (Some line_msg) oc;
       print_code "jalr" (Reg2Imm {rd = reg_zero; rs1 = reg_tmp; imm = 0}) (Some line_msg) oc
     | CallDir(Id.L(x), _, _) ->
       print_code "jal" (RegLabel {rd = reg_zero; label = x}) (Some line_msg) oc;
     | Nop -> ()
     | Restore(_) ->
-      (* 多分restoreも消えているはずだがemit.mlで別だったので別でチェック *)
-      failwith "emit: restore detection in ans"
+      failwith "emitBb: restore detection in ans"
     | If(_, _, _, _, _) ->
-      failwith "emit: unimplemented branch expr"
+      failwith "emitBb: unexpected branch expr"
     | _ ->
-      (* regAllocGraph.mlのmove_return_valで消えているはず? *)
-      failwith "emit: ans must be call or nop"
+      (* 非 call/nop の末尾式は戻り値レジスタへ出力して終了する。
+         float 系と int 系で戻りレジスタを使い分ける。 *)
+      let is_float =
+        match exp with
+        | FMv(_) | FNeg(_) | FInv(_) | FHalf(_) | FSqr(_) | FSqrt(_) | FAbs(_) | FIszero(_) | FIspos(_) | FIsneg(_) | FAdd(_, _) | FSub(_, _) | FMul(_, _) | FLw(_, _) | FRead -> true
+        | _ -> false
+      in
+      let ret_reg = if is_float then reg_freturn else reg_return in
+      (* 再利用: 単純にこのノードを戻りレジスタ宛で生成する。 *)
+      generator bid oc (Some ret_reg) node
   )
 
-let rec generator_tail_if oc x y succ1 succ2 b bn target bb_map cfg is_main =
+and generator_tail_if oc x y succ1 succ2 b bn target bb_map cfg visited is_main =
   let b_else = Id.genid (b ^ "_else") in
   print_code bn (Br {rs1 = x; rs2 = y; label = b_else}) None oc;
   let stackset_back = !stackset in
-  generator_block succ1 bb_map cfg oc target is_main;
+  generator_block visited succ1 bb_map cfg oc target is_main;
   Printf.fprintf oc "%s:\n" b_else;
   stackset := stackset_back;
-  generator_block succ2 bb_map cfg oc target is_main
+  generator_block visited succ2 bb_map cfg oc target is_main
 
-and generator_non_tail_if oc x y succ1 succ2 b bn target bb_map cfg is_main =
+and generator_non_tail_if oc x y succ1 succ2 b bn target bb_map cfg visited is_main =
   let b_else = Id.genid (b ^ "_else") in
   let b_cont = Id.genid (b ^ "_cont") in
   print_code bn (Br {rs1 = x; rs2 = y; label = b_else}) None oc;
   let stackset_back = !stackset in
-  generator_block succ1 bb_map cfg oc target is_main;
+  generator_block visited succ1 bb_map cfg oc target is_main;
   let stackset1 = !stackset in
   print_code "jal" (RegLabel {rd = reg_zero; label = b_cont}) None oc;
   Printf.fprintf oc "%s:\n" b_else;
   stackset := stackset_back;
-  generator_block succ2 bb_map cfg oc target is_main;
+  generator_block visited succ2 bb_map cfg oc target is_main;
   Printf.fprintf oc "%s:\n" b_cont;
   let stackset2 = !stackset in
   stackset := S.inter stackset1 stackset2
 
-and generator_block bid bb_map cfg oc target is_main =
-  if bid = target then ()
+and generator_block visited bid bb_map cfg oc target is_main =
+  if BlockSet.mem bid visited then ()
+  else if bid = target then ()
   else
   let block = BlockMap.find bid bb_map in
+  let visited' = BlockSet.add bid visited in
   let is_terminate = ref false in
   List.iter (fun (_, instr) ->
     match instr with
@@ -306,12 +319,12 @@ and generator_block bid bb_map cfg oc target is_main =
         | Some([x; y]) -> (x, y)
         | _ -> failwith "is_branch_tail: not a branch block"
       in
-      (match get_common_descendant cfg block with
+      (match get_common_descendant bb_map block with
       | Some target' ->
-        generator_non_tail_if oc x y succ1 succ2 b bn target' bb_map cfg is_main;
-        generator_block target' bb_map cfg oc target is_main
+        generator_non_tail_if oc x y succ1 succ2 b bn target' bb_map cfg visited' is_main;
+        generator_block visited' target' bb_map cfg oc target is_main
       | None ->
-        generator_tail_if oc x y succ1 succ2 b bn target bb_map cfg is_main
+        generator_tail_if oc x y succ1 succ2 b bn target bb_map cfg visited' is_main
     )
   ) block.sentences;
   (* 終わりならretを挿入、続くなら再帰 *)
@@ -322,7 +335,7 @@ and generator_block bid bb_map cfg oc target is_main =
     | None -> print_ret ()
     | Some(succs) ->
       List.iter (fun succ ->
-        generator_block succ bb_map cfg oc target is_main
+        generator_block visited' succ bb_map cfg oc target is_main
       ) succs
   )
 
@@ -331,7 +344,7 @@ let generator_func oc label bb_map cfg =
   Printf.fprintf oc "%s:\n" x;
   stackset := S.empty;
   stackmap := [];
-  generator_block 0 bb_map cfg oc max_int false
+  generator_block BlockSet.empty 0 bb_map cfg oc max_int false
 
 let f oc (fdata, fundefs, main) =
   Format.eprintf "generating assembly...@.";
@@ -365,14 +378,6 @@ let f oc (fdata, fundefs, main) =
 
   (* データセクション *)
   if fdata <> [] then
-    (Printf.fprintf oc "\t.data\n";
-    List.iter
-      (fun (Id.L(x), d) ->
-        Printf.fprintf oc "\t.align 2\n";
-        Printf.fprintf oc "%s:\t # %f\n" x d;
-        Printf.fprintf oc "\t.word\t%ld\n" (Int32.bits_of_float d))
-      fdata);
-
   (* テキストセクション *)
   Printf.fprintf oc "\t.text\n";
   Printf.fprintf oc "\t.global _min_caml_start\n";
@@ -391,7 +396,7 @@ let f oc (fdata, fundefs, main) =
   stackset := S.empty;
   stackmap := [];
   let main_bb_map, main_cfg = main in
-  generator_block 0 main_bb_map main_cfg oc max_int true;
+  generator_block BlockSet.empty 0 main_bb_map main_cfg oc max_int true;
   Printf.fprintf oc "#\tmain program ends\n";
 
   (* フレーム復元 *)
