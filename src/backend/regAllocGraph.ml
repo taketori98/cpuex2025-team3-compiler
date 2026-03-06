@@ -165,9 +165,10 @@ let h fundef =
   apply_if_oc (print_t 0 t) !alloc_oc;
   let bb_map = build_basic_block t' in
   let cfg, bb_map' = make_cfg bb_map in
+  let simmed = SimmBb.f bb_map' in
   print_alloc "Basic Block Map(%s):\n%s\n" (x)
-    (display_blockmap bb_map');
-  let bb_map'' = coloring bb_map' cfg ty x in
+    (display_blockmap simmed);
+  let bb_map'' = coloring simmed cfg ty x in
   print_alloc "Basic Alloced Block Map(%s):\n%s\n" (x)
     (display_blockmap bb_map'');
   (Id.L(x), bb_map'', cfg)
@@ -177,7 +178,8 @@ let f (Prog(data, fundefs, e)) =
   let fundef_blocks = List.map h fundefs in
   let bb_map = build_basic_block (insert_reg_moves None e) in
   let cfg, bb_map' = make_cfg bb_map in
-  print_alloc "Basic Block Map(Main):\n%s\n" (display_blockmap bb_map');
-  let bb_map'' = coloring bb_map' cfg Type.Unit "main" in
+  let simmed = SimmBb.f bb_map' in
+  print_alloc "Basic Block Map(Main):\n%s\n" (display_blockmap simmed);
+  let bb_map'' = coloring simmed cfg Type.Unit "main" in
   print_alloc "Basic Alloced Block Map(Main):\n%s\n" (display_blockmap bb_map'');
   (data, fundef_blocks, (bb_map'', cfg))

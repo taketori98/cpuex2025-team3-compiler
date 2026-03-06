@@ -129,13 +129,13 @@ let lexbuf outchans l ml_name =
   dump_opt outchans "closured" (Closure.print_prog 0 closured);
   let virtualed = Virtual.f closured in
   dump_opt outchans "virtualed" (Asm.print_prog 0 virtualed);
-  let simmed = Simm.f virtualed in
   if !alloc_by_graph then (
     Utility.alloc_oc := List.assoc_opt "alloced" outchans.others;
-    let allocdata = RegAllocGraph.f simmed in
+    let allocdata = RegAllocGraph.f virtualed in
     (* dumpは未対応 *)
     EmitBb.f outchans.s allocdata
   ) else (
+    let simmed = Simm.f virtualed in
     let alloced = RegAlloc.f simmed in
     dump_opt outchans "alloced" (Asm.print_prog 0 alloced);
     Emit.f outchans.s alloced
