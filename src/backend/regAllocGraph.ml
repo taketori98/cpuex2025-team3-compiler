@@ -138,6 +138,9 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
         Ans(node)
         |> move_restore store_list Type.Int (fun x -> Mv(x))
         |> move_restore fstore_list Type.Float (fun x -> FMv(x))
+      | Jump(_) ->
+        (* jumpの場合はcallee-save registerの復元を行わない *)
+        Ans(node)
       | _ ->
         (* 返り値を適切なレジスタに格納 *)
         let move_return_val node acc_t =

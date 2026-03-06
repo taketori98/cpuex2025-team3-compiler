@@ -7,6 +7,12 @@ module BlockMap = Map.Make
     let compare = compare
   end)
 
+module LoopHeaderMap = Map.Make
+  (struct
+    type t = Id.l
+    let compare = compare
+  end)
+
 type instr =
   | Subst of (Id.t * Type.t) * node
   | Branch of if_cond * Id.t * Id.t
@@ -78,12 +84,12 @@ let sid_counter = ref 0
 let bid_counter = ref 1
 
 (* 最初のbefore_bidは[0]、最後のafter_bidは[-1] *)
-let rec decompose_basic_t pred_bids current_bid current_body env = function
+let rec decompose_basic_t pred_bids current_bid current_body env loop_headers = function
   | Let ((x, ty), n, t) ->
-    let newenv, is_branch, branch_bids, last_bids =
-      decompose_basic_node pred_bids current_bid current_body env (Some (x, ty)) n
+    let newenv, is_block_terminated, branch_bids, last_bids, loop_headers' =
+      decompose_basic_node pred_bids current_bid current_body env loop_headers (Some (x, ty)) n
     in
-    if is_branch then (
+    if is_block_terminated then (
       incr bid_counter;
       let newenv' = List.fold_left (fun newenv' last_bid ->
         let target_block = BlockMap.find last_bid newenv' in
@@ -93,16 +99,18 @@ let rec decompose_basic_t pred_bids current_bid current_body env = function
         } in
         BlockMap.add last_bid updated_block newenv'
       ) newenv last_bids in
-      decompose_basic_t branch_bids !bid_counter [] newenv' t
+      decompose_basic_t branch_bids !bid_counter [] newenv' loop_headers' t
     ) else (
       incr sid_counter;
       let instr = Subst((x, ty), n) in
-      decompose_basic_t pred_bids current_bid ((!sid_counter, instr) :: current_body) env t
+      decompose_basic_t pred_bids current_bid ((!sid_counter, instr) :: current_body) env loop_headers' t
     )
   | Ans (n) ->
-    let newenv, is_branch, _, last_bids = decompose_basic_node pred_bids current_bid current_body env None n in
-    if is_branch then
-      last_bids, newenv
+    let newenv, is_block_terminated, _, last_bids, loop_headers' =
+      decompose_basic_node pred_bids current_bid current_body env loop_headers None n
+    in
+    if is_block_terminated then
+      last_bids, newenv, loop_headers'
     else (
       incr sid_counter;
       let instr = Basic (n) in
@@ -111,12 +119,12 @@ let rec decompose_basic_t pred_bids current_bid current_body env = function
         pred = Some (pred_bids);
         succ = Some ([max_int]);
       } in
-      [current_bid], (BlockMap.add current_bid block env)
+      [current_bid], (BlockMap.add current_bid block env), loop_headers'
     )
-and decompose_basic_node pred_bids current_bid current_body env xt = function
+and decompose_basic_node pred_bids current_bid current_body env loop_headers xt = function
   | Loc(e, _) ->
-      decompose_basic pred_bids current_bid current_body env xt e
-and decompose_basic pred_bids current_bid current_body env xt = function
+      decompose_basic pred_bids current_bid current_body env loop_headers xt e
+and decompose_basic pred_bids current_bid current_body env loop_headers xt = function
   | Asm.If(cond, x, y, t1, t2) ->
     incr sid_counter;
     let instr = Branch (cond, x, y) in
@@ -128,16 +136,42 @@ and decompose_basic pred_bids current_bid current_body env xt = function
     in
     let branch1_bid = incr bid_counter; !bid_counter in
     let branch2_bid = incr bid_counter; !bid_counter in
-    let last_bids1, env1 = decompose_basic_t [current_bid] branch1_bid [] env t1 in
-    let last_bids2, env2 = decompose_basic_t [current_bid] branch2_bid [] env1 t2 in
+    let last_bids1, env1, loop_headers1 = decompose_basic_t [current_bid] branch1_bid [] env loop_headers t1 in
+    let last_bids2, env2, loop_headers2 = decompose_basic_t [current_bid] branch2_bid [] env1 loop_headers1 t2 in
     let block = {
       sentences = List.rev ((current_sid, instr) :: current_body);
       pred = Some (pred_bids);
       succ = Some([branch1_bid; branch2_bid]);
     } in
     let newenv = BlockMap.add current_bid block env2 in
-    newenv, true, [branch1_bid; branch2_bid], last_bids1 @ last_bids2
-  | _ -> env, false, [], []
+    newenv, true, [branch1_bid; branch2_bid], last_bids1 @ last_bids2, loop_headers2
+  | Asm.LoopHeader(loop_label, body_t) ->
+    let loop_bid = incr bid_counter; !bid_counter in
+    let loop_headers' = LoopHeaderMap.add loop_label loop_bid loop_headers in
+    let last_bids, env', loop_headers'' =
+      decompose_basic_t [current_bid] loop_bid [] env loop_headers' body_t
+    in
+    let block = {
+      sentences = List.rev current_body;
+      pred = Some (pred_bids);
+      succ = Some([loop_bid]);
+    } in
+    let newenv = BlockMap.add current_bid block env' in
+    newenv, true, [loop_bid], last_bids, loop_headers''
+  | Asm.Jump(loop_label) ->
+    let target_bid =
+      match LoopHeaderMap.find_opt loop_label loop_headers with
+      | Some bid -> bid
+      | None -> failwith "decompose_basic: jump target loop header not found"
+    in
+    let block = {
+      sentences = List.rev current_body;
+      pred = Some (pred_bids);
+      succ = Some([target_bid]);
+    } in
+    let newenv = BlockMap.add current_bid block env in
+    newenv, true, [], [], loop_headers
+  | _ -> env, false, [], [], loop_headers
 
 module CFG = Graph.Imperative.Digraph.Concrete(Int)
 
@@ -194,5 +228,5 @@ let make_cfg bb_map =
 
 let build_basic_block t =
   bid_counter := 1;
-  let _, block_map = decompose_basic_t [0] 1 [] BlockMap.empty t in
+  let _, block_map, _ = decompose_basic_t [0] 1 [] BlockMap.empty LoopHeaderMap.empty t in
   block_map
