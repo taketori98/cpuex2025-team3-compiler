@@ -22,13 +22,10 @@ let merge_envs envs =
 
 (* 命令に対する即値最適化 *)
 let simm_instr env instr =
-  let simm_node_bb (Loc(exp, pos)) =
-    Loc(simm_exp_base env exp, pos)
-  in
   match instr with
-  | Subst((x, ty), node) -> Subst((x, ty), simm_node_bb node)
+  | Subst((x, ty), node) -> Subst((x, ty), simm_node_if_and_loopheader env node)
   | Branch(cond, x, y) -> Branch(cond, x, y)
-  | Basic(node) -> Basic(simm_node_bb node)
+  | Basic(node) -> Basic(simm_node_if_and_loopheader env node)
   | Jump(l) -> Jump(l)
 
 let update_env env instr =
@@ -49,13 +46,19 @@ let subst_zero_in_sentences subst_map sentences =
     (sid, subst_instr subst_map false instr)
   ) sentences
 
+let subst_map_of_zero_env env =
+  M.fold (fun x v acc ->
+    if v = 0 then M.add x reg_zero acc else acc
+  ) env M.empty
+
 let optimize_sentences env sentences =
+  let sentences = subst_zero_in_sentences (subst_map_of_zero_env env) sentences in
   let rec process env sentences acc subst_map =
     match sentences with
     | [] -> (List.rev acc, env, subst_map)
     | (_, Subst((x, _), Loc(Li(0), _))) :: rest ->
       let subst_map' = M.add x reg_zero subst_map in
-      let env' = M.remove x env in
+      let env' = M.add x 0 env in
       let rest' = subst_zero_in_sentences subst_map' rest in
       process env' rest' acc subst_map'
     | (sid, Subst((x, ty), Loc(Li(i), pos))) :: rest when in_simm_range i ->
@@ -138,26 +141,13 @@ let optimize_blocks block_map =
 
 let convert_lw_sw_instr instr =
   match instr with
-  | Subst(xt, Loc(Lw(x, V(y)), pos)) when needs_lw_conversion (Lw(x, V(y))) ->
-      Some [
-        Subst((Id.genid "simm_lw", Type.Int), Loc(Add(x, V(y)), pos));
-        Subst(xt, Loc(Lw(Id.gentmp Type.Int, C(0)), pos))
-      ]
-  | Subst(xt, Loc(Sw(x, y, V(z)), pos)) when needs_sw_conversion (Sw(x, y, V(z))) ->
-      Some [
-        Subst((Id.genid "simm_sw", Type.Int), Loc(Add(y, V(z)), pos));
-        Subst(xt, Loc(Sw(x, Id.gentmp Type.Int, C(0)), pos))
-      ]
-  | Subst(xt, Loc(FLw(x, V(y)), pos)) when needs_flw_conversion (FLw(x, V(y))) ->
-      Some [
-        Subst((Id.genid "simm_flw", Type.Int), Loc(Add(x, V(y)), pos));
-        Subst(xt, Loc(FLw(Id.gentmp Type.Int, C(0)), pos))
-      ]
-  | Subst(xt, Loc(FSw(x, y, V(z)), pos)) when needs_fsw_conversion (FSw(x, y, V(z))) ->
-      Some [
-        Subst((Id.genid "simm_fsw", Type.Int), Loc(Add(y, V(z)), pos));
-        Subst(xt, Loc(FSw(x, Id.gentmp Type.Int, C(0)), pos))
-      ]
+  | Subst(xt, Loc(exp, pos)) ->
+      (match make_target_add_and_result exp with
+      | Some (target, add_exp, build_res) ->
+        let first = Subst((target, Type.Int), Loc(add_exp, pos)) in
+        let second = Subst(xt, Loc(build_res target, pos)) in
+        Some [ first; second ]
+      | None -> None)
   | _ -> None
 
 let convert_lw_sw_block block =

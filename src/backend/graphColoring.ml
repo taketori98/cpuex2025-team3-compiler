@@ -80,15 +80,29 @@ let get_reg_ty reg =
   else Type.Unit
 
 let max_regs var tyenv =
-  let ty = if is_reg var then get_reg_ty var else M.find var tyenv in
+  let ty = if is_reg var then get_reg_ty var else (
+    match M.find_opt var tyenv with
+    | Some t -> t
+    | None -> raise (Failure (Printf.sprintf "max_regs: type for %s not found" var))
+  ) in
   match ty with
   | Type.Unit -> 0
   | Type.Float -> Array.length fregs
   | _ -> Array.length regs
 
 let add_edge u v precolored tyenv =
-  let u_ty = reg_class_of_ty (if is_reg u then get_reg_ty u else M.find u tyenv) in
-  let v_ty = reg_class_of_ty (if is_reg v then get_reg_ty v else M.find v tyenv) in
+  let u_ty_raw = if is_reg u then get_reg_ty u else (
+    match M.find_opt u tyenv with
+    | Some t -> t
+    | None -> raise (Failure (Printf.sprintf "add_edge: type for %s not found" u))
+  ) in
+  let v_ty_raw = if is_reg v then get_reg_ty v else (
+    match M.find_opt v tyenv with
+    | Some t -> t
+    | None -> raise (Failure (Printf.sprintf "add_edge: type for %s not found" v))
+  ) in
+  let u_ty = reg_class_of_ty u_ty_raw in
+  let v_ty = reg_class_of_ty v_ty_raw in
   if not (AdjSet.mem (u, v) !adj_set) && not (u = v) && u_ty = v_ty && not (is_reg u && is_reg v) then (
     adj_set := AdjSet.add (u, v) (AdjSet.add (v, u) !adj_set);
     let update_node u v =
@@ -318,7 +332,11 @@ let assign_colors precolored color tyenv =
     | [] -> ()
     | x :: xs ->
       select_stack := xs;
-      let ty = if is_reg x then get_reg_ty x else M.find x tyenv in
+      let ty = if is_reg x then get_reg_ty x else (
+        match M.find_opt x tyenv with
+        | Some t -> t
+        | None -> raise (Failure (Printf.sprintf "assign_colors: type for %s not found" x))
+      ) in
       (match ty with
       | Type.Unit -> Hashtbl.replace color x reg_zero;
       | _ ->

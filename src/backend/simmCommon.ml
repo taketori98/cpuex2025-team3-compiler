@@ -36,53 +36,55 @@ let simm_exp_base env = function
   | FSw(x, y, V(z)) -> FSw(x, y, convert_id_or_imm env z)
   | e -> e
 
-let simm_exp = simm_exp_base
-
-let simm_node env (Loc(exp, pos)) =
-  Loc(simm_exp env exp, pos)
-
-(* Slwの定数畳み込み評価 *)
+(* 簡単な定数畳み込み評価 *)
 let eval_slw env y i =
   if y = reg_zero then 0 lsl i
   else if M.mem y env then (M.find y env) lsl i
   else raise Not_found
 
-(* 定数畳み込みができるか *)
 let can_fold_slw env y =
   y = reg_zero || M.mem y env
 
 (* 環境に関する関数たち *)
-let add_if_in_range env x i =
-  if in_simm_range i then M.add x i env
-  else env
 
-let remove_var env x = M.remove x env
+(* lw/sw系の変換要、target/add_exp/final_exp_builderを返す *)
+let make_target_add_and_result = function
+  | Lw(x, V(y)) -> Some (Id.genid "simm_lw", Add(x, V(y)), (fun target -> Lw(target, C(0))))
+  | Sw(x, y, V(z)) -> Some (Id.genid "simm_sw", Add(y, V(z)), (fun target -> Sw(x, target, C(0))))
+  | FLw(x, V(y)) -> Some (Id.genid "simm_flw", Add(x, V(y)), (fun target -> FLw(target, C(0))))
+  | FSw(x, y, V(z)) -> Some (Id.genid "simm_fsw", Add(y, V(z)), (fun target -> FSw(x, target, C(0))))
+  | _ -> None
 
-(* Lw/Sw変換の判定関数 *)
+type exp_rewriter = (env -> t -> t) -> env -> exp -> exp
 
-let needs_lw_conversion = function
-  | Lw(_, V(_)) -> true
-  | _ -> false
+let rec simm_t_with rewrite_exp env = function
+  | Ans(node) -> Ans(simm_node_with rewrite_exp env node)
+  | Let((x, _), Loc(Li(0), _), t) ->
+    let t' = subst_t (M.add x reg_zero M.empty) t in
+    simm_t_with rewrite_exp env t'
+  | Let((x, ty), Loc(Li(i), pos), t) when in_simm_range i ->
+    let t' = simm_t_with rewrite_exp (M.add x i env) t in
+    if List.mem x (fv t') then Let((x, ty), Loc(Li(i), pos), t') else t'
+  | Let(xt, Loc(Slw(y, C(i)), pos), t) when can_fold_slw env y ->
+    let value = eval_slw env y i in
+    simm_t_with rewrite_exp env (Let(xt, Loc(Li(value), pos), t))
+  | Let(xt, node, t) ->
+    Let(xt, simm_node_with rewrite_exp env node, simm_t_with rewrite_exp env t)
 
-let needs_sw_conversion = function
-  | Sw(_, _, V(_)) -> true
-  | _ -> false
+and simm_node_with rewrite_exp env (Loc(exp, pos)) =
+  Loc(rewrite_exp (simm_t_with rewrite_exp) env exp, pos)
 
-let needs_flw_conversion = function
-  | FLw(_, V(_)) -> true
-  | _ -> false
+let rewrite_if rec_simm_t env = function
+  | If(cond, x, y, t1, t2) -> If(cond, x, y, rec_simm_t env t1, rec_simm_t env t2)
+  | e -> simm_exp_base env e
 
-let needs_fsw_conversion = function
-  | FSw(_, _, V(_)) -> true
-  | _ -> false
+let rewrite_if_and_loopheader rec_simm_t env = function
+  | If(cond, x, y, t1, t2) -> If(cond, x, y, rec_simm_t env t1, rec_simm_t env t2)
+  | LoopHeader(label, body) -> LoopHeader(label, rec_simm_t env body)
+  | e -> simm_exp_base env e
 
-let needs_conversion exp =
-  needs_lw_conversion exp || needs_sw_conversion exp ||
-  needs_flw_conversion exp || needs_fsw_conversion exp
+let simm_t_if env t = simm_t_with rewrite_if env t
+let simm_node_if env node = simm_node_with rewrite_if env node
 
-(* デバッグ用の環境表示 *)
-let show_env env =
-  M.bindings env
-  |> List.map (fun (var, value) -> Printf.sprintf "%s=%d" var value)
-  |> String.concat ", "
-  |> Printf.sprintf "{%s}"
+let simm_t_if_and_loopheader env t = simm_t_with rewrite_if_and_loopheader env t
+let simm_node_if_and_loopheader env node = simm_node_with rewrite_if_and_loopheader env node
