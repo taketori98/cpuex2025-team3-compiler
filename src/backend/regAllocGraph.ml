@@ -70,6 +70,7 @@ and generate_arg_moves ys zs pos =
 and expand_exp dest exp pos =
   match exp with
   | If(cond, x, y, t1, t2) -> [], If(cond, x, y, insert_reg_moves dest t1, insert_reg_moves dest t2)
+  | LoopHeader(label, body) -> [], LoopHeader(label, insert_reg_moves dest body)
   | CallDir(x, ys, zs) ->
     let arg_moves = generate_arg_moves ys zs pos in
     let ys' = List.mapi (fun i _ -> arg_regs.(i)) ys in
