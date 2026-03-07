@@ -159,10 +159,10 @@ let insert_reg_moves_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret 
 
 
 let h fundef =
-  let { name = Id.L(x); args = _; fargs = _; body = t; ret = ty } = fundef in
+  let { name = Id.L(x); args = _; fargs = _; body = _; ret = ty } = fundef in
   let t' = insert_reg_moves_fun fundef in
   print_alloc "After insert_reg_moves_fun(%s):\n" x;
-  apply_if_oc (print_t 0 t) !alloc_oc;
+  apply_if_oc (print_t 0 t') !alloc_oc;
   let bb_map = build_basic_block t' in
   let cfg, bb_map' = make_cfg bb_map in
   let simmed = SimmBb.f bb_map' in
@@ -176,7 +176,10 @@ let h fundef =
 let f (Prog(data, fundefs, e)) =
   Format.eprintf "register allocation by graph coloring...@.";
   let fundef_blocks = List.map h fundefs in
-  let bb_map = build_basic_block (insert_reg_moves None e) in
+  let t' = insert_reg_moves None e in
+  print_alloc "After insert_reg_moves_fun(Main):\n" ;
+  apply_if_oc (print_t 0 t') !alloc_oc;
+  let bb_map = build_basic_block t' in
   let cfg, bb_map' = make_cfg bb_map in
   let simmed = SimmBb.f bb_map' in
   print_alloc "Basic Block Map(Main):\n%s\n" (display_blockmap simmed);
