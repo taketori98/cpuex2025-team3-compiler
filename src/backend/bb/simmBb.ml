@@ -1,6 +1,9 @@
 open Asm
 open BasicBlock
 open SimmCommon
+open AddressBb
+
+let simm_t = simm_t_if_and_loopheader
 
 type env = int M.t
 
@@ -53,50 +56,40 @@ let subst_map_of_zero_env env =
 
 let optimize_sentences env sentences =
   let sentences = subst_zero_in_sentences (subst_map_of_zero_env env) sentences in
-  let fv_of_instr = function
-    | Subst(_, Loc(exp, _)) -> fv_node (Loc(exp, Pos.make_dummy_pos ()))
-    | Basic(Loc(exp, _)) -> fv_node (Loc(exp, Pos.make_dummy_pos ()))
-    | Branch(_, x, y) -> [x; y]
-    | Jump(_) -> []
-
-  in
-
   let used_in_rest x rest =
-    List.exists (fun (_, instr) -> List.mem x (fv_of_instr instr)) rest
-
+    List.exists (fun (_, instr) -> List.mem x (fv_instr instr)) rest
   in
-
   let rec process env sentences acc subst_map =
     match sentences with
     | [] -> (List.rev acc, env, subst_map)
-    | (_, Subst((x, _), Loc(Li(0), _))) :: rest ->
-      let subst_map' = M.add x reg_zero subst_map in
-      let env' = M.add x 0 env in
-      let rest' = subst_zero_in_sentences subst_map' rest in
-      process env' rest' acc subst_map'
-    | (sid, Subst((x, ty), Loc(Li(i), pos))) :: rest when in_simm_range i ->
-      (* omit the assignment if the defined var is never used later *)
-      if not (used_in_rest x rest) then
-        process env rest acc subst_map
-      else (
-        let instr' = Subst((x, ty), Loc(Li(i), pos)) in
+    | hd :: tl ->
+      let handle_zero_li sid x ty pos rest acc subst_map =
+        let instr' = Subst((x, ty), Loc(Li 0, pos)) in
+        let subst_map' = M.add x reg_zero subst_map in
+        let env' = M.add x 0 env in
+        let rest' = subst_zero_in_sentences subst_map' rest in
+        process env' rest' ((sid, instr') :: acc) subst_map'
+      and handle_li sid x ty i rest acc subst_map =
+        (* 保守的に即値定義は残す：後続ブロックで使われる可能性があるため削除しない *)
+        let instr' = Subst((x, ty), Loc(Li(i), Pos.make_dummy_pos ())) in
         let env' = M.add x i env in
         process env' rest ((sid, instr') :: acc) subst_map
-      )
-    | (sid, Subst((x, ty), Loc(Slw(y, C(i)), pos))) :: rest when can_fold_slw env y ->
-      let value = eval_slw env y i in
-      (* fold slw into immediate; drop if unused *)
-      if not (used_in_rest x rest) then
-        process env rest acc subst_map
-      else (
+      and handle_slw sid x ty y i pos rest acc subst_map =
+        let value = eval_slw env y i in
+        (* 同様に保守的に残す *)
         let instr' = Subst((x, ty), Loc(Li(value), pos)) in
         let env' = M.add x value env in
         process env' rest ((sid, instr') :: acc) subst_map
-      )
-    | (sid, instr) :: rest ->
-      let instr' = simm_instr env instr in
-      let env' = update_env env instr' in
-      process env' rest ((sid, instr') :: acc) subst_map
+      in
+      let (sid_hd, instr_hd) = hd in
+      match instr_hd with
+      | Subst((x, ty), Loc(Li(0), pos)) -> handle_zero_li sid_hd x ty pos tl acc subst_map
+      | Subst((x, ty), Loc(Li(i), _)) when in_simm_range i -> handle_li sid_hd x ty i tl acc subst_map
+      | Subst((x, ty), Loc(Slw(y, C(i)), pos)) when can_fold_slw env y -> handle_slw sid_hd x ty y i pos tl acc subst_map
+      | instr ->
+        let instr' = simm_instr env instr in
+        let env' = update_env env instr' in
+        process env' tl ((sid_hd, instr') :: acc) subst_map
   in
   process env sentences [] M.empty
 
@@ -161,39 +154,6 @@ let optimize_blocks block_map =
     let (optimized_block, _) = optimize_block in_env block in
     optimized_block
   ) block_map
-
-let convert_lw_sw_instr instr =
-  match instr with
-  | Subst(xt, Loc(exp, pos)) ->
-      (match make_target_add_and_result exp with
-      | Some (target, add_exp, build_res) ->
-        let first = Subst((target, Type.Int), Loc(add_exp, pos)) in
-        let second = Subst(xt, Loc(build_res target, pos)) in
-        Some [ first; second ]
-      | None -> None)
-  | _ -> None
-
-let convert_lw_sw_block block =
-  let rec process sentences acc =
-    match sentences with
-    | [] -> { block with sentences = List.rev acc }
-    | (sid, instr) :: rest ->
-        match convert_lw_sw_instr instr with
-        | Some new_instrs ->
-            let new_sentences = List.map (fun instr' ->
-              (* allocate a globally-unique sid using sid_counter from BasicBlock (open BasicBlock) *)
-              sid_counter := !sid_counter + 1;
-              (!sid_counter, instr')
-            ) new_instrs in
-            process rest (List.rev_append new_sentences acc)
-        | None ->
-            process rest ((sid, instr) :: acc)
-  in
-  process block.sentences []
-
-(* BlockMap全体に対してLw/Sw変換を適用 *)
-let convert_lw_sw_blocks block_map =
-  BlockMap.map convert_lw_sw_block block_map
 
 let f block_map =
   let optimized_map = optimize_blocks block_map in

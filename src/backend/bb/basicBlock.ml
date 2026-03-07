@@ -83,6 +83,13 @@ let display_blockmap block_map =
     )
   |> String.concat "\n"
 
+(* 命令の自由変数を返すユーティリティ *)
+let fv_instr = function
+  | Subst(_, node) -> fv_node node
+  | Basic(node) -> fv_node node
+  | Branch(_, x, y) -> [x; y]
+  | Jump(_) -> []
+
 (* 各命令のid用カウンター、グローバル *)
 let sid_counter = ref 0
 (* 各ブロックのid用カウンター、関数毎にリセット *)

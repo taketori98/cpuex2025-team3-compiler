@@ -45,16 +45,6 @@ let eval_slw env y i =
 let can_fold_slw env y =
   y = reg_zero || M.mem y env
 
-(* 環境に関する関数たち *)
-
-(* lw/sw系の変換要、target/add_exp/final_exp_builderを返す *)
-let make_target_add_and_result = function
-  | Lw(x, V(y)) -> Some (Id.genid "simm_lw", Add(x, V(y)), (fun target -> Lw(target, C(0))))
-  | Sw(x, y, V(z)) -> Some (Id.genid "simm_sw", Add(y, V(z)), (fun target -> Sw(x, target, C(0))))
-  | FLw(x, V(y)) -> Some (Id.genid "simm_flw", Add(x, V(y)), (fun target -> FLw(target, C(0))))
-  | FSw(x, y, V(z)) -> Some (Id.genid "simm_fsw", Add(y, V(z)), (fun target -> FSw(x, target, C(0))))
-  | _ -> None
-
 type exp_rewriter = (env -> t -> t) -> env -> exp -> exp
 
 let rec simm_t_with rewrite_exp env = function
@@ -88,3 +78,11 @@ let simm_node_if env node = simm_node_with rewrite_if env node
 
 let simm_t_if_and_loopheader env t = simm_t_with rewrite_if_and_loopheader env t
 let simm_node_if_and_loopheader env node = simm_node_with rewrite_if_and_loopheader env node
+
+(* Lw/Sw 用のターゲット生成 *)
+let make_target_add_and_result = function
+  | Lw(x, V(y)) -> Some (Id.genid "simm_lw", Add(x, V(y)), (fun target -> Lw(target, C(0))))
+  | Sw(x, y, V(z)) -> Some (Id.genid "simm_sw", Add(y, V(z)), (fun target -> Sw(x, target, C(0))))
+  | FLw(x, V(y)) -> Some (Id.genid "simm_flw", Add(x, V(y)), (fun target -> FLw(target, C(0))))
+  | FSw(x, y, V(z)) -> Some (Id.genid "simm_fsw", Add(y, V(z)), (fun target -> FSw(x, target, C(0))))
+  | _ -> None
