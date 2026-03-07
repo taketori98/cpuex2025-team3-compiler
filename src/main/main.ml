@@ -160,7 +160,8 @@ let lexbuf outchans l ml_name =
     Utility.alloc_oc := List.assoc_opt "alloced" outchans.others;
     let block_data = BuildBlock.f (virtualed) in
     let itered = opt_back_iter !opt_back_iter_limit (block_data) in
-    let allocdata = RegAllocGraph.f itered in
+    let simmed = SimmBb.f itered in
+    let allocdata = RegAllocGraph.f simmed in
     EmitBb.f outchans.s allocdata
   ) else (
     let simmed = Simm.f virtualed in

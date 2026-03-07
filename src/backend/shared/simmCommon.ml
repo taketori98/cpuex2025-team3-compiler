@@ -68,16 +68,8 @@ let rewrite_if rec_simm_t env = function
   | If(cond, x, y, t1, t2) -> If(cond, x, y, rec_simm_t env t1, rec_simm_t env t2)
   | e -> simm_exp_base env e
 
-let rewrite_if_and_loopheader rec_simm_t env = function
-  | If(cond, x, y, t1, t2) -> If(cond, x, y, rec_simm_t env t1, rec_simm_t env t2)
-  | LoopHeader(label, body) -> LoopHeader(label, rec_simm_t env body)
-  | e -> simm_exp_base env e
-
 let simm_t_if env t = simm_t_with rewrite_if env t
 let simm_node_if env node = simm_node_with rewrite_if env node
-
-let simm_t_if_and_loopheader env t = simm_t_with rewrite_if_and_loopheader env t
-let simm_node_if_and_loopheader env node = simm_node_with rewrite_if_and_loopheader env node
 
 (* Lw/Sw 用のターゲット生成 *)
 let make_target_add_and_result = function
