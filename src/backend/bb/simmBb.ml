@@ -43,7 +43,7 @@ let process_block block =
           loop rest env' subst_map ((sid, new_instr) :: acc)
         )
       | Basic node ->
-        let node' = simm_node_if M.empty node in
+        let node' = simm_node_if env node in
         loop rest env subst_map ((sid, Basic node') :: acc)
       | _ ->
         loop rest env subst_map ((sid, instr') :: acc)
