@@ -53,6 +53,19 @@ let subst_map_of_zero_env env =
 
 let optimize_sentences env sentences =
   let sentences = subst_zero_in_sentences (subst_map_of_zero_env env) sentences in
+  let fv_of_instr = function
+    | Subst(_, Loc(exp, _)) -> fv_node (Loc(exp, Pos.make_dummy_pos ()))
+    | Basic(Loc(exp, _)) -> fv_node (Loc(exp, Pos.make_dummy_pos ()))
+    | Branch(_, x, y) -> [x; y]
+    | Jump(_) -> []
+
+  in
+
+  let used_in_rest x rest =
+    List.exists (fun (_, instr) -> List.mem x (fv_of_instr instr)) rest
+
+  in
+
   let rec process env sentences acc subst_map =
     match sentences with
     | [] -> (List.rev acc, env, subst_map)
@@ -62,14 +75,24 @@ let optimize_sentences env sentences =
       let rest' = subst_zero_in_sentences subst_map' rest in
       process env' rest' acc subst_map'
     | (sid, Subst((x, ty), Loc(Li(i), pos))) :: rest when in_simm_range i ->
-      let instr' = Subst((x, ty), Loc(Li(i), pos)) in
-      let env' = M.add x i env in
-      process env' rest ((sid, instr') :: acc) subst_map
+      (* omit the assignment if the defined var is never used later *)
+      if not (used_in_rest x rest) then
+        process env rest acc subst_map
+      else (
+        let instr' = Subst((x, ty), Loc(Li(i), pos)) in
+        let env' = M.add x i env in
+        process env' rest ((sid, instr') :: acc) subst_map
+      )
     | (sid, Subst((x, ty), Loc(Slw(y, C(i)), pos))) :: rest when can_fold_slw env y ->
       let value = eval_slw env y i in
-      let instr' = Subst((x, ty), Loc(Li(value), pos)) in
-      let env' = M.add x value env in
-      process env' rest ((sid, instr') :: acc) subst_map
+      (* fold slw into immediate; drop if unused *)
+      if not (used_in_rest x rest) then
+        process env rest acc subst_map
+      else (
+        let instr' = Subst((x, ty), Loc(Li(value), pos)) in
+        let env' = M.add x value env in
+        process env' rest ((sid, instr') :: acc) subst_map
+      )
     | (sid, instr) :: rest ->
       let instr' = simm_instr env instr in
       let env' = update_env env instr' in
@@ -151,21 +174,22 @@ let convert_lw_sw_instr instr =
   | _ -> None
 
 let convert_lw_sw_block block =
-  let rec process sentences acc sid_counter =
+  let rec process sentences acc =
     match sentences with
     | [] -> { block with sentences = List.rev acc }
     | (sid, instr) :: rest ->
         match convert_lw_sw_instr instr with
         | Some new_instrs ->
-            let new_sentences = List.mapi (fun i instr' ->
-              (!sid_counter + i, instr')
+            let new_sentences = List.map (fun instr' ->
+              (* allocate a globally-unique sid using sid_counter from BasicBlock (open BasicBlock) *)
+              sid_counter := !sid_counter + 1;
+              (!sid_counter, instr')
             ) new_instrs in
-            sid_counter := !sid_counter + List.length new_instrs;
-            process rest (List.rev_append new_sentences acc) sid_counter
+            process rest (List.rev_append new_sentences acc)
         | None ->
-            process rest ((sid, instr) :: acc) sid_counter
+            process rest ((sid, instr) :: acc)
   in
-  process block.sentences [] (ref (List.length block.sentences + 1))
+  process block.sentences []
 
 (* BlockMap全体に対してLw/Sw変換を適用 *)
 let convert_lw_sw_blocks block_map =
