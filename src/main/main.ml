@@ -42,8 +42,8 @@ let opt_middle_targets = [
 ]
 
 let opt_back_targets : opt_back_target list = [
-  (* {name = "constfold-bb"; func_bb = ConstFoldBb.f; enabled = ref true};
-  {name = "cse-bb"; func_bb = CseBb.f; enabled = ref true};
+  {name = "constfold-bb"; func_bb = ConstFoldBb.f; enabled = ref true};
+  (* {name = "cse-bb"; func_bb = CseBb.f; enabled = ref true};
   {name = "dce-bb"; func_bb = DceBb.f; enabled = ref true}; *)
 ]
 
@@ -158,7 +158,7 @@ let lexbuf outchans l ml_name =
   dump_opt outchans "virtualed" (Asm.print_prog 0 virtualed);
   if !alloc_by_graph then (
     Utility.alloc_oc := List.assoc_opt "alloced" outchans.others;
-    let block_data = BuildBlock.f virtualed in
+    let block_data = BuildBlock.f (virtualed) in
     let itered = opt_back_iter !opt_back_iter_limit (block_data) in
     let allocdata = RegAllocGraph.f itered in
     EmitBb.f outchans.s allocdata
