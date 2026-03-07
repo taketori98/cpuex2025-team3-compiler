@@ -13,6 +13,8 @@ module LoopHeaderMap = Map.Make
     let compare = compare
   end)
 
+module CFG = Graph.Imperative.Digraph.Concrete(Int)
+
 type instr =
   | Subst of (Id.t * Type.t) * node
   | Branch of if_cond * Id.t * Id.t
@@ -30,6 +32,12 @@ type basic_block = {
   level: int; (* loop nesting level: 0 for non-loop, 1+ for inside loop *)
 }
 [@@ deriving show]
+
+type bb_body = basic_block BlockMap.t * CFG.t
+
+type fundef_bb = { name : Id.l; args : Id.t list; fargs : Id.t list; body_bb : bb_body; ret : Type.t }
+
+type prog_bb = ProgBb of (Id.l * float) list * fundef_bb list * bb_body
 
 let subst_instr subst_map is_regalloc instr =
   let subst target subst_map =
@@ -214,8 +222,6 @@ and decompose_basic pred_bids current_bid current_body env loop_headers current_
     let newenv = BlockMap.add current_bid block env in
     newenv, true, [], [], loop_headers
   | _ -> env, false, [], [], loop_headers
-
-module CFG = Graph.Imperative.Digraph.Concrete(Int)
 
 (* 制御フローグラフとentry, exitを追加したBasic BlockのMap *)
 let make_cfg bb_map =

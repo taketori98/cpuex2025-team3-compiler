@@ -395,7 +395,7 @@ let generator_func oc label bb_map cfg =
   emitted_bids := BlockSet.empty;
   generator_block BlockSet.empty 0 bb_map cfg oc max_int false
 
-let f oc (fdata, fundefs, main) =
+let f oc (ProgBb(fdata, fundefs, main)) =
   Format.eprintf "generating assembly...@.";
 
   Printf.fprintf oc "\t.text\n";
@@ -441,7 +441,7 @@ let f oc (fdata, fundefs, main) =
   Printf.fprintf oc "\t.align 2\n";
 
   (* 各関数の生成 *)
-  List.iter (fun (label, bb_map, cfg) -> generator_func oc label bb_map cfg) fundefs;
+  List.iter (fun { name = label; body_bb = (bb_map, cfg) } -> generator_func oc label bb_map cfg) fundefs;
 
   (* エントリポイント *)
   Printf.fprintf oc "_min_caml_start: # main entry point\n";

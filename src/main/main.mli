@@ -1,4 +1,4 @@
-val iter_limit : int ref
+val opt_middle_iter_limit : int ref
 
 (** 文字列をコンパイルして標準出力に表示する *)
 val string : string -> unit

@@ -19,13 +19,19 @@ let dump_opt outchans name f =
   | None -> ()
 
 (* 最適化の各種名称とそれらが有効かどうか *)
-type iter_target = {
+type opt_middle_target = {
   name : string;
   func : KNormal.node -> KNormal.node;
   enabled: bool ref;
 }
 
-let iter_targets = [
+type opt_back_target = {
+  name : string;
+  func_bb : BasicBlock.prog_bb -> BasicBlock.prog_bb;
+  enabled: bool ref;
+}
+
+let opt_middle_targets = [
   {name = "beta"; func = Beta.f; enabled = ref true};
   {name = "assoc"; func = Assoc.wrapper; enabled = ref true};
   {name = "inline"; func = Inline.f; enabled = ref true};
@@ -35,7 +41,14 @@ let iter_targets = [
   {name = "argflat"; func = ArgFlat.f; enabled = ref true};
 ]
 
-let iter_limit = ref 1000
+let opt_back_targets : opt_back_target list = [
+  (* {name = "constfold-bb"; func_bb = ConstFoldBb.f; enabled = ref true};
+  {name = "cse-bb"; func_bb = CseBb.f; enabled = ref true};
+  {name = "dce-bb"; func_bb = DceBb.f; enabled = ref true}; *)
+]
+
+let opt_middle_iter_limit = ref 1000
+let opt_back_iter_limit = ref 5
 
 (* lib/globalsといった追加ファイルの情報とそれらが有効かどうか *)
 type additional_file = {
@@ -57,18 +70,31 @@ let additional_files = [
   }
 ]
 
-let rec iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *)
+let rec opt_middle_iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *)
   Format.eprintf "iteration %d@." n;
   if n = 0 then e else
   let e' = List.fold_left
-    (fun acc (target: iter_target) ->
+    (fun acc (target: opt_middle_target) ->
       if !(target.enabled) then
         target.func acc
       else
         acc
-    ) e iter_targets in
+    ) e opt_middle_targets in
   if e = e' then e else
-  iter (n - 1) e'
+  opt_middle_iter (n - 1) e'
+
+let rec opt_back_iter n e =
+  Format.eprintf "backend iteration %d@." n;
+  if n = 0 then e else
+  let e' = List.fold_left
+    (fun acc (target: opt_back_target) ->
+      if !(target.enabled) then
+        target.func_bb acc
+      else
+        acc
+    ) e opt_back_targets in
+  if e = e' then e else
+  opt_back_iter (n - 1) e'
 
 let alloc_by_graph = ref true
 let does_convert_loop = ref true
@@ -116,7 +142,7 @@ let lexbuf outchans l ml_name =
   let loop_converted = if !does_convert_loop then LoopConvert.f normalized else normalized in
   let alphaed = Alpha.f loop_converted in
   dump_opt outchans "normalized" (KNormal.print_node 0 alphaed);
-  let itered = iter !iter_limit (alphaed) in
+  let itered = opt_middle_iter !opt_middle_iter_limit (alphaed) in
   dump_opt outchans "itered" (KNormal.print_node 0 itered);
   let closured =
     try
@@ -131,8 +157,10 @@ let lexbuf outchans l ml_name =
   dump_opt outchans "virtualed" (Asm.print_prog 0 virtualed);
   if !alloc_by_graph then (
     Utility.alloc_oc := List.assoc_opt "alloced" outchans.others;
+    (* 一旦regallocだけ *)
+    (* let block_data = BuildBlock.f virtualed in
+    let itered = opt_back_iter !opt_back_iter_limit (block_data) in *)
     let allocdata = RegAllocGraph.f virtualed in
-    (* dumpは未対応 *)
     EmitBb.f outchans.s allocdata
   ) else (
     let simmed = Simm.f virtualed in
@@ -187,12 +215,12 @@ let () = (* ここからコンパイラの実行が開始される (caml2html: m
   let suffix = ref "" in
   let iter_specs =
     List.map
-      (fun (target: iter_target) ->
+      (fun (target: opt_middle_target) ->
         let flag = "--no-" ^ target.name in
         (flag,
         Arg.Unit (fun () -> if !(target.enabled) then target.enabled := false else ()),
         "disable " ^ target.name ^ " optimization"))
-      iter_targets
+      opt_middle_targets
   in
   let additional_files_specs =
     List.map
@@ -205,13 +233,13 @@ let () = (* ここからコンパイラの実行が開始される (caml2html: m
   in
   let static_specs = [
     ("-inline", Arg.Int(fun i -> Inline.threshold := i), "maximum size of functions inlined");
-    ("-maxiter", Arg.Int(fun i -> iter_limit := i), "maximum number of optimizations iterated");
+    ("-maxiter", Arg.Int(fun i -> opt_middle_iter_limit := i), "maximum number of optimizations iterated");
     ("-dump", Arg.String(fun s -> dump_option := s),
     Printf.sprintf "output stages: " ^
       (String.concat "" (List.map (fun (c, name) -> Printf.sprintf "%c=%s " c name) dump_targets)));
     ("-suffix", Arg.String(fun s -> suffix := s), "set output filename suffix");
     ("--no-iter", Arg.Unit (fun () ->
-      List.iter (fun (target: iter_target) -> target.enabled := false) iter_targets), "disable all optimizations");
+      List.iter (fun (target: opt_middle_target) -> target.enabled := false) opt_middle_targets), "disable all optimizations");
     ("--naive-alloc", Arg.Unit (fun () -> alloc_by_graph := false), "register allocation by naive method, not graph coloring");
     ("--no-loop", Arg.Unit (fun () -> does_convert_loop := false), "disable loop conversion");
   ] in
