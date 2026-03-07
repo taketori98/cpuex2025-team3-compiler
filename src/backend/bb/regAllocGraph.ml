@@ -93,9 +93,9 @@ let process_bb_map_for_calls bb_map =
 (* 関数全体の処理 *)
 (* callee-save regsをsave *)
 let make_save_maps_and_sents pos =
-  let save_regs_map = Array.to_list saved_regs |> List.map (fun reg -> (reg, Id.genid "callee_save", Type.Int)) in
+  let save_regs_map = Array.to_list saved_regs |> List.map (fun reg -> (reg, Id.genid "callee-save", Type.Int)) in
   let save_regs_sent = List.map (fun (reg, temp, ty) -> (gen_sid (), Subst((temp, ty), Loc(Mv(reg), pos)))) save_regs_map in
-  let save_fregs_map = Array.to_list saved_fregs |> List.map (fun freg -> (freg, Id.genid "callee_save", Type.Float)) in
+  let save_fregs_map = Array.to_list saved_fregs |> List.map (fun freg -> (freg, Id.genid "callee-save", Type.Float)) in
   let save_fregs_sent = List.map (fun (freg, temp, ty) -> (gen_sid (), Subst((temp, ty), Loc(FMv(freg), pos)))) save_fregs_map in
   (save_regs_map @ save_fregs_map, save_regs_sent @ save_fregs_sent)
 
@@ -109,11 +109,11 @@ let make_move_from_regs regs targets ty mv_func pos =
 
 (* 仮変数への引数の移動とcallee-save regsの退避 *)
 let make_prologue_and_save_map func_name args fargs pos =
+  let (save_map, save_sents) = make_save_maps_and_sents pos in
   let cl_recv = make_move_from_regs [|reg_cl|] [func_name] Type.Int (fun x -> Mv(x)) pos in
   let arg_recv = make_move_from_regs arg_regs args Type.Int (fun x -> Mv(x)) pos in
   let farg_recv = make_move_from_regs arg_fregs fargs Type.Float (fun x -> FMv(x)) pos in
-  let (save_map, save_sents) = make_save_maps_and_sents pos in
-  let prologue_sentences = cl_recv @ arg_recv @ farg_recv @ save_sents in
+  let prologue_sentences = save_sents @ cl_recv @ arg_recv @ farg_recv in
   (prologue_sentences, save_map)
 
 let insert_function_prologue_bb bb_map func_name args fargs =
@@ -173,23 +173,30 @@ let insert_function_epilogue_bb bb_map ret_ty save_map =
           | (_, i) :: _ -> Some i
           | [] -> None
         in
+        let get_ret_reg ty =
+          match ty with
+          | Type.Unit -> Id.gentmp Type.Unit
+          | Type.Float -> reg_freturn
+          | _ -> reg_return
+        in
         let ret_sentences =
-          if ret_ty = Type.Unit then [] else (
-            match last_instr with
-            | Some (Subst((x, ty), _)) ->
-              let ret_reg = if ty = Type.Float then reg_freturn else reg_return in
-              let mv_node = if ty = Type.Float then Loc(FMv(x), pos) else Loc(Mv(x), pos) in
-              [(gen_sid (), Subst((ret_reg, ty), mv_node))]
-            | Some (Basic node) ->
-              let ret_reg = if ret_ty = Type.Float then reg_freturn else reg_return in
-              [(gen_sid (), Subst((ret_reg, ret_ty), node))]
-            | None ->
-              (* 再帰的にpredを辿っても良いがdead code eliminationなどで消しておきたいので一旦例外で *)
-              failwith "insert_function_epilogue_bb: empty block before exit"
-            | _ ->
-              (* basic blockの作り方からpredの直前がbranch or jumpにはならないはず *)
-              failwith "insert_function_epilogue_bb: instr before exit must be subst or basic"
-          )
+          match last_instr with
+          | Some (Subst((x, ty), _)) ->
+            let mv_node =
+              match ty with
+              | Type.Unit -> Loc(Nop, pos)
+              | Type.Float -> Loc(FMv(x), pos)
+              | _ -> Loc(Mv(x), pos)
+            in
+            [(gen_sid (), Subst((get_ret_reg ty, ty), mv_node))]
+          | Some (Basic node) ->
+            [(gen_sid (), Subst((get_ret_reg ret_ty, ret_ty), node))]
+          | None ->
+            (* 再帰的にpredを辿っても良いがdead code eliminationなどで消しておきたいので一旦例外で *)
+            failwith "insert_function_epilogue_bb: empty block before exit"
+          | _ ->
+            (* basic blockの作り方からpredの直前がbranch or jumpにはならないはず *)
+            failwith "insert_function_epilogue_bb: instr before exit must be subst or basic"
         in
         let epilogue = restore_sentences @ ret_sentences in
         let new_sentences = match rev with
@@ -207,6 +214,8 @@ let insert_prologue_and_epilogue_bb bb_map func_name args fargs ret_ty =
 let h fundef =
   let { name = Id.L(x); args = ys; fargs = zs; body_bb = (bb_map, cfg); ret = ty } = fundef in
   let bb_call = process_bb_map_for_calls bb_map in
+  print_alloc "Basic Block Map(%s) after call:\n%s\n" x
+    (display_blockmap bb_call);
   let bb_map' = insert_prologue_and_epilogue_bb bb_call x ys zs ty in
   (* let simmed = SimmBb.f bb_map'' in *)
   print_alloc "Basic Block Map(%s) before coloring:\n%s\n" x
