@@ -119,7 +119,7 @@ let build precolored bb_map live_map tyenv =
   BlockMap.fold (fun bid block (def_map, use_map) ->
     let live = ref (BlockMap.find_opt bid live_map |> Option.value ~default:S.empty) in
     List.fold_left (fun (def_map, use_map) (sid, instr) ->
-      let def, use = get_def_and_use instr in
+      let def, use = get_def_and_use instr true in
       if is_move_instr instr then (
         live := S.diff !live use;
         let target = S.union def use in
@@ -390,7 +390,7 @@ let rewrite_program bb_map tyenv =
     tyenv = tyenv;
   } in
   let process_sentence state (sid, instr) =
-    let def, use = get_def_and_use instr in
+    let def, use = get_def_and_use instr true in
     let def_target = S.inter def !spilled_nodes in
     let use_target = S.inter use !spilled_nodes in
     if not (S.is_empty def_target) then (
@@ -545,7 +545,7 @@ let get_color bb_map cfg ret_ty name =
     List.iter (fun n ->
       if is_reg n then print_alloc "  %s\n" n
     ) initial; *)
-    let live_map = live_analysis bb_map cfg ret_ty in
+    let live_map = live_analysis bb_map cfg ret_ty true in
     (* print_live_map live_map (Id.L("")); *)
     let def_map, use_map =
       try

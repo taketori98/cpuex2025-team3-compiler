@@ -33,13 +33,7 @@ let get_gen_and_kill sentence def_s_map =
     | _ -> ([], [])
   in gen, kill
 
-(* Sentences are represented by their sid (int) in sets/maps below. *)
-
-module SidMap = Map.Make(struct type t = int let compare = compare end)
-module SidSet = Set.Make(struct type t = int let compare = compare end)
-
-let get_gen_and_kill_block bb_map =
-  let def_s_map = get_all_def_s bb_map in
+let get_gen_and_kill_block bb_map def_s_map =
   BlockMap.map (fun block ->
     let gen, kill =
       List.fold_right (fun sentence (gen_p, kill_p) ->
@@ -56,18 +50,16 @@ let get_gen_and_kill_block bb_map =
     (SidSet.of_list gen, SidSet.of_list kill)
   ) bb_map
 
-module CFG_dfs = Graph.Traverse.Dfs(CFG)
-
 let quasi_sort g =
   let order = ref [] in
   let add v = order := v :: !order in
   CFG_dfs.postfix add g;
   !order
 
-let reach_def_analysis g bb_map =
-  let gen_kill_map = get_gen_and_kill_block bb_map in
+let reach_def_analysis bb_map cfg def_s_map =
+  let gen_kill_map = get_gen_and_kill_block bb_map def_s_map in
   let out_map = BlockMap.empty in
-  let worklist = quasi_sort g in
+  let worklist = quasi_sort cfg in
   let get_reach_in block out_map =
     match block.pred with
     | Some preds ->
@@ -105,9 +97,9 @@ let reach_def_analysis g bb_map =
   ) bb_map
 
 (* 文単位の到達定義解析とuse *)
-let get_sentence_reach_and_uses cfg bb_map =
-  let reach_def = reach_def_analysis cfg bb_map in
+let get_sentence_reach_and_uses bb_map cfg =
   let def_s_map = get_all_def_s bb_map in
+  let reach_def = reach_def_analysis bb_map cfg def_s_map in
 
   let init_reach = SidMap.empty in
   let init_uses = SidMap.empty in
@@ -130,7 +122,7 @@ let get_sentence_reach_and_uses cfg bb_map =
       let (reach_acc', use_acc', _) =
         List.fold_left (fun (reach_map_acc, use_map_acc, current_defs_acc) sentence ->
           let sid, instr = sentence in
-          let _, use_set = LiveAnalysis.get_def_and_use instr in
+          let _, use_set = LiveAnalysis.get_def_and_use instr false in
           let use_vars = S.elements use_set in
 
           (* use_varsの各要素をキーとする、到達する定義文(sid集合)のMap *)
@@ -171,5 +163,5 @@ let get_sentence_reach_and_uses cfg bb_map =
       (reach_acc', use_acc')
     ) bb_map (init_reach, init_uses)
   in
-  (reach_map, uses_map)
+  (def_s_map, reach_map, uses_map)
 

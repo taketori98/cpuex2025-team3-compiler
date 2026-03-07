@@ -2,16 +2,16 @@ open Asm
 open BasicBlock
 open Utility
 
-let get_def_and_use instr =
+let get_def_and_use instr is_regalloc =
   let def, use =
     let non_branch_result subst_target_list n =
       let Loc(exp, _) = n in
-      match exp with
-      | CallCls(x, ys, zs) ->
+      match exp, is_regalloc with
+      | CallCls(x, ys, zs), true ->
         let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in
         let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
         (all_caller_save_regs @ all_caller_save_fregs @ subst_target_list, x :: (reg_cl :: (arg @ farg)))
-      | CallDir(_, ys, zs) ->
+      | CallDir(_, ys, zs), true ->
         let arg = List.mapi (fun i _ -> arg_regs.(i)) ys in
         let farg = List.mapi (fun i _ -> arg_fregs.(i)) zs in
         (all_caller_save_regs @ all_caller_save_fregs @ subst_target_list, arg @ farg)
@@ -30,10 +30,10 @@ let get_def_and_use instr =
   in (S.of_list def, S.of_list use)
 
 (* 各ブロックの(gen, kill) *)
-let get_gen_and_kill bb_map =
+let get_gen_and_kill bb_map is_regalloc =
   BlockMap.map (fun block ->
     List.fold_right (fun (_, instr) (gen_set, kill_set) ->
-      let current_kill, current_gen = get_def_and_use instr in
+      let current_kill, current_gen = get_def_and_use instr is_regalloc in
       let gen_set' = S.union current_gen (S.diff gen_set current_kill) in
       let kill_set' = S.union current_kill kill_set in
       (gen_set', kill_set')
@@ -46,7 +46,7 @@ let reverse_quasi_sort g =
   CFG_dfs.postfix add g;
   List.rev !order
 
-let live_analysis bb_map cfg ret_ty =
+let live_analysis bb_map cfg ret_ty is_regalloc =
   let gen_target =
     match ret_ty with
     | Type.Unit -> []
@@ -56,7 +56,7 @@ let live_analysis bb_map cfg ret_ty =
     |> List.append all_caller_save_fregs *)
   in
   let gen_kill_map =
-    get_gen_and_kill bb_map
+    get_gen_and_kill bb_map is_regalloc
     |> BlockMap.add max_int (S.of_list gen_target, S.empty)
   in
   let in_map = BlockMap.empty in
