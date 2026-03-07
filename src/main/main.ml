@@ -115,12 +115,13 @@ let lexbuf outchans l ml_name =
   let concat_parsed =
     List.fold_right
       (fun af acc ->
-        if !(af.enabled) then
+        if !(af.enabled) then (
+          Pos.ml_name := af.path;
           let inchan = open_in af.path in
           let parsed = lex_and_parse (Lexing.from_channel inchan) af.path in
           close_in inchan;
           Syntax.concat_syntax_wrapper parsed acc
-        else
+        ) else
           acc
       ) additional_files input_parsed in
   (*
@@ -157,10 +158,9 @@ let lexbuf outchans l ml_name =
   dump_opt outchans "virtualed" (Asm.print_prog 0 virtualed);
   if !alloc_by_graph then (
     Utility.alloc_oc := List.assoc_opt "alloced" outchans.others;
-    (* 一旦regallocだけ *)
-    (* let block_data = BuildBlock.f virtualed in
-    let itered = opt_back_iter !opt_back_iter_limit (block_data) in *)
-    let allocdata = RegAllocGraph.f virtualed in
+    let block_data = BuildBlock.f virtualed in
+    let itered = opt_back_iter !opt_back_iter_limit (block_data) in
+    let allocdata = RegAllocGraph.f itered in
     EmitBb.f outchans.s allocdata
   ) else (
     let simmed = Simm.f virtualed in

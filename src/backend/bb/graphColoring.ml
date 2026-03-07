@@ -545,7 +545,7 @@ let get_color bb_map cfg ret_ty name =
     List.iter (fun n ->
       if is_reg n then print_alloc "  %s\n" n
     ) initial; *)
-    let live_map = live_analysis cfg bb_map ret_ty in
+    let live_map = live_analysis bb_map cfg ret_ty in
     (* print_live_map live_map (Id.L("")); *)
     let def_map, use_map =
       try

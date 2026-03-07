@@ -40,15 +40,13 @@ let get_gen_and_kill bb_map =
     ) block.sentences (S.empty, S.empty)
   ) bb_map
 
-module CFG_dfs = Graph.Traverse.Dfs(CFG)
-
 let reverse_quasi_sort g =
   let order = ref [] in
   let add v = order := v :: !order in
   CFG_dfs.postfix add g;
   List.rev !order
 
-let live_analysis g bb_map ret_ty =
+let live_analysis bb_map cfg ret_ty =
   let gen_target =
     match ret_ty with
     | Type.Unit -> []
@@ -62,7 +60,7 @@ let live_analysis g bb_map ret_ty =
     |> BlockMap.add max_int (S.of_list gen_target, S.empty)
   in
   let in_map = BlockMap.empty in
-  let worklist = reverse_quasi_sort g in
+  let worklist = reverse_quasi_sort cfg in
   let get_live_out block in_map =
     match block.succ with
     | Some succs ->

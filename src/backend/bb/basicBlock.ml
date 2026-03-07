@@ -14,6 +14,7 @@ module LoopHeaderMap = Map.Make
   end)
 
 module CFG = Graph.Imperative.Digraph.Concrete(Int)
+module CFG_dfs = Graph.Traverse.Dfs(CFG)
 
 type instr =
   | Subst of (Id.t * Type.t) * node
@@ -32,6 +33,9 @@ type basic_block = {
   level: int; (* loop nesting level: 0 for non-loop, 1+ for inside loop *)
 }
 [@@ deriving show]
+
+module SidMap = Map.Make(struct type t = int let compare = compare end)
+module SidSet = Set.Make(struct type t = int let compare = compare end)
 
 type bb_body = basic_block BlockMap.t * CFG.t
 
@@ -102,6 +106,10 @@ let fv_instr = function
 let sid_counter = ref 0
 (* 各ブロックのid用カウンター、関数毎にリセット *)
 let bid_counter = ref 1
+
+let gen_sid () =
+  sid_counter := !(sid_counter) + 1;
+  !(sid_counter)
 
 (* 最初のbefore_bidは[0]、最後のafter_bidは[-1] *)
 let rec decompose_basic_t pred_bids current_bid current_body env loop_headers current_level = function
