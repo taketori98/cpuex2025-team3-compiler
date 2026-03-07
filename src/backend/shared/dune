@@ -1,0 +1,5 @@
+(library
+ (name backend_shared)
+ (preprocess (pps ppx_deriving.show))
+ (libraries common middle ppx_deriving.runtime)
+ (wrapped false))
