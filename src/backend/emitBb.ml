@@ -276,7 +276,21 @@ and generator_block visited bid bb_map cfg oc target is_main =
     if block.level > 0 then true
     else
       match block.pred with
-      | Some([p]) -> (match !prev_emitted_bid with Some q when q = p -> false | _ -> true)
+      | Some([p]) -> (
+          (* 直前に出力したブロックがこのブロックの唯一の前任者かつ *)
+          (* その前任者の唯一の後続がこのブロックであればラベル省略を許可する *)
+          match !prev_emitted_bid with
+          | Some q when q = p -> (
+              match BlockMap.find_opt p bb_map with
+              | Some pred_block -> (
+                  match pred_block.succ with
+                  | Some([x]) when x = bid -> false
+                  | _ -> true
+                )
+              | None -> true
+            )
+          | _ -> true
+        )
       | _ -> true
   in
   if need_label then (
