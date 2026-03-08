@@ -157,7 +157,7 @@ let lexbuf outchans l ml_name =
     let itered = opt_back_iter !opt_back_iter_limit (block_data) in
     let simmed = DceBb.f (SimmBb.f itered) in
     let allocdata = RegAllocGraph.f simmed in
-    EmitBbOld.f outchans.s allocdata
+    EmitBb.f outchans.s allocdata
   ) else (
     let simmed = Simm.f virtualed in
     let alloced = RegAlloc.f simmed in

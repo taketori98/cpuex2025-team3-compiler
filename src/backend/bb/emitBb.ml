@@ -1,29 +1,7 @@
 open Asm
 open BasicBlock
 
-(* 関数ごとにbid->ラベルのマップを保持するハッシュテーブル *)
-let bid_label_map : (int, string) Hashtbl.t = Hashtbl.create 256
-
 module BlockSet = Set.Make(Int)
-
-(* 直前に出力した basic-block id を追跡し、直後に出力するブロックのラベルを省略可能にする *)
-let prev_emitted_bid : int option ref = ref None
-
-(* 実際に出力済みの block id をグローバルに追跡（重複出力防止用） *)
-let emitted_bids : BlockSet.t ref = ref BlockSet.empty
-
-(* bid から一意なラベル文字列を取得（必要なら生成してハッシュに登録） *)
-let label_of_bid bid =
-  try Hashtbl.find bid_label_map bid
-  with Not_found ->
-    let lbl = Id.genid (Printf.sprintf "block_%d" bid) in
-    Hashtbl.add bid_label_map bid lbl;
-    lbl
-
-let get_common_descendant bb_map block =
-  match block.succ with
-  | Some([_; _]) -> block.join
-  | _ -> None
 
 (* 以下emitと共通 *)
 let stackset = ref S.empty
@@ -87,6 +65,9 @@ let print_code op asm_instr line_msg_opt oc =
 let print_load_label r label oc =
   print_code "la" (RegLabel {rd = r; label = label}) None oc
 
+let print_label label oc =
+  Printf.fprintf oc "%s:\n" label
+
 let op_str exp =
   match exp with
   | Nop -> "nop"
@@ -131,7 +112,7 @@ let op_str exp =
   | Print(_) -> "print_char"
   | _ -> failwith "op_str: invalid operation"
 
-let rec generator bid oc dest node =
+let generator bid oc dest node =
   let Loc(exp, pos) = node in
   let start_line, end_line = Pos.calculate_line pos in
   let line_msg =
@@ -181,7 +162,7 @@ let rec generator bid oc dest node =
     | Sw(y, z, C(w)) | FSw(y, z, C(w)) ->
       print_code (op_str exp) (Reg2Imm {rd = y; rs1 = z; imm = w}) (Some line_msg) oc
     | Lw(_, V(_)) | FLw(_, V(_)) | Sw(_, _, V(_)) | FSw(_, _, V(_)) ->
-      let msg = Printf.sprintf "emitBb: immediate required for %s" (op_str exp) in
+      let msg = Printf.sprintf "emit: immediate required for %s" (op_str exp) in
       failwith msg
     | Read | FRead ->
       print_code (op_str exp) (Read {rd = x}) (Some line_msg) oc
@@ -197,7 +178,7 @@ let rec generator bid oc dest node =
     | Save(y, z) ->
       if (S.mem z !stackset) then ()
       else
-        let msg = Printf.sprintf "emitBb: trying to save unrecognized register %s as %s" y z in
+        let msg = Printf.sprintf "emit: trying to save unrecognized register %s as %s" y z in
         failwith msg
     | Restore(y) when List.mem x allregs ->
       print_code "lw" (Reg2Imm {rd = x; rs1 = reg_sp; imm = -4 - offset y}) (Some line_msg) oc
@@ -217,7 +198,7 @@ let rec generator bid oc dest node =
       | _ -> failwith "unreachable");
       print_code "lw" (Reg2Imm {rd = reg_ra; rs1 = reg_sp; imm = 0}) (Some line_msg) oc;
       print_code "addi" (Reg2Imm {rd = reg_sp; rs1 = reg_sp; imm = ss}) (Some line_msg) oc
-    | _ -> failwith "emitBb: unexpected branch expr"
+    | _ -> failwith "emit: unimplemented branch expr"
   )
   | None -> (
     match exp with
@@ -228,171 +209,125 @@ let rec generator bid oc dest node =
       print_code "jal" (RegLabel {rd = reg_zero; label = x}) (Some line_msg) oc;
     | Nop -> ()
     | Restore(_) ->
-      failwith "emitBb: restore detection in ans"
+      (* 多分restoreも消えているはずだがemit.mlで別だったので別でチェック *)
+      failwith "emit: restore detection in ans"
     | If(_, _, _, _, _) ->
-      failwith "emitBb: unexpected branch expr"
-    | Print(y) ->
-      print_code (op_str exp) (Print {rs1 = y}) (Some line_msg) oc
+      failwith "emit: unimplemented branch expr"
     | _ ->
       (* regAllocGraph.mlのmove_return_valで消えているはず? *)
-      failwith "emitBb: ans must be call or nop"
+      failwith "emit: ans must be call or nop"
   )
 
-and generator_tail_if oc x y succ1 succ2 b bn target bb_map cfg visited is_main =
+let rec generator_tail_if oc x y succ1 succ2 b bn target bb_map cfg is_main visited =
   let b_else = Id.genid (b ^ "_else") in
   print_code bn (Br {rs1 = x; rs2 = y; label = b_else}) None oc;
   let stackset_back = !stackset in
   generator_block visited succ1 bb_map cfg oc target is_main;
-  Printf.fprintf oc "%s:\n" b_else;
+  print_label b_else oc;
   stackset := stackset_back;
   generator_block visited succ2 bb_map cfg oc target is_main
 
-and generator_non_tail_if oc x y succ1 succ2 b bn target bb_map cfg visited is_main =
+and generator_non_tail_if oc x y succ1 succ2 b bn target bb_map cfg is_main visited =
   let b_else = Id.genid (b ^ "_else") in
   let b_cont = Id.genid (b ^ "_cont") in
   print_code bn (Br {rs1 = x; rs2 = y; label = b_else}) None oc;
   let stackset_back = !stackset in
-  let visited_with_target = BlockSet.add target visited in
-  generator_block visited_with_target succ1 bb_map cfg oc target is_main;
+  generator_block visited succ1 bb_map cfg oc target is_main;
   let stackset1 = !stackset in
   print_code "jal" (RegLabel {rd = reg_zero; label = b_cont}) None oc;
-  Printf.fprintf oc "%s:\n" b_else;
+  print_label b_else oc;
   stackset := stackset_back;
-  generator_block visited_with_target succ2 bb_map cfg oc target is_main;
-  Printf.fprintf oc "%s:\n" b_cont;
+  generator_block visited succ2 bb_map cfg oc target is_main;
+  print_label b_cont oc;
   let stackset2 = !stackset in
   stackset := S.inter stackset1 stackset2
 
 and generator_block visited bid bb_map cfg oc target is_main =
-  if BlockSet.mem bid !emitted_bids then ()
-  else if BlockSet.mem bid visited then ()
+  if BlockSet.mem bid visited then ()
   else if bid = target then ()
-  else
-  let block = BlockMap.find bid bb_map in
-  (* ブロック先頭にラベルを出力（必要な場合のみ） *)
-  (* 直前に出力したブロックがこのブロックの唯一の前任者ならラベルは不要（fallthrough）。 *)
-  let need_label =
-    (* ループヘッダーは必ずラベルが必要（jump のターゲットになるため） *)
-    if block.level > 0 then true
-    else
-      match block.pred with
-      | Some([p]) -> (
-          (* 直前に出力したブロックがこのブロックの唯一の前任者かつ *)
-          (* その前任者の唯一の後続がこのブロックであればラベル省略を許可する *)
-          match !prev_emitted_bid with
-          | Some q when q = p -> (
-              match BlockMap.find_opt p bb_map with
-              | Some pred_block -> (
-                  match pred_block.succ with
-                  | Some([x]) when x = bid -> false
-                  | _ -> true
-                )
-              | None -> true
-            )
-          | _ -> true
-        )
-      | _ -> true
-  in
-  if need_label then (
-    let lbl = label_of_bid bid in
-    Printf.fprintf oc "%s:\n" lbl
-  );
-  (* このブロックを直前に出力したブロックとして記録 *)
-  prev_emitted_bid := Some bid;
-  (* 出力済みとしてマークしておく *)
-  emitted_bids := BlockSet.add bid !emitted_bids;
-  let visited' = BlockSet.add bid visited in
-  let is_terminate = ref false in
-  List.iter (fun (_, instr) ->
-    match instr with
-    | Subst((x, _), n) ->
-      generator bid oc (Some x) n
-    | Basic(n) ->
-      let dest =
-        (* 最後がCallCls/CallDirならjal/jalr ra ...という形に、そうでなければ末尾呼び出し *)
-        if is_main then (
+  else (
+    let block = BlockMap.find bid bb_map in
+    let visited' = BlockSet.add bid visited in
+    let is_terminate = ref false in
+    (* 先にloopheaderのlabelを出しておく *)
+    (match block.label with
+    | Some (Id.L(x)) ->
+      print_label x oc
+    | None -> ());
+    List.iter (fun (_, instr) ->
+      match instr with
+      | Subst((x, _), n) ->
+        generator bid oc (Some x) n
+      | Basic(n) ->
+        let dest =
+          (* mainでの末尾呼び出しのみ非末尾扱いとする *)
+          if is_main then (
+            let Loc(exp, _) = n in
+            match exp with
+            | CallCls(_, _, _) | CallDir(_, _, _) ->
+              (match block.succ with
+              | Some([x]) when x = max_int -> (Some ("dummy"))
+              | None -> (Some ("dummy"))
+              | _ -> None)
+            | _ -> None
+          ) else None
+        in
+        generator bid oc dest n;
+        if dest = None then (
           let Loc(exp, _) = n in
           match exp with
-          | CallCls(_, _, _) | CallDir(_, _, _) ->
-            (match block.succ with
-            | Some([x]) when x = max_int -> (Some ("dummy"))
-            | None -> (Some ("dummy"))
-            | _ -> None)
-          | _ -> None
-        ) else None
-      in
-      (* (match dest with
-       (* 式が不正でないか検証 *)
-      | None ->
-        let Loc(exp, _) = n in
-        (match exp with
-        | CallCls(_,_,_) | CallDir(_,_,_) | Nop | Print(_) -> ()
-        | _ -> Printf.eprintf "generator_block: dest=None at block %d node: %s\n%!" bid (show_node n))
-      | Some _ -> ()); *)
-      generator bid oc dest n;
-      if dest = None then (
-        let Loc(exp, _) = n in
-        match exp with
-        | CallCls(_, _, _) | CallDir(_, _, _) -> is_terminate := true
-        | _ -> ()
-      )
-    | Jump(_) ->
-      is_terminate := true;
-      (match block.succ with
-      | Some([target_bid]) ->
-        if BlockSet.mem target_bid visited' then
-          (* 前に戻る *)
-          let lbl = label_of_bid target_bid in
-          Printf.fprintf oc "\tj\t%s\n" lbl
-        else
-          (* 直後に飛ぶ *)
-          generator_block visited' target_bid bb_map cfg oc target is_main
-      | _ -> failwith "Jump: invalid successor")
-    | Branch(cond, x, y) ->
-      is_terminate := true;
-      let b, bn =
-        match cond with
-        | Eq -> "beq", "bne"
-        | LE -> "ble", "bgt"
-        | GE -> "bge", "blt"
-      in
-      let succ1, succ2 =
-        match block.succ with
-        | Some([x; y]) -> (x, y)
-        | _ -> failwith "is_branch_tail: not a branch block"
-      in
-      (match get_common_descendant bb_map block with
-      | Some target' ->
-        generator_non_tail_if oc x y succ1 succ2 b bn target' bb_map cfg visited' is_main;
-        generator_block visited' target' bb_map cfg oc target is_main
-      | None ->
-        generator_tail_if oc x y succ1 succ2 b bn target bb_map cfg visited' is_main
+          | CallCls(_, _, _) | CallDir(_, _, _) -> is_terminate := true
+          | _ -> ()
+        )
+      | Branch(cond, x, y) ->
+        is_terminate := true;
+        let b, bn =
+          match cond with
+          | Eq -> "beq", "bne"
+          | LE -> "ble", "bgt"
+          | GE -> "bge", "blt"
+        in
+        let succ1, succ2 =
+          match block.succ with
+          | Some([x; y]) -> (x, y)
+          | _ -> failwith "is_branch_tail: not a branch block"
+        in
+        (match block.join with
+        | Some target' ->
+          generator_non_tail_if oc x y succ1 succ2 b bn target' bb_map cfg is_main visited';
+          generator_block visited' target' bb_map cfg oc target is_main
+        | None ->
+          generator_tail_if oc x y succ1 succ2 b bn target bb_map cfg is_main visited')
+        | Jump(Id.L(x)) ->
+          is_terminate := true;
+          (match block.succ with
+          | Some([target_bid]) ->
+            if BlockSet.mem target_bid visited' then
+              (* 前に戻る *)
+              Printf.fprintf oc "\tbeq zero, zero, \t%s\n" x
+            else
+              (* 直後に飛ぶ *)
+              generator_block visited' target_bid bb_map cfg oc target is_main
+          | _ -> failwith "Jump: invalid successor")
+    ) block.sentences;
+    (* 終わりならretを挿入、続くなら再帰 *)
+    if !is_terminate then () else (
+      let print_ret () = if is_main then () else Printf.fprintf oc "\tret\n" in
+      match block.succ with
+      | Some([x]) when x = max_int -> print_ret ()
+      | None -> print_ret ()
+      | Some(succs) ->
+        List.iter (fun succ ->
+          generator_block visited' succ bb_map cfg oc target is_main
+        ) succs
     )
-  ) block.sentences;
-  (* 終わりならretを挿入、続くなら再帰 *)
-  if !is_terminate then () else (
-    let print_ret () = if is_main then () else Printf.fprintf oc "\tret\n" in
-    match block.succ with
-    | Some([x]) when x = max_int -> print_ret ()
-    | None -> print_ret ()
-    | Some(succs) ->
-      List.iter (fun succ ->
-        generator_block visited' succ bb_map cfg oc target is_main
-      ) succs
   )
 
 let generator_func oc label bb_map cfg =
   let Id.L(x) = label in
-  (* 関数ごとに block id -> ラベル を作る *)
-  Hashtbl.clear bid_label_map;
-  BlockMap.iter (fun bid _ -> Hashtbl.add bid_label_map bid (Id.genid (Printf.sprintf "block_%d" bid))) bb_map;
-  Printf.fprintf oc "%s:\n" x;
+  print_label x oc;
   stackset := S.empty;
   stackmap := [];
-  (* ラベル抑制のため直前出力ブロックをリセット *)
-  prev_emitted_bid := None;
-  (* この関数に対する出力済みブロックをリセット *)
-  emitted_bids := BlockSet.empty;
   generator_block BlockSet.empty 0 bb_map cfg oc max_int false
 
 let f oc (ProgBb(fdata, fundefs, main)) =
@@ -453,13 +388,6 @@ let f oc (ProgBb(fdata, fundefs, main)) =
   stackset := S.empty;
   stackmap := [];
   let main_bb_map, main_cfg = main in
-  (* main 用のブロックラベルも生成 *)
-  Hashtbl.clear bid_label_map;
-  BlockMap.iter (fun bid _ -> Hashtbl.add bid_label_map bid (Id.genid (Printf.sprintf "block_%d" bid))) main_bb_map;
-  (* main の出力でも直前出力ブロックをリセット *)
-  prev_emitted_bid := None;
-  (* main 用に出力済みブロックセットもリセット *)
-  emitted_bids := BlockSet.empty;
   generator_block BlockSet.empty 0 main_bb_map main_cfg oc max_int true;
   Printf.fprintf oc "#\tmain program ends\n";
 
