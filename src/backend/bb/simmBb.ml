@@ -18,16 +18,18 @@ let process_block block =
           let x' = M.find_opt x subst_map |> Option.value ~default:x in
           let y' = M.find_opt y subst_map |> Option.value ~default:y in
           Branch(cond, x', y')
-        | other -> other
+        | _ -> instr
       in
       match instr' with
       | Subst((x, ty), Loc(exp, pos)) ->
         (match exp with
         | Li(0) ->
           let subst_map' = M.add x reg_zero subst_map in
+          let env' = M.add x 0 env in
           (* 他のブロックで使われている可能性があるのでここでは削除しない *)
-          loop rest env subst_map' ((sid, instr') :: acc)
+          loop rest env' subst_map' ((sid, instr') :: acc)
         | Slw(y, C(i)) when can_fold_slw env y ->
+          (* 基本的にこれ以降のケースはconstfoldで最適化されているはず *)
           let v = eval_slw env y i in
           let env' = if in_simm_range v then M.add x v env else env in
           let new_instr = Subst((x, ty), Loc(Li(v), pos)) in

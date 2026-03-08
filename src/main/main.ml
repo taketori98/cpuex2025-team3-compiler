@@ -43,8 +43,8 @@ let opt_middle_targets = [
 
 let opt_back_targets : opt_back_target list = [
   {name = "constfold-bb"; func_bb = ConstFoldBb.f; enabled = ref true};
-  (* {name = "cse-bb"; func_bb = CseBb.f; enabled = ref true};
-  {name = "dce-bb"; func_bb = DceBb.f; enabled = ref true}; *)
+  (* {name = "cse-bb"; func_bb = CseBb.f; enabled = ref true}; *)
+  {name = "dce-bb"; func_bb = DceBb.f; enabled = ref true};
 ]
 
 let opt_middle_iter_limit = ref 1000
@@ -124,11 +124,6 @@ let lexbuf outchans l ml_name =
         ) else
           acc
       ) additional_files input_parsed in
-  (*
-    ここより下ではあたかも1ファイルに結合されているかのように扱う
-    TODO: 行数の情報は保持されているがどのファイルの情報かが失われているので修正
-    つまり今はどのファイルのstart, endか分からない
-  *)
   dump_opt outchans "parsed" (Syntax.print_node 0 concat_parsed);
   let preprocessed = Pre.pre_wrapper concat_parsed in
   let typed =
@@ -160,9 +155,9 @@ let lexbuf outchans l ml_name =
     Utility.alloc_oc := List.assoc_opt "alloced" outchans.others;
     let block_data = BuildBlock.f (virtualed) in
     let itered = opt_back_iter !opt_back_iter_limit (block_data) in
-    let simmed = SimmBb.f itered in
+    let simmed = DceBb.f (SimmBb.f itered) in
     let allocdata = RegAllocGraph.f simmed in
-    EmitBb.f outchans.s allocdata
+    EmitBbOld.f outchans.s allocdata
   ) else (
     let simmed = Simm.f virtualed in
     let alloced = RegAlloc.f simmed in

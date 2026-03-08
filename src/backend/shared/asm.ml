@@ -64,6 +64,9 @@ type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret 
 type prog = Prog of (Id.l * float) list * fundef list * t
 [@@deriving show]
 
+type value = VInt of int | VFloat of float
+[@@deriving show]
+
 let fletd(x, e1, e2) = Let((x, Type.Float), e1, e2)
 let seq(e1, e2) = Let((Id.gentmp Type.Unit, Type.Unit), e1, e2)
 

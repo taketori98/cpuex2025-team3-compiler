@@ -56,6 +56,9 @@ type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret 
 type prog = Prog of (Id.l * float) list * fundef list * t
 [@@deriving show]
 
+type value = VInt of int | VFloat of float
+[@@deriving show]
+
 val fletd : Id.t * node * t -> t (* shorthand of Let for float *)
 val seq : node * t -> t (* shorthand of Let for unit *)
 
