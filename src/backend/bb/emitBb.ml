@@ -169,11 +169,11 @@ let generator bid oc dest node =
     | Print(y) ->
       print_code (op_str exp) (Print {rs1 = y}) (Some line_msg) oc
     | Comment(s) -> Printf.fprintf oc "#\t%s\n" s
-    | Save(y, z) when List.mem y (reg_hp :: allregs) && not (S.mem z !stackset) ->
-      save z;
+    | Save(y, z) when List.mem y (reg_hp :: allregs) ->
+      if not (S.mem z !stackset) then save z;
       print_code "sw" (Reg2Imm {rd = y; rs1 = reg_sp; imm = -4 - offset z}) (Some line_msg) oc
-    | Save(y, z) when List.mem y allfregs && not (S.mem z !stackset) ->
-      save z;
+    | Save(y, z) when List.mem y allfregs ->
+      if not (S.mem z !stackset) then save z;
       print_code "fsw" (Reg2Imm {rd = y; rs1 = reg_sp; imm = -4 - offset z}) (Some line_msg) oc
     | Save(y, z) ->
       if (S.mem z !stackset) then ()
