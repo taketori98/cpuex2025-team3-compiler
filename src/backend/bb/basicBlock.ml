@@ -332,6 +332,107 @@ let make_cfg bb_map =
   in
   !cfg, bb_map'
 
+(* entryからsuccをもとにcfgを再構築し、entryから辿れないブロックを削除する関数 *)
+let rebuild_cfg bb_map =
+  let start_nodes = [0] in
+
+  (* nop-only(空ブロック含む) or jump-onlyかつsuccがexitでないブロックは通過 *)
+  let simplify_once bb_map =
+    let changed = ref false in
+    let exception Found of int * basic_block in
+    try
+      BlockMap.iter (fun bid blk ->
+        if bid = 0 || bid = max_int then ()
+        else if blk.label <> None || blk.join <> None then ()
+        else
+          match blk.succ with
+          | Some [s] when s <> max_int ->
+            let is_all_nop = List.for_all (fun (_, instr) ->
+              match instr with
+              | Basic(Loc(Nop, _)) -> true
+              | _ -> false
+            ) blk.sentences in
+            let is_all_jump = List.for_all (fun (_, instr) ->
+              match instr with
+              | Jump(_) -> true
+              | _ -> false
+            ) blk.sentences in
+            if (is_all_nop || is_all_jump) then raise (Found (bid, blk))
+          | _ -> ()
+      ) bb_map;
+      (false, bb_map)
+    with Found (bid, blk) ->
+      let s = match blk.succ with Some [s] -> s | _ -> failwith "impossible" in
+      let acc2 =
+        BlockMap.fold (fun obid oblk accm ->
+          let new_succ =
+            match oblk.succ with
+            | Some succs ->
+              let replaced = List.map (fun x -> if x = bid then s else x) succs in
+              let rec dedup = function
+                | [] -> []
+                | [x] -> [x]
+                | x :: (y :: _ as ys) when x = y -> dedup ys
+                | x :: ys -> x :: dedup ys
+              in
+              let filtered = dedup replaced in
+              if filtered = succs then oblk.succ else Some filtered
+            | None -> None
+          in
+          let oblk' = { oblk with succ = new_succ } in
+          BlockMap.add obid oblk' accm
+        ) bb_map BlockMap.empty
+      in
+      changed := true;
+      (true, BlockMap.remove bid acc2)
+  in
+
+  (* iterate simplification to a fixed point (no reachable recomputation here) *)
+  let rec fixed bb_map =
+    let (ch, bb_map') = simplify_once bb_map in
+    if not ch then bb_map' else fixed bb_map'
+  in
+
+  let bb_map = fixed bb_map in
+
+  (* compute reachable once from entry *)
+  let rec visit queue visited =
+    match queue with
+    | [] -> visited
+    | x :: xs ->
+      if BlockSet.mem x visited then visit xs visited
+      else
+        let visited' = BlockSet.add x visited in
+        let succs =
+          match BlockMap.find_opt x bb_map with
+          | Some blk -> (match blk.succ with Some s -> s | None -> [])
+          | None -> []
+        in
+        visit (xs @ succs) visited'
+  in
+  let reachable = visit start_nodes BlockSet.empty in
+
+  let cfg = ref (CFG.create ()) in
+  BlockSet.iter (fun bid -> CFG.add_vertex !cfg bid) reachable;
+  CFG.add_vertex !cfg 0;
+  CFG.add_vertex !cfg max_int;
+  BlockSet.iter (fun bid ->
+    match BlockMap.find_opt bid bb_map with
+    | Some blk -> (match blk.succ with
+      | Some succs ->
+        List.iter (fun s ->
+          if s = max_int || BlockSet.mem s reachable then CFG.add_edge !cfg bid s
+        ) succs
+      | None -> ())
+    | None -> ()
+  ) reachable;
+  let bb_map' =
+    BlockMap.fold (fun bid blk acc ->
+      if BlockSet.mem bid reachable then BlockMap.add bid blk acc else acc
+    ) bb_map BlockMap.empty
+  in
+  !cfg, bb_map'
+
 let build_basic_block t =
   bid_counter := 1;
   let _, block_map, _ = decompose_basic_t [0] 1 [] BlockMap.empty LoopHeaderMap.empty 0 None t in

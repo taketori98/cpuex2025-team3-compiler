@@ -22,12 +22,56 @@ let get_all_const_def_s bb_map =
   ) bb_map []
 
 let constfolder bb_map cfg data =
-  let const_def_s = get_all_const_def_s bb_map in
-  let _, reach_map, uses_map = get_sentence_reach_and_uses bb_map cfg in
+  (* branch命令が常に真/偽の場合は片方を削除 *)
+  let branch_simplify bb_map =
+    BlockMap.fold (fun bid block acc ->
+      let local_consts =
+        List.fold_left (fun m (_, instr) ->
+          match instr with
+          | Subst((v, _), Loc(Li(i), _)) -> M.add v (VInt i) m
+          | _ -> m
+        ) M.empty block.sentences
+      in
+      let sentences', succ' =
+        List.fold_left (fun (sent_acc, succ_acc) (sid, instr) ->
+          match instr with
+          | Branch(cond, x, y) ->
+            (match block.succ with
+            | Some succs ->
+              if List.length succs <> 2 then failwith (Printf.sprintf "constFoldBb: expected 2 successors for branch in block %d" bid);
+              let v_x = M.find_opt x local_consts in
+              let v_y = M.find_opt y local_consts in
+              (match v_x, v_y with
+              | Some (VInt i), Some (VInt j) ->
+                let cond_true =
+                  match cond with
+                  | Eq -> i = j
+                  | GE -> i >= j
+                  | LE -> i <= j
+                in
+                let chosen = if cond_true then List.hd succs else List.nth succs 1 in
+                ((sid, Basic(make_dummy_node Nop)) :: sent_acc, Some [chosen])
+              | _ -> ((sid, instr) :: sent_acc, succ_acc)
+              )
+            | None -> failwith (Printf.sprintf "constFoldBb: branch in block %d has no succ" bid)
+            )
+          | _ -> ((sid, instr) :: sent_acc, succ_acc)
+        ) ([], None) block.sentences
+      in
+      let sentences'' = List.rev sentences' in
+      let new_block = { block with sentences = sentences''; succ = (match succ' with Some s -> Some s | None -> block.succ) } in
+      BlockMap.add bid new_block acc
+    ) bb_map BlockMap.empty
+  in
+  let bb_map_after_branch = branch_simplify bb_map in
+  (* let cfg', bb_map' = rebuild_cfg bb_map_after_branch in *)
+  let cfg', bb_map' = cfg, bb_map in
+  let const_def_s = get_all_const_def_s bb_map' in
+  let _, reach_map, uses_map = get_sentence_reach_and_uses bb_map' cfg' in
   let sid_to_bid_init =
     BlockMap.fold (fun bid block acc ->
       List.fold_left (fun acc (sid, instr) -> SidMap.add sid (bid, instr) acc) acc block.sentences
-    ) bb_map SidMap.empty
+    ) bb_map' SidMap.empty
   in
   let find_sentence_in_sidmap sidmap sid = SidMap.find_opt sid sidmap in
   let update_sentence_in_block bid sid new_instr bb_map =
@@ -46,7 +90,7 @@ let constfolder bb_map cfg data =
   in
   let rec iter worklist bb_map sidmap env =
     match worklist with
-    | [] -> bb_map
+    | [] -> cfg', bb_map
     | (sid, def_var) :: rest ->
       let use_map = SidMap.find_opt sid uses_map |> Option.value ~default:SidSet.empty in
       let worklist_after, bb_map_after, new_env =
@@ -163,7 +207,6 @@ let constfolder bb_map cfg data =
                     let make_instr exp = Basic(Loc(exp, pos)) in
                     converter_exp make_instr exp
                   | Branch(cond, x, y) ->
-                    (* 恒真/偽の場合は分岐を片方削る(未実装) *)
                     (match same_const with
                     | VInt 0 ->
                       (* reg_zeroに置換 *)
@@ -194,18 +237,18 @@ let constfolder bb_map cfg data =
       in
       iter worklist_after bb_map_after sidmap_res new_env
   in
-  iter const_def_s bb_map sid_to_bid_init M.empty
+  iter const_def_s bb_map' sid_to_bid_init M.empty
 
 let h data fundef =
   let { name = Id.L(x); args = xs; fargs = ys; body_bb = (bb_map, cfg); ret = ty } = fundef in
-  let new_bb_map = constfolder bb_map cfg data in
+  let cfg', new_bb_map = constfolder bb_map cfg data in
   print_alloc "Basic Block Map(%s) after constfold:\n%s\n" (x)
     (display_blockmap new_bb_map);
-  { name = Id.L(x); args = xs; fargs = ys; body_bb = (new_bb_map, cfg); ret = ty }
+  { name = Id.L(x); args = xs; fargs = ys; body_bb = (new_bb_map, cfg'); ret = ty }
 
 let f (ProgBb(data, fundefs, (bb_map, cfg))) =
   let fundef_bb_list = List.map (h data) fundefs in
-  let new_bb_map = constfolder bb_map cfg data in
+  let cfg', new_bb_map = constfolder bb_map cfg data in
   print_alloc "Basic Block Map(Main) after constfold:\n%s\n"
     (display_blockmap new_bb_map);
-  ProgBb(data, fundef_bb_list, (new_bb_map, cfg))
+  ProgBb(data, fundef_bb_list, (new_bb_map, cfg'))
