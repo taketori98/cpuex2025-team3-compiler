@@ -49,9 +49,9 @@ let reverse_quasi_sort g =
 let live_analysis bb_map cfg ret_ty is_regalloc =
   let gen_target =
     match ret_ty with
-    | Type.Unit -> []
-    | Type.Float -> [reg_freturn]
-    | _ -> [reg_return]
+    | Type.Unit -> special_regs
+    | Type.Float -> reg_freturn :: special_regs
+    | _ -> reg_return :: special_regs
     (* |> List.append all_caller_save_regs
     |> List.append all_caller_save_fregs *)
   in
