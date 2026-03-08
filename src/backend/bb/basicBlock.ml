@@ -7,6 +7,12 @@ module BlockMap = Map.Make
     let compare = compare
   end)
 
+module BlockSet = Set.Make
+  (struct
+    type t = int
+    let compare = compare
+  end)
+
 module LoopHeaderMap = Map.Make
   (struct
     type t = Id.l
@@ -31,6 +37,7 @@ type basic_block = {
   succ : int list option; (* successor block ids *)
   join : int option; (* join block id for non-tail If, if any *)
   level: int; (* loop nesting level: 0 for non-loop, 1+ for inside loop *)
+  label: Id.l option; (* loop headerのlabel *)
 }
 [@@ deriving show]
 
@@ -90,8 +97,16 @@ let display_blockmap block_map =
         | Some succs -> succs |> List.map string_of_int |> String.concat ", "
         | None -> "None"
       in
-      Printf.sprintf "Block ID %d (Level %d):\n  Predecessors: [%s]\n  Successors: [%s]\n%s\n"
-        bid block.level pred_str succ_str sentences_str
+      let join_str = match block.join with
+        | Some join_bid -> string_of_int join_bid
+        | None -> "None"
+      in
+      let label_str = match block.label with
+        | Some (Id.L(l)) -> l
+        | None -> "None"
+      in
+      Printf.sprintf "Block ID %d (Level %d):\n  Predecessors: [%s]\n  Successors: [%s]\n  Join: [%s]\n  Label: [%s]\n  Sentences:\n%s"
+        bid block.level pred_str succ_str join_str label_str sentences_str
     )
   |> String.concat "\n"
 
@@ -111,11 +126,36 @@ let gen_sid () =
   sid_counter := !(sid_counter) + 1;
   !(sid_counter)
 
-(* 最初のbefore_bidは[0]、最後のafter_bidは[-1] *)
-let rec decompose_basic_t pred_bids current_bid current_body env loop_headers current_level = function
+(* predとsuccの整合性を保つ *)
+let add_block_with_pred_updates env bid block =
+  let preds_from_env =
+    BlockMap.fold (fun other_bid other_block acc ->
+      match other_block.succ with
+      | Some succs -> if List.exists ((=) bid) succs then other_bid :: acc else acc
+      | None -> acc
+    ) env []
+  in
+  let explicit_preds = match block.pred with Some lst -> lst | None -> [] in
+  let merged_preds = List.fold_left (fun acc p -> if List.mem p acc then acc else p :: acc) preds_from_env explicit_preds in
+  let block_with_preds = { block with pred = (if merged_preds = [] then None else Some (List.rev merged_preds)) } in
+  let env' = BlockMap.add bid block_with_preds env in
+  match block.succ with
+  | Some succs ->
+    List.fold_left (fun acc s ->
+      match BlockMap.find_opt s acc with
+      | Some target ->
+        let current_preds = match target.pred with Some l -> l | None -> [] in
+        let new_preds = if List.mem bid current_preds then current_preds else bid :: current_preds in
+        BlockMap.add s { target with pred = Some new_preds } acc
+      | None -> acc
+    ) env' succs
+  | None -> env'
+
+(* 最初のbefore_bidは[0]、最後のafter_bidは[max_int] *)
+let rec decompose_basic_t pred_bids current_bid current_body env loop_headers current_level current_label = function
   | Let ((x, ty), n, t) ->
     let newenv, is_block_terminated, branch_bids, last_bids, loop_headers' =
-      decompose_basic_node pred_bids current_bid current_body env loop_headers current_level (Some (x, ty)) n
+      decompose_basic_node pred_bids current_bid current_body env loop_headers current_level current_label (Some (x, ty)) n
     in
     if is_block_terminated then (
       (* 後続がなかった場合は終了 *)
@@ -139,16 +179,16 @@ let rec decompose_basic_t pred_bids current_bid current_body env loop_headers cu
             BlockMap.add current_bid { branch_block with join = Some join_bid } newenv'
           | _ -> newenv'
         in
-        decompose_basic_t last_bids join_bid [] newenv'' loop_headers' current_level t
+        decompose_basic_t last_bids join_bid [] newenv'' loop_headers' current_level None t
       )
     ) else (
       incr sid_counter;
       let instr = Subst((x, ty), n) in
-      decompose_basic_t pred_bids current_bid ((!sid_counter, instr) :: current_body) env loop_headers' current_level t
+      decompose_basic_t pred_bids current_bid ((!sid_counter, instr) :: current_body) env loop_headers' current_level current_label t
     )
   | Ans (n) ->
     let newenv, is_block_terminated, _, last_bids, loop_headers' =
-      decompose_basic_node pred_bids current_bid current_body env loop_headers current_level None n
+      decompose_basic_node pred_bids current_bid current_body env loop_headers current_level current_label None n
     in
     if is_block_terminated then
       last_bids, newenv, loop_headers'
@@ -161,13 +201,14 @@ let rec decompose_basic_t pred_bids current_bid current_body env loop_headers cu
         succ = Some ([max_int]);
         join = None;
         level = current_level;
+        label = current_label;
       } in
-      [current_bid], (BlockMap.add current_bid block env), loop_headers'
+      [current_bid], (add_block_with_pred_updates env current_bid block), loop_headers'
     )
-and decompose_basic_node pred_bids current_bid current_body env loop_headers current_level xt = function
+and decompose_basic_node pred_bids current_bid current_body env loop_headers current_level current_label xt = function
   | Loc(e, _) ->
-      decompose_basic pred_bids current_bid current_body env loop_headers current_level xt e
-and decompose_basic pred_bids current_bid current_body env loop_headers current_level xt = function
+      decompose_basic pred_bids current_bid current_body env loop_headers current_level current_label xt e
+and decompose_basic pred_bids current_bid current_body env loop_headers current_level current_label xt = function
   | Asm.If(cond, x, y, t1, t2) ->
     incr sid_counter;
     let instr = Branch (cond, x, y) in
@@ -179,16 +220,17 @@ and decompose_basic pred_bids current_bid current_body env loop_headers current_
     in
     let branch1_bid = incr bid_counter; !bid_counter in
     let branch2_bid = incr bid_counter; !bid_counter in
-    let last_bids1, env1, loop_headers1 = decompose_basic_t [current_bid] branch1_bid [] env loop_headers current_level t1 in
-    let last_bids2, env2, loop_headers2 = decompose_basic_t [current_bid] branch2_bid [] env1 loop_headers1 current_level t2 in
+    let last_bids1, env1, loop_headers1 = decompose_basic_t [current_bid] branch1_bid [] env loop_headers current_level None t1 in
+    let last_bids2, env2, loop_headers2 = decompose_basic_t [current_bid] branch2_bid [] env1 loop_headers1 current_level None t2 in
     let block = {
       sentences = List.rev ((current_sid, instr) :: current_body);
       pred = Some (pred_bids);
       succ = Some([branch1_bid; branch2_bid]);
       join = None;
       level = current_level;
+      label = current_label;
     } in
-    let newenv = BlockMap.add current_bid block env2 in
+    let newenv = add_block_with_pred_updates env2 current_bid block in
     newenv, true, [branch1_bid; branch2_bid], last_bids1 @ last_bids2, loop_headers2
   | Asm.LoopHeader(loop_label, body_t) ->
     let body_t =
@@ -199,7 +241,7 @@ and decompose_basic pred_bids current_bid current_body env loop_headers current_
     let loop_bid = incr bid_counter; !bid_counter in
     let loop_headers' = LoopHeaderMap.add loop_label loop_bid loop_headers in
     let last_bids, env', loop_headers'' =
-      decompose_basic_t [current_bid] loop_bid [] env loop_headers' (current_level + 1) body_t
+      decompose_basic_t [current_bid] loop_bid [] env loop_headers' (current_level + 1) (Some (loop_label)) body_t
     in
     let block = {
       sentences = List.rev current_body;
@@ -207,8 +249,9 @@ and decompose_basic pred_bids current_bid current_body env loop_headers current_
       succ = Some([loop_bid]);
       join = None;
       level = current_level;
+      label = current_label;
     } in
-    let newenv = BlockMap.add current_bid block env' in
+    let newenv = add_block_with_pred_updates env' current_bid block in
     newenv, true, [loop_bid], last_bids, loop_headers''
   | Asm.Jump(loop_label) ->
     incr sid_counter;
@@ -226,8 +269,9 @@ and decompose_basic pred_bids current_bid current_body env loop_headers current_
       succ = Some([target_bid]);
       join = None;
       level = current_level;
+      label = current_label;
     } in
-    let newenv = BlockMap.add current_bid block env in
+    let newenv = add_block_with_pred_updates env current_bid block in
     newenv, true, [], [], loop_headers
   | _ -> env, false, [], [], loop_headers
 
@@ -246,6 +290,7 @@ let make_cfg bb_map =
     );
     join = None;
     level = 0;
+    label = None;
   } in
   let exit = {
     sentences = [];
@@ -259,6 +304,7 @@ let make_cfg bb_map =
     succ = None;
     join = None;
     level = 0;
+    label = None;
   } in
   CFG.add_vertex !cfg 0; (* entryノード *)
   CFG.add_vertex !cfg max_int; (* exitノード *)
@@ -288,5 +334,5 @@ let make_cfg bb_map =
 
 let build_basic_block t =
   bid_counter := 1;
-  let _, block_map, _ = decompose_basic_t [0] 1 [] BlockMap.empty LoopHeaderMap.empty 0 t in
+  let _, block_map, _ = decompose_basic_t [0] 1 [] BlockMap.empty LoopHeaderMap.empty 0 None t in
   block_map

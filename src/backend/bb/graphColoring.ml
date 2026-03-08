@@ -241,12 +241,16 @@ let combine u v precolored tyenv =
   )
 
 let conservative varset tyenv precolored =
-  (* varsetはadjacent uとadjacent vのunionで、type(u)=type(v)なのでmax_regsはvarsetで一意なはず *)
-  let max_regs = max_regs (S.choose varset) tyenv in
-  let k = S.fold (fun var acc ->
-    if (get_degree precolored var) >= max_regs then acc + 1 else acc
-  ) varset 0
-  in k < max_regs
+  if S.is_empty varset then
+    true
+  else
+    (* varsetはadjacent uとadjacent vのunionで、type(u)=type(v)なのでmax_regsはvarsetで一意なはず *)
+    let sample = S.choose varset in
+    let max_regs = max_regs sample tyenv in
+    let k = S.fold (fun var acc ->
+      if (get_degree precolored var) >= max_regs then acc + 1 else acc
+    ) varset 0
+    in k < max_regs
 
 let rec get_alias var =
   if S.mem var !coalesced_nodes then
@@ -481,7 +485,6 @@ let rewrite_program bb_map tyenv =
           let newvar = Id.gentmp ty in
           (* print_alloc "Inserting restore for %s as %s\n" var newvar; *)
           incr sid_counter;
-          (* 本来は適切なposを入れるべきだがpos周りが未整備なので一旦dummyで *)
           let restore_instr = Subst((newvar, ty), Loc(Restore(restore_target), pos)) in
           let use_subst = M.add var newvar M.empty in
           subst_instr use_subst false cur_instr,
@@ -546,7 +549,7 @@ let get_color bb_map cfg ret_ty name =
       if is_reg n then print_alloc "  %s\n" n
     ) initial; *)
     let live_map = live_analysis bb_map cfg ret_ty true in
-    (* print_live_map live_map (Id.L("")); *)
+    print_live_map live_map (Id.L(""));
     let def_map, use_map =
       try
         build precolored bb_map live_map tyenv
@@ -554,10 +557,10 @@ let get_color bb_map cfg ret_ty name =
         Failure (Printf.sprintf "build failed: %s" (Printexc.to_string e)) |> raise
     in
     (* adjsetをprint *)
-    (* print_alloc "Adjacency Set:\n";
+    print_alloc "Adjacency Set:\n";
     AdjSet.iter (fun (u, v) ->
       print_alloc "  %s -- %s\n" u v
-    ) !adj_set; *)
+    ) !adj_set;
     (try
       make_worklist initial tyenv precolored
     with e ->
