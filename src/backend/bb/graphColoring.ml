@@ -3,6 +3,8 @@ open BasicBlock
 open LiveAnalysis
 open Utility
 
+module LevelMap = Map.Make(struct type t = int let compare = compare end)
+
 module InstrSet = Set.Make(
   struct
     type t = sentence
@@ -138,8 +140,15 @@ let build precolored bb_map live_map tyenv =
       ) def;
       live := S.union use (S.diff !live def);
       (* 各変数のdef, useを更新 *)
-      (S.fold (fun d acc -> M.safe_counter_incr d acc) def def_map,
-      S.fold (fun u acc -> M.safe_counter_incr u acc) use use_map)
+      (* collect def/use counts per loop level; actual weighting is applied in spill_priority *)
+      let incr_level key lvl m =
+        let lm = M.find_opt key m |> Option.value ~default:LevelMap.empty in
+        let cur = LevelMap.find_opt lvl lm |> Option.value ~default:0 in
+        let lm' = LevelMap.add lvl (cur + 1) lm in
+        M.add key lm' m
+      in
+      (S.fold (fun d acc -> incr_level d block.level acc) def def_map,
+      S.fold (fun u acc -> incr_level u block.level acc) use use_map)
     ) (def_map, use_map) (List.rev block.sentences)
   ) bb_map (M.empty, M.empty)
 
@@ -303,20 +312,28 @@ let freeze tyenv precolored =
   simplify_worklist := var :: !simplify_worklist;
   freeze_moves var tyenv precolored
 
-let spill_priority var def_map use_map =
+let spill_priority var def_map_levels use_map_levels =
   (* varが"spilltmp"から始まるものはspill変数への対応で生じた一時変数なので極力spillしない *)
   if String.starts_with ~prefix:"spilltmp" var then infinity
   else (
     let deg = float_of_int (Hashtbl.find_opt degree var |> Option.value ~default:1) in
-    let def = M.find_opt var def_map |> Option.value ~default:0 |> float_of_int in
-    let use = M.find_opt var use_map |> Option.value ~default:0 |> float_of_int in
+    let lm_def = M.find_opt var def_map_levels |> Option.value ~default:LevelMap.empty in
+    let lm_use = M.find_opt var use_map_levels |> Option.value ~default:LevelMap.empty in
+    let sum_weighted lm =
+      LevelMap.fold (fun lvl cnt acc ->
+        let w = if lvl = 0 then 1.0 else 10.0 in
+        acc +. (float_of_int cnt) *. w
+      ) lm 0.0
+    in
+    let def = sum_weighted lm_def in
+    let use = sum_weighted lm_use in
     (def +. use) /. deg
   )
 
-let spill def_map use_map tyenv precolored =
+let spill def_map_levels use_map_levels tyenv precolored =
   let target =
     S.fold (fun var acc ->
-      let priority = spill_priority var def_map use_map in
+      let priority = spill_priority var def_map_levels use_map_levels in
       match acc with
       | None -> Some (var, priority)
       | Some (_, p) ->
@@ -550,12 +567,25 @@ let get_color bb_map cfg ret_ty name =
     ) initial; *)
     let live_map = live_analysis bb_map cfg ret_ty true in
     print_live_map live_map (Id.L(""));
-    let def_map, use_map =
+    let def_map_levels, use_map_levels =
       try
         build precolored bb_map live_map tyenv
       with e ->
         Failure (Printf.sprintf "build failed: %s" (Printexc.to_string e)) |> raise
     in
+    (* Print def/use maps per loop level for debugging *)
+    print_alloc "Def map levels:\n";
+    M.iter (fun var lm ->
+      LevelMap.iter (fun lvl cnt ->
+        print_alloc "  %s level %d: %d\n" var lvl cnt
+      ) lm
+    ) def_map_levels;
+    print_alloc "Use map levels:\n";
+    M.iter (fun var lm ->
+      LevelMap.iter (fun lvl cnt ->
+        print_alloc "  %s level %d: %d\n" var lvl cnt
+      ) lm
+    ) use_map_levels;
     (* adjsetをprint *)
     print_alloc "Adjacency Set:\n";
     AdjSet.iter (fun (u, v) ->
@@ -610,7 +640,7 @@ let get_color bb_map cfg ret_ty name =
           print_alloc "  %s\n" n
         ) !spill_worklist; *)
         try
-          spill def_map use_map tyenv precolored; loop ()
+          spill def_map_levels use_map_levels tyenv precolored; loop ()
         with e ->
           error := "spill failed: " ^ Printexc.to_string e; ()
       ) else (
