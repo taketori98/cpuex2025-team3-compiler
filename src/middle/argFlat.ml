@@ -34,9 +34,26 @@ and arg_flatter env subst app_idx pos expr =
     (Let((x, t), new_n1, new_n2), subst2)
   | LetRec({ name = (x, t); args = yts; body = n1 }, n2) ->
     let new_env = M.add_list yts env in
-    let (new_n1, new_subst) = arg_wrapper new_env subst app_idx n1 in
-    (* ここでargsの置換作業・xの型の更新 *)
-    (* app_idxをつくる。yargsの各キーについてnew_substにあるかチェック、あるやつのインデックスだけ *)
+    (* Build a conservative index map from current subst so recursive calls in the body
+       can be transformed. This uses the pre-existing subst (before processing n1). *)
+    let preliminary_idx =
+      List.fold_right
+        (fun (i, id, y_t) idx_map ->
+          match M.find_opt id subst with
+          | Some list ->
+            let y_ts = match y_t with
+              | Tuple ts -> ts
+              | _ -> failwith "Expected a tuple type"
+            in
+            IdxMap.add i (List.map (fun (_, ty) -> ty) list) idx_map
+          | None -> idx_map)
+        (List.mapi (fun i (id, y_t) -> (i, id, y_t)) yts)
+        IdxMap.empty
+    in
+    let app_idx_with_self = M.add x preliminary_idx app_idx in
+    (* Now process the function body with the updated app_idx so recursive calls are handled *)
+    let (new_n1, new_subst) = arg_wrapper new_env subst app_idx_with_self n1 in
+    (* Recompute new_args and final body using new_subst (which may have new info) *)
     let (new_args, current_app_idx, new_n1') =
       List.fold_right
         (fun (i, id, y_t) (args_acc, idx_map, n1_acc) ->
@@ -80,15 +97,15 @@ and arg_flatter env subst app_idx pos expr =
         | None ->
           (* 保守的にletを挿入した後gentmp *)
           (* 最後にsubstを更新 *)
-          let target =
-            List.map (fun (_, t) -> (Id.gentmp t, t)) xts
-          in
+          let target = List.map (fun (_, t) -> (Id.gentmp t, t)) xts in
           let new_subst = M.add y target subst in
-          let new_node =
+          let body =
             List.fold_right2
-            (fun (x, t) target acc -> make_knode (Let((x, t), make_knode (Var(fst target)), acc)))
-            xts target n
-          in (get_kexpr new_node, new_subst)
+              (fun (x, t) temp acc -> make_knode (Let((x, t), make_knode (Var(fst temp)), acc)))
+              xts target n
+          in
+          let new_node = make_knode (LetTuple(target, y, body)) in
+          (get_kexpr new_node, new_subst)
         )
       | _, _ ->
         let (new_subnode, _) = arg_wrapper env subst app_idx n in
