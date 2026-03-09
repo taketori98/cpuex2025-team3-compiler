@@ -328,7 +328,8 @@ let generator_func oc label bb_map cfg =
   print_label x oc;
   stackset := S.empty;
   stackmap := [];
-  generator_block BlockSet.empty 0 bb_map cfg oc max_int false
+  let cfg', bb_map' = rebuild_cfg bb_map in
+  generator_block BlockSet.empty 0 bb_map' cfg' oc max_int false
 
 let f oc (ProgBb(fdata, fundefs, main)) =
   Format.eprintf "generating assembly...@.";
@@ -376,7 +377,10 @@ let f oc (ProgBb(fdata, fundefs, main)) =
   Printf.fprintf oc "\t.align 2\n";
 
   (* 各関数の生成 *)
-  List.iter (fun { name = label; body_bb = (bb_map, cfg) } -> generator_func oc label bb_map cfg) fundefs;
+  List.iter (fun { name = label; body_bb = (bb_map, cfg) } ->
+    let cfg', bb_map' = rebuild_cfg bb_map in
+    generator_func oc label bb_map' cfg'
+  ) fundefs;
 
   (* エントリポイント *)
   Printf.fprintf oc "_min_caml_start: # main entry point\n";
@@ -388,7 +392,8 @@ let f oc (ProgBb(fdata, fundefs, main)) =
   stackset := S.empty;
   stackmap := [];
   let main_bb_map, main_cfg = main in
-  generator_block BlockSet.empty 0 main_bb_map main_cfg oc max_int true;
+  let main_cfg', main_bb_map' = rebuild_cfg main_bb_map in
+  generator_block BlockSet.empty 0 main_bb_map' main_cfg' oc max_int true;
   Printf.fprintf oc "#\tmain program ends\n";
 
   (* フレーム復元 *)

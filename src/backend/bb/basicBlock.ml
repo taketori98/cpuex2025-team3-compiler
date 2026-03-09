@@ -379,7 +379,12 @@ let rebuild_cfg bb_map =
               if filtered = succs then oblk.succ else Some filtered
             | None -> None
           in
-          let oblk' = { oblk with succ = new_succ } in
+          let new_join =
+            match oblk.join with
+            | Some j when j = bid -> Some s
+            | _ -> oblk.join
+          in
+          let oblk' = { oblk with succ = new_succ; join = new_join } in
           BlockMap.add obid oblk' accm
         ) bb_map BlockMap.empty
       in
@@ -426,12 +431,47 @@ let rebuild_cfg bb_map =
       | None -> ())
     | None -> ()
   ) reachable;
-  let bb_map' =
+  let bb_map_filtered =
     BlockMap.fold (fun bid blk acc ->
-      if BlockSet.mem bid reachable then BlockMap.add bid blk acc else acc
+      if BlockSet.mem bid reachable || bid = 0 || bid = max_int then (
+        let succ' =
+          match blk.succ with
+          | Some succs ->
+            let succs' = List.filter (fun s -> s = max_int || BlockSet.mem s reachable) succs in
+            Some succs'
+          | None -> None
+        in
+        BlockMap.add bid { blk with succ = succ' } acc
+      ) else acc
     ) bb_map BlockMap.empty
   in
-  !cfg, bb_map'
+  let pred_map =
+    BlockMap.fold (fun bid blk acc ->
+      match blk.succ with
+      | Some succs ->
+        List.fold_left (fun accm sid ->
+          if BlockMap.mem sid bb_map_filtered then (
+            let cur = BlockMap.find_opt sid accm |> Option.value ~default:[] in
+            let cur' = if List.mem bid cur then cur else bid :: cur in
+            BlockMap.add sid cur' accm
+          ) else accm
+        ) acc succs
+      | None -> acc
+    ) bb_map_filtered BlockMap.empty
+  in
+  let bb_map'' =
+    BlockMap.mapi (fun bid blk ->
+      let pred =
+        if bid = 0 then None
+        else
+          let preds = BlockMap.find_opt bid pred_map |> Option.value ~default:[] in
+          let preds' = List.rev preds in
+          if preds' = [] then None else Some preds'
+      in
+      { blk with pred }
+    ) bb_map_filtered
+  in
+  !cfg, bb_map''
 
 let build_basic_block t =
   bid_counter := 1;

@@ -21,7 +21,7 @@ let get_all_const_def_s bb_map =
     ) acc block.sentences
   ) bb_map []
 
-let constfolder bb_map cfg data =
+let constfolder bb_map data =
   (* branch命令が常に真/偽の場合は片方を削除 *)
   let branch_simplify bb_map =
     BlockMap.fold (fun bid block acc ->
@@ -64,8 +64,7 @@ let constfolder bb_map cfg data =
     ) bb_map BlockMap.empty
   in
   let bb_map_after_branch = branch_simplify bb_map in
-  (* let cfg', bb_map' = rebuild_cfg bb_map_after_branch in *)
-  let cfg', bb_map' = cfg, bb_map in
+  let cfg', bb_map' = rebuild_cfg bb_map_after_branch in
   let const_def_s = get_all_const_def_s bb_map' in
   let _, reach_map, uses_map = get_sentence_reach_and_uses bb_map' cfg' in
   let sid_to_bid_init =
@@ -241,14 +240,14 @@ let constfolder bb_map cfg data =
 
 let h data fundef =
   let { name = Id.L(x); args = xs; fargs = ys; body_bb = (bb_map, cfg); ret = ty } = fundef in
-  let cfg', new_bb_map = constfolder bb_map cfg data in
+  let cfg', new_bb_map = constfolder bb_map data in
   print_alloc "Basic Block Map(%s) after constfold:\n%s\n" (x)
     (display_blockmap new_bb_map);
   { name = Id.L(x); args = xs; fargs = ys; body_bb = (new_bb_map, cfg'); ret = ty }
 
 let f (ProgBb(data, fundefs, (bb_map, cfg))) =
   let fundef_bb_list = List.map (h data) fundefs in
-  let cfg', new_bb_map = constfolder bb_map cfg data in
+  let cfg', new_bb_map = constfolder bb_map data in
   print_alloc "Basic Block Map(Main) after constfold:\n%s\n"
     (display_blockmap new_bb_map);
   ProgBb(data, fundef_bb_list, (new_bb_map, cfg'))

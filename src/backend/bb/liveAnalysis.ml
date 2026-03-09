@@ -74,10 +74,18 @@ let live_analysis bb_map cfg ret_ty is_regalloc =
     match worklist with
     | [] -> in_map
     | x :: xs ->
-      let block = BlockMap.find x bb_map in
+      let block =
+        match BlockMap.find_opt x bb_map with
+        | Some b -> b
+        | None -> failwith (Printf.sprintf "live_analysis: block %d exists in CFG but not in bb_map" x)
+      in
+      let gen_set, kill_set =
+        match BlockMap.find_opt x gen_kill_map with
+        | Some v -> v
+        | None -> failwith (Printf.sprintf "live_analysis: gen/kill for block %d not found" x)
+      in
       let old_in = BlockMap.find_opt x in_map |> Option.value ~default:S.empty in
       let out = get_live_out block in_map in
-      let (gen_set, kill_set) = BlockMap.find x gen_kill_map in
       let new_in = S.union gen_set (S.diff out kill_set) in
       let in_map' = BlockMap.add x new_in in_map in
       if S.equal old_in new_in then

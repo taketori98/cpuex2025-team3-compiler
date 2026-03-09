@@ -73,10 +73,18 @@ let reach_def_analysis bb_map cfg def_s_map =
     match worklist with
     | [] -> out_map
     | x :: xs ->
-      let block = BlockMap.find x bb_map in
+      let block =
+        match BlockMap.find_opt x bb_map with
+        | Some b -> b
+        | None -> failwith (Printf.sprintf "reach_def_analysis: block %d exists in CFG but not in bb_map" x)
+      in
+      let gen_set, kill_set =
+        match BlockMap.find_opt x gen_kill_map with
+        | Some v -> v
+        | None -> failwith (Printf.sprintf "reach_def_analysis: gen/kill for block %d not found" x)
+      in
       let old_out = BlockMap.find_opt x out_map |> Option.value ~default:SidSet.empty in
       let in_set = get_reach_in block out_map in
-      let (gen_set, kill_set) = BlockMap.find x gen_kill_map in
       let new_out = SidSet.union gen_set (SidSet.diff in_set kill_set) in
       let out_map' = BlockMap.add x new_out out_map in
       if SidSet.equal old_out new_out then
