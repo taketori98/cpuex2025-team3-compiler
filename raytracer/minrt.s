@@ -8423,11 +8423,9 @@ rt.3015:
 	lw	t6, 4(t6)	! line 0
 	sw	t0, 0(s1)	! line 2167
 	sw	t1, 4(s1)	! line 2168
-	li	s1, 1	! line 2169
-	srl	s1, t0, s1	! line 2169
+	srli	s1, t0, 1	! line 2169
 	sw	s1, 0(t4)	! line 2169
-	li	s1, 1	! line 2170
-	srl	t1, t1, s1	! line 2170
+	srli	t1, t1, 1	! line 2170
 	sw	t1, 4(t4)	! line 2170
 	la	tmp, l.6800
 	flw	f0, 0(tmp)	! line 2171
