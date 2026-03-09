@@ -98,6 +98,7 @@ let rec opt_back_iter n e =
 
 let alloc_by_graph = ref true
 let does_convert_loop = ref true
+let no_gvar = ref false
 
 let lexbuf outchans l ml_name =
   Id.counter := 0;
@@ -137,7 +138,9 @@ let lexbuf outchans l ml_name =
   let normalized = KNormal.f typed in
   let loop_converted = if !does_convert_loop then LoopConvert.f normalized else normalized in
   let alphaed = Alpha.f loop_converted in
-  let globals = GlobalVar.f alphaed in
+  let globals =
+    if !no_gvar then { KNormal.globals = []; KNormal.main = alphaed }
+    else GlobalVar.f alphaed in
   dump_opt outchans "normalized" (KNormal.print_program 0 globals);
   let itered = opt_middle_iter !opt_middle_iter_limit globals in
   dump_opt outchans "itered" (KNormal.print_program 0 itered);
@@ -239,6 +242,7 @@ let () = (* ここからコンパイラの実行が開始される (caml2html: m
       List.iter (fun (target: opt_middle_target) -> target.enabled := false) opt_middle_targets), "disable all optimizations");
     ("--naive-alloc", Arg.Unit (fun () -> alloc_by_graph := false), "register allocation by naive method, not graph coloring");
     ("--no-loop", Arg.Unit (fun () -> does_convert_loop := false), "disable loop conversion");
+    ("--no-gvar", Arg.Unit (fun () -> no_gvar := true), "disable global variable extraction (globals will be empty)");
   ] in
   Arg.parse
     (static_specs @ iter_specs @ additional_files_specs)
