@@ -1,4 +1,5 @@
 open Asm
+open Utility
 
 (* external gethi : float -> int32 = "gethi"
 external getlo : float -> int32 = "getlo" *)
@@ -263,7 +264,7 @@ let generator_func oc { name = Id.L(x); args = _; fargs = _; body = t; ret = _ }
   stackmap := [];
   generator_all oc (Tail, t)
 
-let f oc (Prog(fdata, fundefs, t)) =
+let f oc (Prog(globs, fdata, fundefs, t)) =
   let frame_size = 4 in
   Format.eprintf "generating assembly...@.";
 
@@ -295,14 +296,7 @@ let f oc (Prog(fdata, fundefs, t)) =
   Printf.fprintf oc "\tj\tcreate_float_array_loop\n";
 
   (* データセクション *)
-  if fdata <> [] then
-    (Printf.fprintf oc "\t.data\n";
-    List.iter
-      (fun (Id.L(x), d) ->
-        Printf.fprintf oc "\t.align 2\n";
-        Printf.fprintf oc "%s:\t # %f\n" x d;
-        Printf.fprintf oc "\t.word\t%ld\n" (Int32.bits_of_float d))
-      fdata);
+  EmitCommon.emit_data_section oc globs fdata;
 
   (* テキストセクション *)
   Printf.fprintf oc "\t.text\n";

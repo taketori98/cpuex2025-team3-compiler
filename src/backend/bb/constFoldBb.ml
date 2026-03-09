@@ -21,7 +21,7 @@ let get_all_const_def_s bb_map =
     ) acc block.sentences
   ) bb_map []
 
-let constfolder bb_map data =
+let constfolder globs bb_map data =
   (* branch命令が常に真/偽の場合は片方を削除 *)
   let branch_simplify bb_map =
     BlockMap.fold (fun bid block acc ->
@@ -82,10 +82,20 @@ let constfolder bb_map data =
     BlockMap.add bid block' bb_map
   in
   let find_float_in_data lbl =
-    List.find_opt (fun (Id.L(l), _) -> l = lbl) data |> Option.map snd
+    match List.find_opt (fun (Id.L(l), _) -> l = lbl) data with
+    | Some (_, v) -> Some v
+    | None -> (
+      match List.find_opt (fun g -> g.gname = lbl) globs with
+      | Some g -> (match g.ginit with GFloat f -> Some f | _ -> None)
+      | None -> None)
   in
   let find_label_of_float f =
-    List.find_opt (fun (_, v) -> v = f) data |> Option.map (fun (Id.L(l), _) -> l)
+    match List.find_opt (fun (_, v) -> v = f) data with
+    | Some (Id.L(l), _) -> Some l
+    | None -> (
+      match List.find_opt (fun g -> match g.ginit with GFloat v -> v = f | _ -> false) globs with
+      | Some g -> Some g.gname
+      | None -> None)
   in
   let rec iter worklist bb_map sidmap env =
     match worklist with
@@ -107,7 +117,8 @@ let constfolder bb_map data =
               | None -> cs
               | Some (_, instr) -> (
                 match instr with
-                | Subst((v, _), Loc(e, _)) when v = def_var -> (match e with
+                | Subst((v, _), Loc(e, _)) when v = def_var -> (
+                  match e with
                   | Li(i) -> (Some (VInt i)) :: cs
                   | FLi(Id.L(l)) -> (
                     match find_float_in_data l with
@@ -238,16 +249,14 @@ let constfolder bb_map data =
   in
   iter const_def_s bb_map' sid_to_bid_init M.empty
 
-let h data fundef =
-  let { name = Id.L(x); args = xs; fargs = ys; body_bb = (bb_map, cfg); ret = ty } = fundef in
-  let cfg', new_bb_map = constfolder bb_map data in
-  print_alloc "Basic Block Map(%s) after constfold:\n%s\n" (x)
-    (display_blockmap new_bb_map);
+let h globs data fundef =
+  let { name = Id.L(x); args = xs; fargs = ys; body_bb = (bb_map, _); ret = ty } = fundef in
+  let cfg', new_bb_map = constfolder globs bb_map data in
+  print_alloc "Basic Block Map(%s) after constfold:\n%s\n" x (display_blockmap new_bb_map);
   { name = Id.L(x); args = xs; fargs = ys; body_bb = (new_bb_map, cfg'); ret = ty }
 
-let f (ProgBb(data, fundefs, (bb_map, cfg))) =
-  let fundef_bb_list = List.map (h data) fundefs in
-  let cfg', new_bb_map = constfolder bb_map data in
-  print_alloc "Basic Block Map(Main) after constfold:\n%s\n"
-    (display_blockmap new_bb_map);
-  ProgBb(data, fundef_bb_list, (new_bb_map, cfg'))
+let f (ProgBb(globs, data, fundefs, (bb_map, _))) =
+  let fundef_bb_list = List.map (h globs data) fundefs in
+  let cfg', new_bb_map = constfolder globs bb_map data in
+  print_alloc "Basic Block Map(Main) after constfold:\n%s\n" (display_blockmap new_bb_map);
+  ProgBb(globs, data, fundef_bb_list, (new_bb_map, cfg'))

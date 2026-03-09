@@ -61,8 +61,7 @@ and exp = (* 一つ一つの命令に対応する式 (caml2html: sparcasm_exp) *
 type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret : Type.t }
 [@@deriving show]
 (* プログラム全体 = 浮動小数点数テーブル + トップレベル関数 + メインの式 (caml2html: sparcasm_prog) *)
-type prog = Prog of (Id.l * float) list * fundef list * t
-[@@deriving show]
+type prog = Prog of Utility.global_var list * (Id.l * float) list * fundef list * t
 
 type value = VInt of int | VFloat of float
 [@@deriving show]
@@ -391,7 +390,8 @@ let print_fundef indent { name = Id.L(l); args = xs; fargs = ys; body = e; ret =
   Printf.fprintf outchan "%s  Body:\n" pad;
   print_t (indent + 4) e outchan
 
-let print_prog indent (Prog(data, fundefs, t)) outchan =
+let print_prog indent (Prog(globs, data, fundefs, t)) outchan =
+  List.iter (fun g -> Utility.print_global outchan g) globs;
   List.iter (fun (Id.L(l), d) -> Printf.fprintf outchan "%sData %s: %f\n" (String.make indent ' ') l d) data;
   List.iter (fun fd -> print_fundef indent fd outchan) fundefs;
   Printf.fprintf outchan "%sMain:\n" (String.make indent ' ');

@@ -228,8 +228,8 @@ let alloc_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret = ty } = (*
   let (t', _) = alloc_t (a, ty) (Ans(Loc(Mv(a), Pos.make_dummy_pos ()))) regenv t in
   { name = Id.L(x); args = arg_regs; fargs = farg_regs; body = t'; ret = ty }
 
-let f (Prog(data, fundefs, t)) = (* プログラム全体のレジスタ割り当て (caml2html: regalloc_f) *)
+let f (Prog(globs, data, fundefs, t)) = (* プログラム全体のレジスタ割り当て (caml2html: regalloc_f) *)
   Format.eprintf "register allocation: may take some time (up to a few minutes, depending on the size of functions)@.";
   let fundefs' = List.map alloc_fun fundefs in
   let t', _ = alloc_t (Id.gentmp Type.Unit, Type.Unit) (Ans(Loc(Nop, Pos.make_dummy_pos ()))) M.empty t in
-  Prog(data, fundefs', t')
+  Prog(globs, data, fundefs', t')

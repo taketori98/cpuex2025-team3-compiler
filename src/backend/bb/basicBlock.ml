@@ -48,7 +48,7 @@ type bb_body = basic_block BlockMap.t * CFG.t
 
 type fundef_bb = { name : Id.l; args : Id.t list; fargs : Id.t list; body_bb : bb_body; ret : Type.t }
 
-type prog_bb = ProgBb of (Id.l * float) list * fundef_bb list * bb_body
+type prog_bb = ProgBb of Utility.global_var list * (Id.l * float) list * fundef_bb list * bb_body
 
 let subst_instr subst_map is_regalloc instr =
   let subst target subst_map =

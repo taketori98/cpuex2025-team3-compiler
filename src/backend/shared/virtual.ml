@@ -1,8 +1,10 @@
 (* translation into PowerPC assembly with infinite number of virtual registers *)
 
 open Asm
+open Utility
 
 let data = ref [] (* 浮動小数点数の定数テーブル (caml2html: virtual_data) *)
+let globs_set = ref S.empty
 
 let classify xts ini addf addi =
   List.fold_left
@@ -81,10 +83,17 @@ and t_generator env loop_env pos = (* 式の仮想マシンコード生成 (caml
       let t2 = t_generator_wrapper (M.add x ty env) loop_env n2 in
       concat t1 (x, ty) t2
   | Closure.Var(x) ->
-      (match M.find x env with
-      | Type.Unit -> Ans(make_node (Nop))
-      | Type.Float -> Ans(make_node (FMv(x)))
-      | _ -> Ans(make_node (Mv(x))))
+      (let ty_opt = try Some (M.find x env) with Not_found -> None in
+       match ty_opt with
+       | Some Type.Unit -> Ans(make_node (Nop))
+       | Some Type.Float -> Ans(make_node (FMv(x)))
+       | Some _ -> Ans(make_node (Mv(x)))
+       | None -> (* not in env: if it's a top-level global, load its address via SetL *)
+         if S.mem x !globs_set then
+           let tmp = Id.genid "la" in
+           Let((tmp, Type.Int), make_node (SetL(Id.L(x))), Ans(make_node (Mv(tmp))))
+         else
+           Ans(make_node (Mv(x))))
   | Closure.MakeCls((x, ty), { Closure.entry = l; Closure.actual_fv = ys }, n2) -> (* クロージャの生成 (caml2html: virtual_makecls) *)
       (* Closureのアドレスをセットしてから、自由変数の値をストア *)
       let n2' = t_generator_wrapper (M.add x ty env) loop_env n2 in
@@ -213,8 +222,10 @@ let func_generator { Closure.name = (Id.L(x), ty); Closure.args = yts; Closure.f
   | _ -> assert false
 
 (* プログラム全体の仮想マシンコード生成 (caml2html: virtual_f) *)
-let f (Closure.Prog(_globs, fundefs, n)) =
+let f (Closure.Prog(globs, fundefs, n)) =
   data := [];
+  (* record global names for Var-case handling *)
+  globs_set := List.fold_left (fun acc g -> S.add g.gname acc) S.empty globs;
   let fundefs = List.map func_generator fundefs in
   let t = t_generator_wrapper M.empty None n in
-  Prog(!data, fundefs, t)
+  Prog(globs, !data, fundefs, t)

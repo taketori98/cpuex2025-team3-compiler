@@ -58,8 +58,8 @@ let h fundef =
   let new_bb_map' = convert_lw_sw_blocks new_bb_map in
   { name = l; args = xs; fargs = ys; body_bb = (new_bb_map', cfg); ret = ty }
 
-let f (ProgBb(data, fundefs, (bb_map, cfg))) =
+let f (ProgBb(globs, data, fundefs, (bb_map, cfg))) =
   let fundefs' = List.map h fundefs in
   let bb_map' = BlockMap.map process_block bb_map in
   let bb_map'' = convert_lw_sw_blocks bb_map' in
-  ProgBb(data, fundefs', (bb_map'', cfg))
+  ProgBb(globs, data, fundefs', (bb_map'', cfg))

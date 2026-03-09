@@ -226,7 +226,7 @@ let h fundef =
   { name = Id.L(x); args = ys; fargs = zs; body_bb = (bb_map_after_coloring, cfg); ret = ty }
 
 (* プログラム全体を処理 *)
-let f (ProgBb(data, fundefs, (bb_map, cfg))) =
+let f (ProgBb(globs, data, fundefs, (bb_map, cfg))) =
   Format.eprintf "register allocation by graph coloring...@.";
   let fundef_blocks = List.map h fundefs in
   let bb_map' = process_bb_map_for_calls bb_map in
@@ -236,4 +236,4 @@ let f (ProgBb(data, fundefs, (bb_map, cfg))) =
   let bb_map_after_coloring = coloring bb_map' cfg Type.Unit "main" in
   print_alloc "Basic Alloced Block Map(Main):\n%s\n"
     (display_blockmap bb_map_after_coloring);
-  ProgBb(data, fundef_blocks, (bb_map_after_coloring, cfg))
+  ProgBb(globs, data, fundef_blocks, (bb_map_after_coloring, cfg))

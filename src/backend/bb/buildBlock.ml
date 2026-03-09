@@ -11,11 +11,11 @@ let h fundef =
     (display_blockmap bb_map');
   { name = Id.L(x); args = xs; fargs = ys; body_bb = (bb_map', cfg); ret = ty }
 
-let f (Prog(data, fundefs, t)) =
+let f (Prog(globs, data, fundefs, t)) =
   Format.eprintf "building basic block maps and cfg...@.";
   let fundef_bb_list = List.map h fundefs in
   let bb_map = build_basic_block t in
   let cfg, bb_map' = make_cfg bb_map in
   print_alloc "Basic Block Map(Main):\n%s\n"
     (display_blockmap bb_map');
-  ProgBb(data, fundef_bb_list, (bb_map', cfg))
+  ProgBb(globs, data, fundef_bb_list, (bb_map', cfg))

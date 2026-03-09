@@ -53,8 +53,7 @@ and exp =
 [@@deriving show]
 type fundef = { name : Id.l; args : Id.t list; fargs : Id.t list; body : t; ret : Type.t }
 [@@deriving show]
-type prog = Prog of (Id.l * float) list * fundef list * t
-[@@deriving show]
+type prog = Prog of Utility.global_var list * (Id.l * float) list * fundef list * t
 
 type value = VInt of int | VFloat of float
 [@@deriving show]

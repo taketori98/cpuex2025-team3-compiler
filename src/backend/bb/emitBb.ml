@@ -1,5 +1,6 @@
 open Asm
 open BasicBlock
+open Utility
 
 module BlockSet = Set.Make(Int)
 
@@ -331,7 +332,7 @@ let generator_func oc label bb_map cfg =
   let cfg', bb_map' = rebuild_cfg bb_map in
   generator_block BlockSet.empty 0 bb_map' cfg' oc max_int false
 
-let f oc (ProgBb(fdata, fundefs, main)) =
+let f oc (ProgBb(globs, fdata, fundefs, main)) =
   Format.eprintf "generating assembly...@.";
 
   Printf.fprintf oc "\t.text\n";
@@ -361,15 +362,8 @@ let f oc (ProgBb(fdata, fundefs, main)) =
   Printf.fprintf oc "\taddi\thp, hp, 4\n";
   Printf.fprintf oc "\tj\tcreate_float_array_loop\n";
 
-  (* データセクション *)
-  if fdata <> [] then
-    (Printf.fprintf oc "\t.data\n";
-    List.iter
-      (fun (Id.L(x), d) ->
-        Printf.fprintf oc "\t.align 2\n";
-        Printf.fprintf oc "%s:\t # %f\n" x d;
-        Printf.fprintf oc "\t.word\t%ld\n" (Int32.bits_of_float d))
-      fdata);
+  (* データセクション: globals first, then float table *)
+  EmitCommon.emit_data_section oc globs fdata;
 
   (* テキストセクション *)
   Printf.fprintf oc "\t.text\n";

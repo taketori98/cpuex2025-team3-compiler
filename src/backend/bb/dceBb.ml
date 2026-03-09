@@ -67,8 +67,8 @@ let h fundef =
   print_alloc "Basic Block Map(%s) after dce:\n%s\n" (x) (display_blockmap new_bb_map);
   { name = Id.L(x); args = xs; fargs = ys; body_bb = (new_bb_map, cfg); ret = ty }
 
-let f (ProgBb(data, fundefs, (bb_map, cfg))) =
+let f (ProgBb(globs, data, fundefs, (bb_map, cfg))) =
   let fundef_bb_list = List.map h fundefs in
   let new_bb_map = fixpoint_remove bb_map cfg Type.Unit in
   print_alloc "Basic Block Map(Main) after dce:\n%s\n" (display_blockmap new_bb_map);
-  ProgBb(data, fundef_bb_list, (new_bb_map, cfg))
+  ProgBb(globs, data, fundef_bb_list, (new_bb_map, cfg))
