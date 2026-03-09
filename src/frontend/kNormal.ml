@@ -48,6 +48,15 @@ type global_var = { gname : Id.t; gtype : Type.t; ginit : global_init }
 
 type program = { globals : global_var list; main : node }
 
+let find_global_const globs id =
+  try
+    let g = List.find (fun g -> g.gname = id) globs in
+    match g.ginit with
+    | GInt i -> Some (Int i)
+    | GFloat d -> Some (Float d)
+    | _ -> None
+  with Not_found -> None
+
 let rec fv_node = function
   | Loc (e, _) -> fv e
 and fv = function (* 式に出現する（自由な）変数 (caml2html: knormal_fv) *)

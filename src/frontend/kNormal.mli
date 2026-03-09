@@ -56,3 +56,5 @@ val print_program : int -> program -> out_channel -> unit
 val make_snode_base : Syntax.expr -> Pos.position -> Syntax.node
 val make_knode_base : expr -> Pos.position -> node
 val get_kexpr : node -> expr
+
+val find_global_const : global_var list -> Id.t -> expr option

@@ -147,7 +147,7 @@ and arg_flatter env subst app_idx pos expr =
   | Continue(xs) -> (Continue(xs), subst)
   | e -> (e, subst)
 
-let f = fun n -> fst (arg_wrapper M.empty M.empty M.empty n)
+let f prog = { globals = prog.globals; main = fst (arg_wrapper M.empty M.empty M.empty prog.main) }
 
 (*
     環境としてfのyargsの情報たちをもっておく

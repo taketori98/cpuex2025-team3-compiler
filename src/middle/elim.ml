@@ -10,9 +10,9 @@ let rec pure node = (* 副作用の有無 (caml2html: elim_pure) *)
 
 let rec wrapper = function
   | Loc(e, pos) ->
-      let e' = f e in
+      let e' = elim_reduce e in
       Loc(e', pos)
-and f = function (* 不要定義削除ルーチン本体 (caml2html: elim_f) *)
+and elim_reduce = function (* 不要定義削除ルーチン本体 (caml2html: elim_f) *)
   | IfEq(x, y, n1, n2) -> IfEq(x, y, wrapper n1, wrapper n2)
   | IfLE(x, y, n1, n2) -> IfLE(x, y, wrapper n1, wrapper n2)
   | Let((x, t), n1, n2) -> (* letの場合 (caml2html: elim_let) *)
@@ -37,3 +37,5 @@ and f = function (* 不要定義削除ルーチン本体 (caml2html: elim_f) *)
        get_kexpr n')
   | Loop(xts, ys, n) -> Loop(xts, ys, wrapper n)
   | e -> e
+
+let f prog = { globals = prog.globals; main = wrapper prog.main }

@@ -1,2 +1,2 @@
-val wrapper : KNormal.node -> KNormal.node
+val f : KNormal.program -> KNormal.program
 val pure : KNormal.node -> bool

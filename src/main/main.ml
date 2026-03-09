@@ -21,7 +21,7 @@ let dump_opt outchans name f =
 (* 最適化の各種名称とそれらが有効かどうか *)
 type opt_middle_target = {
   name : string;
-  func : KNormal.node -> KNormal.node;
+  func : KNormal.program -> KNormal.program;
   enabled: bool ref;
 }
 
@@ -33,10 +33,10 @@ type opt_back_target = {
 
 let opt_middle_targets = [
   {name = "beta"; func = Beta.f; enabled = ref true};
-  {name = "assoc"; func = Assoc.wrapper; enabled = ref true};
+  {name = "assoc"; func = Assoc.f; enabled = ref true};
   {name = "inline"; func = Inline.f; enabled = ref true};
   {name = "constfold"; func = ConstFold.f; enabled = ref true};
-  {name = "elim"; func = Elim.wrapper; enabled = ref true};
+  {name = "elim"; func = Elim.f; enabled = ref true};
   {name = "cse"; func = Cse.f; enabled = ref true};
   {name = "argflat"; func = ArgFlat.f; enabled = ref true};
 ]
@@ -139,11 +139,11 @@ let lexbuf outchans l ml_name =
   let alphaed = Alpha.f loop_converted in
   let globals = GlobalVar.f alphaed in
   dump_opt outchans "normalized" (KNormal.print_program 0 globals);
-  let itered = opt_middle_iter !opt_middle_iter_limit (alphaed) in
-  dump_opt outchans "itered" (KNormal.print_node 0 itered);
+  let itered = opt_middle_iter !opt_middle_iter_limit globals in
+  dump_opt outchans "itered" (KNormal.print_program 0 itered);
   let closured =
     try
-      Closure.f itered
+      Closure.f itered.main
     with
     | Failure msg ->
       Printf.eprintf "file: %s\n%s\n" ml_name msg;

@@ -62,4 +62,15 @@ and const_folder env = function (* 定数畳み込みルーチン本体 (caml2ht
   | Loop(xts, ys, n) -> Loop(xts, ys, const_wrapper env n)
   | e -> e
 
-let f = const_wrapper M.empty
+let f prog =
+  let build_global_env globs =
+    List.fold_left
+      (fun acc g ->
+        match g.ginit with
+        | GInt i -> M.add g.gname (Int i) acc
+        | GFloat d -> M.add g.gname (Float d) acc
+        | _ -> acc)
+      M.empty globs
+  in
+  let env0 = build_global_env prog.globals in
+  { globals = prog.globals; main = const_wrapper env0 prog.main }

@@ -4,9 +4,9 @@ open KNormal
 
 let rec wrapper = function
   | Loc(e, pos) ->
-      let e' = f e in
+      let e' = assoc_reduce e in
       Loc(e', pos)
-and f = function (* ネストしたletの簡約 (caml2html: assoc_f) *)
+and assoc_reduce = function (* ネストしたletの簡約 (caml2html: assoc_f) *)
   | IfEq(x, y, n1, n2) -> IfEq(x, y, wrapper n1, wrapper n2)
   | IfLE(x, y, n1, n2) -> IfLE(x, y, wrapper n1, wrapper n2)
   | Let(xt, n1, n2) -> (* letの場合 (caml2html: assoc_let) *)
@@ -25,3 +25,5 @@ and f = function (* ネストしたletの簡約 (caml2html: assoc_f) *)
   | LetTuple(xts, y, n) -> LetTuple(xts, y, wrapper n)
   | Loop(xts, ys, n) -> Loop(xts, ys, wrapper n)
   | e -> e
+
+let f prog = { globals = prog.globals; main = wrapper prog.main }

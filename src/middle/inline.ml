@@ -34,4 +34,4 @@ and inline_expander env = function (* インライン展開ルーチン本体 (c
   | Loop(xts, ys, n) -> Loop(xts, ys, inline_wrapper env n)
   | e -> e
 
-let f n = inline_wrapper M.empty n
+let f prog = { globals = prog.globals; main = inline_wrapper M.empty prog.main }
