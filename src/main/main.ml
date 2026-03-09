@@ -59,15 +59,15 @@ type additional_file = {
 
 let additional_files = [
   {
+    name = "globals";
+    path = "raytracer/globals.ml";
+    enabled = ref true;
+  };
+  {
     name = "lib";
     path = "src/lib/lib.ml";
     enabled = ref true;
   };
-  {
-    name = "globals";
-    path = "raytracer/globals.ml";
-    enabled = ref true;
-  }
 ]
 
 let rec opt_middle_iter n e = (* 最適化処理をくりかえす (caml2html: main_iter) *)
@@ -137,7 +137,8 @@ let lexbuf outchans l ml_name =
   let normalized = KNormal.f typed in
   let loop_converted = if !does_convert_loop then LoopConvert.f normalized else normalized in
   let alphaed = Alpha.f loop_converted in
-  dump_opt outchans "normalized" (KNormal.print_node 0 alphaed);
+  let globals = GlobalVar.f alphaed in
+  dump_opt outchans "normalized" (KNormal.print_program 0 globals);
   let itered = opt_middle_iter !opt_middle_iter_limit (alphaed) in
   dump_opt outchans "itered" (KNormal.print_node 0 itered);
   let closured =

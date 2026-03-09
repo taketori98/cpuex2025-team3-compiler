@@ -30,12 +30,28 @@ and expr =
   | Continue of Id.t list
 and fundef = { name : Id.t * Type.t; args : (Id.t * Type.t) list; body : node }
 
+type static_value =
+  | SInt of int
+  | SFloat of float
+  | SGlobal of Id.t
+  | STuple of static_value list
+  | SInit of int * global_init
+and global_init =
+  | GInt of int
+  | GFloat of float
+  | GTuple of static_value list
+  | GArray of { allocator : Id.t; length : int; init : static_value }
+
+type global_var = { gname : Id.t; gtype : Type.t; ginit : global_init }
+
+type program = { globals : global_var list; main : node }
+
 val fv_node : node -> S.t
 val fv : expr -> S.t
 
 val f : Syntax.node -> node
-
 val print_node : int -> node -> out_channel -> unit
+val print_program : int -> program -> out_channel -> unit
 
 val make_snode_base : Syntax.expr -> Pos.position -> Syntax.node
 val make_knode_base : expr -> Pos.position -> node
