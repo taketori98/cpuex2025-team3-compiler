@@ -33,9 +33,9 @@ type fundef = { name : Id.l * Type.t;
                 args : (Id.t * Type.t) list;
                 formal_fv : (Id.t * Type.t) list;
                 body : node }
-type prog = Prog of fundef list * node
+type prog = Prog of Utility.global_var list * fundef list * node
 
 val fv_node : node -> S.t
-val f : KNormal.node -> prog
+val f : KNormal.program -> prog
 
 val print_prog : int -> prog -> out_channel -> unit

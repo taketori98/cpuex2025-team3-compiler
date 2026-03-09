@@ -1,4 +1,5 @@
 type closure = { entry : Id.l; actual_fv : Id.t list }
+open Utility
 type node = Loc of expr * Pos.position
 and expr = (* クロージャ変換後の式 (caml2html: closure_t) *)
   | Unit
@@ -33,7 +34,7 @@ type fundef = { name : Id.l * Type.t;
                 args : (Id.t * Type.t) list;
                 formal_fv : (Id.t * Type.t) list;
                 body : node }
-type prog = Prog of fundef list * node
+type prog = Prog of global_var list * fundef list * node
 
 let rec fv_node = function
   | Loc(e, _) -> fv e
@@ -59,11 +60,11 @@ let get_expr node =
     match node with
     | Loc(e, _) -> e
 
-let rec closure_wrapper env known = function
+let rec closure_wrapper globs env known = function
   | KNormal.Loc(e, pos) ->
-      let e' = closure_converter env known e in
+      let e' = closure_converter globs env known e in
       Loc(e', pos)
-and closure_converter env known = function (* クロージャ変換ルーチン本体 (caml2html: closure_g) *)
+and closure_converter globs env known = function (* クロージャ変換ルーチン本体 (caml2html: closure_g) *)
   | KNormal.Unit -> Unit
   | KNormal.Int(i) -> Int(i)
   | KNormal.Float(d) -> Float(d)
@@ -78,9 +79,9 @@ and closure_converter env known = function (* クロージャ変換ルーチン�
   | KNormal.FMul(x, y) -> FMul(x, y)
   | KNormal.FDiv(x, y) -> FDiv(x, y)
   | KNormal.Xor(x, y) -> Xor(x, y)
-  | KNormal.IfEq(x, y, n1, n2) -> IfEq(x, y, closure_wrapper env known n1, closure_wrapper env known n2)
-  | KNormal.IfLE(x, y, n1, n2) -> IfLE(x, y, closure_wrapper env known n1, closure_wrapper env known n2)
-  | KNormal.Let((x, t), n1, n2) -> Let((x, t), closure_wrapper env known n1, closure_wrapper (M.add x t env) known n2)
+  | KNormal.IfEq(x, y, n1, n2) -> IfEq(x, y, closure_wrapper globs env known n1, closure_wrapper globs env known n2)
+  | KNormal.IfLE(x, y, n1, n2) -> IfLE(x, y, closure_wrapper globs env known n1, closure_wrapper globs env known n2)
+  | KNormal.Let((x, t), n1, n2) -> Let((x, t), closure_wrapper globs env known n1, closure_wrapper globs (M.add x t env) known n2)
   | KNormal.Var(x) -> Var(x)
   | KNormal.LetRec({ KNormal.name = (x, t); KNormal.args = yts; KNormal.body = n1 }, n2) -> (* 関数定義の場合 (caml2html: closure_letrec) *)
       (* 関数定義let rec x y1 ... yn = e1 in e2の場合は、
@@ -89,20 +90,23 @@ and closure_converter env known = function (* クロージャ変換ルーチン�
       let toplevel_backup = !toplevel in
       let env' = M.add x t env in
       let known' = S.add x known in
-      let n1' = closure_wrapper (M.add_list yts env') known' n1 in
+      let n1' = closure_wrapper globs (M.add_list yts env') known' n1 in
       (* 本当に自由変数がなかったか、変換結果n1'を確認する *)
       (* 注意: n1'にx自身が変数として出現する場合はclosureが必要!
          (thanks to nuevo-namasute and azounoman; test/cls-bug2.ml参照) *)
       let zs = S.diff (fv_node n1') (S.of_list (List.map fst yts)) in
+      let gnames = S.of_list (List.map (fun g -> g.gname) globs) in
+      let zs = S.diff zs gnames in
       let known', n1' =
         if S.is_empty zs then known', n1' else
         (* 駄目だったら状態(toplevelの値)を戻して、クロージャ変換をやり直す *)
         (Format.eprintf "free variable(s) %s found in function %s@." (Id.pp_list (S.elements zs)) x;
          Format.eprintf "function %s cannot be directly applied in fact@." x;
          toplevel := toplevel_backup;
-         let n1' = closure_wrapper (M.add_list yts env') known n1 in
+         let n1' = closure_wrapper globs (M.add_list yts env') known n1 in
          known, n1') in
       let zs = S.elements (S.diff (fv_node n1') (S.add x (S.of_list (List.map fst yts)))) in (* 自由変数のリスト *)
+      let zs = List.filter (fun z -> not (S.mem z (S.of_list (List.map (fun g -> g.gname) globs)))) zs in
       let zts = List.map (fun z ->
         try
           (z, M.find z env')
@@ -110,7 +114,7 @@ and closure_converter env known = function (* クロージャ変換ルーチン�
           failwith (Printf.sprintf "closure: free variable %s not found in env (function %s)@." z x)
       ) zs in (* ここで自由変数zの型を引くために引数envが必要 *)
       toplevel := { name = (Id.L(x), t); args = yts; formal_fv = zts; body = n1' } :: !toplevel; (* トップレベル関数を追加 *)
-      let n2' = closure_wrapper env' known' n2 in
+      let n2' = closure_wrapper globs env' known' n2 in
       if S.mem x (fv_node n2') then (* xが変数としてn2'に出現するか *)
         MakeCls((x, t), { entry = Id.L(x); actual_fv = zs }, n2') (* 出現していたら削除しない *)
       else
@@ -121,19 +125,19 @@ and closure_converter env known = function (* クロージャ変換ルーチン�
       AppDir(Id.L(x), ys)
   | KNormal.App(f, xs) -> AppCls(f, xs)
   | KNormal.Tuple(xs) -> Tuple(xs)
-  | KNormal.LetTuple(xts, y, n) -> LetTuple(xts, y, closure_wrapper (M.add_list xts env) known n)
+  | KNormal.LetTuple(xts, y, n) -> LetTuple(xts, y, closure_wrapper globs (M.add_list xts env) known n)
   | KNormal.Get(x, y) -> Get(x, y)
   | KNormal.Put(x, y, z) -> Put(x, y, z)
   | KNormal.ExtArray(x) -> ExtArray(Id.L(x))
   | KNormal.ExtFunApp(x, ys) -> AppDir(Id.L("min_caml_" ^ x), ys)
-  | KNormal.Loop(xts, ys, n) ->
-      Loop(xts, ys, closure_wrapper (M.add_list xts env) known n)
+    | KNormal.Loop(xts, ys, n) ->
+      Loop(xts, ys, closure_wrapper globs (M.add_list xts env) known n)
   | KNormal.Continue(xs) -> Continue(xs)
 
-let f n =
+let f (prog : KNormal.program) =
   toplevel := [];
-  let n' = closure_wrapper M.empty S.empty n in
-  Prog(List.rev !toplevel, n')
+  let n' = closure_wrapper prog.globals M.empty S.empty prog.main in
+  Prog(prog.globals, List.rev !toplevel, n')
 
 (* クロージャ変換後の式を出力する関数 *)
 let rec print_node indent (Loc(expr, _)) outchan =
@@ -202,7 +206,8 @@ let print_fundef indent { name = (Id.L(fname), typ); args; formal_fv; body } out
   Printf.fprintf outchan "%s  Body:\n" pad;
   print_node (indent + 4) body outchan
 
-let print_prog indent (Prog(fundefs, main)) outchan =
+let print_prog indent (Prog(globs, fundefs, main)) outchan =
+  List.iter (fun g -> Utility.print_global outchan g) globs;
   List.iter (fun fd -> print_fundef indent fd outchan) fundefs;
   Printf.fprintf outchan "%sMain:\n" (String.make indent ' ');
   print_node (indent + 2) main outchan

@@ -213,7 +213,7 @@ let func_generator { Closure.name = (Id.L(x), ty); Closure.args = yts; Closure.f
   | _ -> assert false
 
 (* プログラム全体の仮想マシンコード生成 (caml2html: virtual_f) *)
-let f (Closure.Prog(fundefs, n)) =
+let f (Closure.Prog(_globs, fundefs, n)) =
   data := [];
   let fundefs = List.map func_generator fundefs in
   let t = t_generator_wrapper M.empty None n in

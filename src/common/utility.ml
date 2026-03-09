@@ -29,3 +29,35 @@ let apply_if_oc fn oc =
   match oc with
   | Some oc -> fn oc
   | None -> ()
+
+(* Static/global value printing used by frontend and other passes *)
+type static_value =
+  | SInt of int
+  | SFloat of float
+  | SGlobal of Id.t
+  | STuple of static_value list
+  | SInit of int * global_init
+and global_init =
+  | GInt of int
+  | GFloat of float
+  | GTuple of static_value list
+  | GArray of { allocator : Id.t; length : int; init : static_value }
+
+type global_var = { gname : Id.t; gtype : Type.t; ginit : global_init }
+
+let print_global outchan { gname; gtype; ginit } =
+  let rec print_static_value = function
+    | SInt i -> Printf.sprintf "%d" i
+    | SFloat f -> Printf.sprintf "%f" f
+    | SGlobal x -> x
+    | STuple xs ->
+        Printf.sprintf "(%s)" (String.concat ", " (List.map print_static_value xs))
+    | SInit (obj_id, g) -> Printf.sprintf "#%d:%s" obj_id (print_ginit g)
+  and print_ginit = function
+    | GInt i -> Printf.sprintf "GInt %d" i
+    | GFloat f -> Printf.sprintf "GFloat %f" f
+    | GTuple xs -> Printf.sprintf "GTuple (%s)" (String.concat ", " (List.map print_static_value xs))
+    | GArray { allocator; length; init } ->
+        Printf.sprintf "GArray allocator=%s length=%d init=%s" allocator length (print_static_value init)
+  in
+  Printf.fprintf outchan "Global %s : %s = %s\n" gname (Type.display_type gtype) (print_ginit ginit)

@@ -146,7 +146,7 @@ let lexbuf outchans l ml_name =
   dump_opt outchans "itered" (KNormal.print_program 0 itered);
   let closured =
     try
-      Closure.f itered.main
+      Closure.f itered
     with
     | Failure msg ->
       Printf.eprintf "file: %s\n%s\n" ml_name msg;

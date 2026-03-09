@@ -1,4 +1,5 @@
 open KNormal
+open Utility
 
 let find_env_opt env x =
   try Some (M.find x env) with Not_found -> None
