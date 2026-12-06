@@ -153,15 +153,47 @@ let generator bid oc dest node =
     | FIszero(y) | FIspos(y) | FIsneg(y) | Floor(y) | FToi(y) | ITof(y) ->
       print_code (op_str exp) (Reg2 {rd = x; rs1 = y}) (Some line_msg) oc
     | Add(y, V(z)) | Sub(y, V(z)) | Xor(y, V(z)) | Slw(y, V(z)) | Srw(y, V(z)) ->
-      print_code (op_str exp) (Reg3 {rd = x; rs1 = y; rs2 = z}) (Some line_msg) oc
+      (* If either operand is a global label (heuristic: contains '.'),
+         load it into a temporary register first. *)
+      let load_if_label_int id =
+        if String.contains id '.' then (
+          print_load_label (reg reg_tmp) id oc;
+          reg_tmp
+        ) else id
+      in
+      let rs1 = load_if_label_int y in
+      let rs2 = load_if_label_int z in
+      print_code (op_str exp) (Reg3 {rd = x; rs1 = rs1; rs2 = rs2}) (Some line_msg) oc
     | Add(y, C(z)) | Sub(y, C(z)) | Xor(y, C(z)) | Slw(y, C(z)) | Srw(y, C(z)) ->
       print_code (op_str exp) (Reg2Imm {rd = x; rs1 = y; imm = z}) (Some line_msg) oc
     | FAdd(y, z) | FSub(y, z) | FMul(y, z) | FLess(y, z) ->
-      print_code (op_str exp) (Reg3 {rd = x; rs1 = y; rs2 = z}) (Some line_msg) oc
+      (* If either operand is a global label (appears as a dotted identifier),
+         load it into a temporary float register before the operation. This
+         avoids emitting instructions like `fsub f0, pi.2507, f0` which are
+         illegal. Heuristic: treat identifiers containing '.' as labels. *)
+      let load_if_label id =
+        if String.contains id '.' then (
+          (* load label address into reg_tmp and then flw into reg_fsw *)
+          print_load_label (reg reg_tmp) id oc;
+          print_code "flw" (Reg2Imm {rd = reg_fsw; rs1 = reg_tmp; imm = 0}) (Some line_msg) oc;
+          reg_fsw
+        ) else id
+      in
+      let rs1_use = load_if_label y in
+      let rs2_use = load_if_label z in
+      print_code (op_str exp) (Reg3 {rd = x; rs1 = rs1_use; rs2 = rs2_use}) (Some line_msg) oc
     | Lw(y, C(z)) | FLw(y, C(z)) ->
       print_code (op_str exp) (Reg2Imm {rd = x; rs1 = y; imm = z}) (Some line_msg) oc
     | Sw(y, z, C(w)) | FSw(y, z, C(w)) ->
-      print_code (op_str exp) (Reg2Imm {rd = y; rs1 = z; imm = w}) (Some line_msg) oc
+      (* If the base register is actually a global label (heuristic: contains '.'),
+         load it into a temporary register first. *)
+      let base =
+        if String.contains z '.' then (
+          print_load_label (reg reg_tmp) z oc;
+          reg_tmp
+        ) else z
+      in
+      print_code (op_str exp) (Reg2Imm {rd = y; rs1 = base; imm = w}) (Some line_msg) oc
     | Lw(_, V(_)) | FLw(_, V(_)) | Sw(_, _, V(_)) | FSw(_, _, V(_)) ->
       let msg = Printf.sprintf "emit: immediate required for %s" (op_str exp) in
       failwith msg

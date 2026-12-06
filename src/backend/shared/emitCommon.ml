@@ -31,6 +31,32 @@ let emit_data_section oc globs fdata =
       | GTuple xs -> List.flatten (List.map collect_sinits_in_static xs)
       | GArray { init; _ } -> collect_sinits_in_static init
     in
+    let emit_repeated_or_once oc element_lines length =
+      match element_lines with
+      | [] -> ()
+      | _ ->
+          if length > 1 then begin
+            Printf.fprintf oc "\t.rept %d\n" length;
+            List.iter (fun l -> Printf.fprintf oc "%s" l) element_lines;
+            Printf.fprintf oc "\t.endr\n"
+          end else
+            List.iter (fun l -> Printf.fprintf oc "%s" l) element_lines
+    in
+    let rec emit_ginit oc = function
+      | GInt i -> Printf.fprintf oc "\t.word\t%d\n" i
+      | GFloat f -> Printf.fprintf oc "\t.word\t%ld\n" (Int32.bits_of_float f)
+      | GTuple xs ->
+          if List.length xs > 1 && all_equal xs then (
+            let element_lines = lines_of_static (List.hd xs) in
+            emit_repeated_or_once oc element_lines (List.length xs)
+          ) else
+            List.iter (fun sv -> emit_static oc sv) xs
+      | GArray { allocator = _; length; init } ->
+          if length = 0 then () else (
+            let element_lines = lines_of_static init in
+            emit_repeated_or_once oc element_lines length
+          )
+    in
     let rec emit_sinit id ginit =
       if Hashtbl.mem sinit_table id then () else begin
         (* emit nested sinits first *)
@@ -39,30 +65,7 @@ let emit_data_section oc globs fdata =
         Hashtbl.add sinit_table id label;
         Printf.fprintf oc "\t.align 2\n";
         Printf.fprintf oc "%s:\n" label;
-        (match ginit with
-        | GInt i -> Printf.fprintf oc "\t.word\t%d\n" i
-        | GFloat f -> Printf.fprintf oc "\t.word\t%ld\n" (Int32.bits_of_float f)
-        | GTuple xs -> List.iter (fun sv -> emit_static oc sv) xs
-        | GArray { allocator = _; length; init } ->
-            if length = 0 then () else (
-              match init with
-              | STuple elems ->
-                  if all_equal elems && List.length elems = length then
-                    let element_lines = lines_of_static (List.hd elems) in
-                    Printf.fprintf oc "\t.rept %d\n" length;
-                    List.iter (fun l -> Printf.fprintf oc "%s" l) element_lines;
-                    Printf.fprintf oc "\t.endr\n"
-                  else
-                    List.iter (fun sv -> emit_static oc sv) elems
-              | _ ->
-                  let element_lines = lines_of_static init in
-                  if element_lines = [] then () else (
-                    Printf.fprintf oc "\t.rept %d\n" length;
-                    List.iter (fun l -> Printf.fprintf oc "%s" l) element_lines;
-                    Printf.fprintf oc "\t.endr\n"
-                  )
-            )
-        )
+        emit_ginit oc ginit
       end
     in
     List.iter (fun g ->
@@ -70,30 +73,7 @@ let emit_data_section oc globs fdata =
       List.iter (fun (id, git) -> emit_sinit id git) (collect_sinits_in_ginit g.ginit);
       Printf.fprintf oc "\t.align 2\n";
       Printf.fprintf oc "%s:\t # %s\n" g.gname (Type.display_type g.gtype);
-      match g.ginit with
-      | GInt i -> Printf.fprintf oc "\t.word\t%d\n" i
-      | GFloat f -> Printf.fprintf oc "\t.word\t%ld\n" (Int32.bits_of_float f)
-      | GTuple xs -> List.iter (fun sv -> emit_static oc sv) xs
-      | GArray { allocator = _; length; init } ->
-          if length = 0 then () else (
-            match init with
-            | STuple elems ->
-                if all_equal elems && List.length elems = length then
-                  let element_lines = lines_of_static (List.hd elems) in
-                  Printf.fprintf oc "\t.rept %d\n" length;
-                  List.iter (fun l -> Printf.fprintf oc "%s" l) element_lines;
-                  Printf.fprintf oc "\t.endr\n"
-                else
-                  List.iter (fun sv -> emit_static oc sv) elems
-            | _ ->
-                (* scalar init: repeat the element length times *)
-                let element_lines = lines_of_static init in
-                if element_lines = [] then () else (
-                  Printf.fprintf oc "\t.rept %d\n" length;
-                  List.iter (fun l -> Printf.fprintf oc "%s" l) element_lines;
-                  Printf.fprintf oc "\t.endr\n"
-                )
-          )
+      emit_ginit oc g.ginit
     ) globs;
     List.iter (fun (Id.L(x), d) ->
       Printf.fprintf oc "\t.align 2\n";

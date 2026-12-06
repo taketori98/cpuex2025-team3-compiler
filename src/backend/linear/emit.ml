@@ -22,7 +22,13 @@ let locate x =
     | y :: zs when x = y -> 0 :: List.map succ (loc zs)
     | _ :: zs -> List.map succ (loc zs) in
   loc !stackmap
-let offset x = 4 * List.hd (locate x)
+let offset x =
+  match locate x with
+  | [] -> failwith (Printf.sprintf "offset: variable %s not found in stackmap (stackmap = [%s], stackset = {%s})"
+                      x
+                      (String.concat ", " !stackmap)
+                      (String.concat ", " (S.elements !stackset)))
+  | locs -> 4 * List.hd locs
 let stacksize () = align ((List.length !stackmap + 1) * 4)
 
 let reg r =
@@ -159,15 +165,15 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         generator oc (NonTail(Id.gentmp Type.Unit), node);
         Printf.fprintf oc "\tret\n";
     | Tail, (Li _ | SetL _ | Mv _ | Neg _ | Add _ | Sub _ | Xor _ | Slw _ | Srw _ | Lw _ | Print _ | FLess _ | FIszero _ | FIspos _ | FIsneg _ | FToi _) ->
-        generator oc (NonTail(regs.(0)), node);
+        generator oc (NonTail(arg_regs.(0)), node);
         Printf.fprintf oc "\tret\n";
     | Tail, (FLi _ | FMv _ | FNeg _ | FAdd _ | FSub _ | FMul _ | FInv _ | FLw _ | FHalf _ | FSqr _ | FSqrt _ | FAbs _ | ITof _ | Floor _ ) ->
-        generator oc (NonTail(fregs.(0)), node);
+        generator oc (NonTail(arg_fregs.(0)), node);
         Printf.fprintf oc "\tret\n";
     | Tail, (Restore(x)) ->
         (match locate x with
-        | [_] -> generator oc (NonTail(regs.(0)), node)
-        | [i; j] when i + 1 = j -> generator oc (NonTail(fregs.(0)), node)
+        | [_] -> generator oc (NonTail(arg_regs.(0)), node)
+        | [i; j] when i + 1 = j -> generator oc (NonTail(arg_fregs.(0)), node)
         | _ -> assert false);
         Printf.fprintf oc "\tret\n";
     | Tail, If(Eq, x, y, t1, t2) ->
@@ -199,10 +205,10 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         Printf.fprintf oc "\tjalr\t%s, %s, 0\t%s\n" (reg reg_ra) (reg reg_tmp) line_msg;
         Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg reg_ra) 0 (reg reg_sp) line_msg;
         Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
-        if List.mem a allregs && a <> regs.(0) then
-          Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg a) (reg regs.(0)) line_msg
-        else if List.mem a allfregs && a <> fregs.(0) then
-          Printf.fprintf oc "\tfmv\t%s, %s\t%s\t\n" (reg a) (reg fregs.(0)) line_msg
+        if List.mem a allregs && a <> arg_regs.(0) then
+          Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg a) (reg arg_regs.(0)) line_msg
+        else if List.mem a allfregs && a <> arg_fregs.(0) then
+          Printf.fprintf oc "\tfmv\t%s, %s\t%s\t\n" (reg a) (reg arg_fregs.(0)) line_msg
     | (NonTail(a), CallDir(Id.L(x), ys, zs)) ->
         Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg reg_tmp) (reg reg_ra) line_msg;
         generator_args oc [] ys zs line_msg;
@@ -212,10 +218,10 @@ and generator oc = function (* 各命令のアセンブリ生成 (caml2html: emi
         Printf.fprintf oc "\tjal\t%s, %s\t%s\n" (reg reg_ra) x line_msg;
         Printf.fprintf oc "\tlw\t%s, %d(%s)\t%s\n" (reg reg_ra) 0 (reg reg_sp) line_msg;
         Printf.fprintf oc "\taddi\t%s, %s, %d\t%s\n" (reg reg_sp) (reg reg_sp) ss line_msg;
-        if List.mem a allregs && a <> regs.(0) then
-          Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg a) (reg regs.(0)) line_msg
-        else if List.mem a allfregs && a <> fregs.(0) then
-          Printf.fprintf oc "\tfmv\t%s, %s\t%s\n" (reg a) (reg fregs.(0)) line_msg
+        if List.mem a allregs && a <> arg_regs.(0) then
+          Printf.fprintf oc "\tmv\t%s, %s\t%s\n" (reg a) (reg arg_regs.(0)) line_msg
+        else if List.mem a allfregs && a <> arg_fregs.(0) then
+          Printf.fprintf oc "\tfmv\t%s, %s\t%s\n" (reg a) (reg arg_fregs.(0)) line_msg
 and generator_tail_if oc x y t1 t2 line_msg b bn =
   let b_else = Id.genid (b ^ "_else") in
   Printf.fprintf oc "\t%s\t%s, %s, %s\t%s\n" bn x y b_else line_msg;

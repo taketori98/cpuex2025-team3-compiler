@@ -104,22 +104,15 @@ let all_reg_list =
   )
 
 let all_freg_list =
-  List.init 8 (fun i ->
+  List.init 16 (fun i ->
     {
       name = Printf.sprintf "%%f%d" i;
       rule = Caller;
       roles =
         match i with
         | 0 -> [Temp; Arg; Return]
-        | 7 -> [Temp; Arg; Sw]
+        | 15 -> [Temp; Arg; Sw]
         | _ -> [Temp; Arg]
-    }
-  ) @
-  List.init 8 (fun i ->
-    {
-      name = Printf.sprintf "%%f%d" (i + 8);
-      rule = Callee;
-      roles = [Saved]
     }
   )
 

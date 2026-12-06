@@ -38,7 +38,7 @@ let opt_middle_targets = [
   {name = "constfold"; func = ConstFold.f; enabled = ref true};
   {name = "elim"; func = Elim.f; enabled = ref true};
   {name = "cse"; func = Cse.f; enabled = ref true};
-  {name = "argflat"; func = ArgFlat.f; enabled = ref true};
+  {name = "argflat"; func = ArgFlat.f; enabled = ref false};
 ]
 
 let opt_back_targets : opt_back_target list = [

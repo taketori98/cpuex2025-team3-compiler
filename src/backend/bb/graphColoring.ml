@@ -314,7 +314,7 @@ let freeze tyenv precolored =
 
 let spill_priority var def_map_levels use_map_levels =
   (* varが"spilltmp"から始まるものはspill変数への対応で生じた一時変数なので極力spillしない *)
-  if String.starts_with ~prefix:"spilltmp" var then infinity
+  if String.starts_with ~prefix:"spilltmp" var || String.starts_with ~prefix:"callee-save" var then infinity
   else (
     let deg = float_of_int (Hashtbl.find_opt degree var |> Option.value ~default:1) in
     let lm_def = M.find_opt var def_map_levels |> Option.value ~default:LevelMap.empty in
@@ -396,7 +396,7 @@ let assign_colors precolored color tyenv =
     Hashtbl.replace color n (Hashtbl.find color n')
   ) !coalesced_nodes
 
-let rewrite_program bb_map tyenv =
+let rewrite_program bb_map tyenv tyenv_init =
   let module Local = struct
     type state = {
       save_map: Id.t M.t; (* spillされた変数をキーとしその仮変数(ない場合は元の変数)を値とするmap *)
@@ -412,8 +412,10 @@ let rewrite_program bb_map tyenv =
   } in
   let process_sentence state (sid, instr) =
     let def, use = get_def_and_use instr true in
-    let def_target = S.inter def !spilled_nodes in
-    let use_target = S.inter use !spilled_nodes in
+    (* Exclude global variables (provided in tyenv_init) from spilling/restore logic *)
+    let is_global v = M.mem v tyenv_init in
+    let def_target = S.filter (fun v -> (not (is_global v)) && S.mem v !spilled_nodes) def in
+    let use_target = S.filter (fun v -> (not (is_global v)) && S.mem v !spilled_nodes) use in
     if not (S.is_empty def_target) then (
       print_alloc "Spilling def in instruction %d: " sid;
       S.iter (fun v -> print_alloc "%s " v) def_target;
@@ -431,7 +433,12 @@ let rewrite_program bb_map tyenv =
       | Some var ->
         (match instr with
         | Subst((x, _), n) when x = var ->
-          let ty = M.find var state.tyenv in
+          let ty = match M.find_opt var state.tyenv with
+            | Some t -> t
+            | None -> (
+              print_alloc "rewrite_program warning: type for %s not found, defaulting to Unit\n" var;
+              Type.Unit
+            ) in
           (* 後に命令が続く=Substの形で挿入するためにunit型のダミー変数を挿入 *)
           let dummy_var = Id.gentmp Type.Unit in
           let Loc(exp, pos) = n in
@@ -479,7 +486,18 @@ let rewrite_program bb_map tyenv =
     let instr'', restore_sentences, final_state =
       S.fold (fun var (cur_instr, restores, state) ->
         print_alloc "Processing use of variable %s\n" var;
-        let restore_target = M.find var state.save_map in
+        let restore_target_opt = M.find_opt var state.save_map in
+        match restore_target_opt with
+            | None -> (
+            if M.mem var tyenv_init then (
+              (* global: skip restore without warning *)
+              (cur_instr, restores, state)
+            ) else (
+              print_alloc "rewrite_program warning: no save_map entry for %s, skipping restore\n" var;
+              (cur_instr, restores, state)
+            )
+          )
+        | Some restore_target ->
         match cur_instr with
         | Subst((x, ty), Loc(Mv(y), pos))
         | Subst((x, ty), Loc(FMv(y), pos)) when y = var ->
@@ -498,7 +516,12 @@ let rewrite_program bb_map tyenv =
             | Basic(Loc(_, pos)) -> pos
             | _ -> Pos.make_dummy_pos ()
           in
-          let ty = M.find var state.tyenv in
+          let ty = match M.find_opt var state.tyenv with
+            | Some t -> t
+            | None -> (
+              print_alloc "rewrite_program warning: type for %s not found when restoring, defaulting to Unit\n" var;
+              Type.Unit
+            ) in
           let newvar = Id.gentmp ty in
           (* print_alloc "Inserting restore for %s as %s\n" var newvar; *)
           incr sid_counter;
@@ -538,7 +561,7 @@ let rewrite_program bb_map tyenv =
   coalesced_nodes := S.empty;
   (bb_map', state.tyenv, S.to_list initial)
 
-let get_color bb_map cfg ret_ty name =
+let get_color bb_map cfg ret_ty name tyenv_init =
   reset ();
   let precolored = Array.concat [regs; fregs] |> Array.to_list |> List.append special_regs |> S.of_list in
   let initial, tyenv =
@@ -552,6 +575,8 @@ let get_color bb_map cfg ret_ty name =
       ) (list, env) block.sentences
     ) bb_map ([], M.empty)
   in
+  (* merge provided initial tyenv (globals) into tyenv if absent *)
+  let tyenv = M.fold (fun k v acc -> if M.mem k acc then acc else M.add k v acc) tyenv_init tyenv in
   let initialize_color () =
     let color = Hashtbl.create 256 in
     Array.iter (fun r -> Hashtbl.replace color r r) regs;
@@ -669,7 +694,7 @@ let get_color bb_map cfg ret_ty name =
       ) !spilled_nodes;
       let bb_map', tyenv', initial' =
         try
-          rewrite_program bb_map tyenv
+          rewrite_program bb_map tyenv tyenv_init
         with e ->
           Failure (Printf.sprintf "rewrite_program failed: %s" (Printexc.to_string e)) |> raise
       in
@@ -682,8 +707,8 @@ let get_color bb_map cfg ret_ty name =
   in
   iter precolored color bb_map tyenv initial
 
-let coloring bb_map cfg ret_ty name =
-  let bb_map', color = get_color bb_map cfg ret_ty name in
+let coloring bb_map cfg ret_ty name tyenv_init =
+  let bb_map', color = get_color bb_map cfg ret_ty name tyenv_init in
   let subst_map =
     Hashtbl.fold (fun var c acc ->
       if not (is_reg var) then

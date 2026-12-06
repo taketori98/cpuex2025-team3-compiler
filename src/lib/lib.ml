@@ -1,12 +1,14 @@
 (* sin, cos, atan, sqrt, print_int *)
 let pi = 3.1415926535 in
+let two_pi = 6.283185307 in
+let inv_two_pi = 0.1591549431 in
+
 let rec sin_taylor x =
   let x2 = x *. x in
   let x3 = x *. x2 in
   let x5 = x3 *. x2 in
   let x7 = x5 *. x2 in
-  let x9 = x7 *. x2 in
-  x -. (x3 /. 6.0) +. (x5 /. 120.0) -. (x7 /. 5040.0) +. (x9 /. 362880.0)
+  x -. (x3 /. 6.0) +. (x5 /. 120.0) -. (x7 /. 5040.0)
 in
 let rec cos_taylor x =
   let x2 = x *. x in
@@ -21,14 +23,22 @@ let rec atan_taylor x =
   let x5 = x3 *. x2 in
   let x7 = x5 *. x2 in
   let x9 = x7 *. x2 in
-  x -. (x3 /. 3.0) +. (x5 /. 5.0) -. (x7 /. 7.0) +. (x9 /. 9.0)
+  let x11 = x9 *. x2 in
+  let x13 = x11 *. x2 in
+  x -. (x3 /. 3.0) +. (x5 /. 5.0) -. (x7 /. 7.0) +. (x9 /. 9.0) -. (x11 /. 11.0) +. (x13 /. 13.0)
 in
+
 (* sin, cosは0<=x<2piの範囲内にnormalize *)
 let rec normalize theta =
-  if theta < 0.0 then normalize (theta +. 2.0 *. pi)
-  else if theta >= 2.0 *. pi then normalize (theta -. 2.0 *. pi)
+  if theta < 0.0 then
+    let q = floor (theta *. inv_two_pi) in
+    normalize (theta -. (q *. two_pi))
+  else if theta >= two_pi then
+    let q = floor (theta *. inv_two_pi) in
+    normalize (theta -. (q *. two_pi))
   else theta
 in
+
 let rec sin_reduce_to_pi_quarter theta =
   if theta > (pi /. 4.0) then cos_taylor ( (pi /. 2.0) -. theta )
   else sin_taylor theta
@@ -70,17 +80,6 @@ let rec atan x =
   if x < 0.0 then -. (atan_reduce (-. x))
   else atan_reduce x
 in
-(* sqrtはfdivがあるからハードのほうが嬉しいかも? *)
-(* let rec sqrt x =
-  let relative_err_target = 0.001 in
-  let rec sqrt_iter guess =
-    let next_val = guess -. (fsqr guess -. x) /. (2.0 *. guess) in
-    let err = fabs (next_val -. guess) in
-    if (err < relative_err_target) then next_val
-    else sqrt_iter next_val
-  in
-  sqrt_iter (x /. 2.0)
-in *)
 
 (* print_int、0以上かつ3桁の整数のみ *)
 let rec print_int n =
@@ -98,4 +97,20 @@ let rec print_int n =
       ((if cnt > 0 then print_char (convert_num_to_char cnt) else ());
       rest 0 n flag)
   in hundred 0 n false
+  (*
+in
+  let rec print_int n =
+  let rec convert_num_to_char n = n + 48 in
+  let rec hundred cnt m =
+    if m >= 100 then hundred (cnt + 1) (m - 100)
+    else
+      (print_char (convert_num_to_char cnt);
+        let rec ten cnt2 m2 =
+          if m2 >= 10 then ten (cnt2 + 1) (m2 - 10)
+          else (print_char (convert_num_to_char cnt2);
+                print_char (convert_num_to_char m2))
+        in
+        ten 0 m)
+  in
+  hundred 0 n *)
 in ()

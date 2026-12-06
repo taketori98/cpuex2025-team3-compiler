@@ -17173,7 +17173,7 @@ _min_caml_start: # main entry point
 	sw	t0, 8(t2)	! line 2146-2189
 	lw	t0, -264(sp)	! line 2146-2189
 	sw	t0, 4(t2)	! line 2146-2189
-	li	t0, 256	! line 2187
+	li	t0, 8	! line 2187
 	li	t1, 3	! line 2187
 	mv	t6, t2	! line 2187
 	mv	t2, t1	! line 2187

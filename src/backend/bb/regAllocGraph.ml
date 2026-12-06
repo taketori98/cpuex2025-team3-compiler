@@ -64,8 +64,13 @@ let process_call_instr sid instr =
     (match new_exp with
     | CallDir(_, _, _) | CallCls(_, _, _) when ty <> Type.Unit ->
       let call_instr, mv_node = gen_call_component ty new_exp pos in
-      let mv_instr = Subst((x, ty), mv_node) in
-      pre_moves @ [(gen_sid (), call_instr); (gen_sid (), mv_instr)]
+      let ret_reg = match ty with Type.Float -> reg_freturn | _ -> reg_return in
+      (* Skip redundant move if x is already the return register *)
+      if x = ret_reg then
+        pre_moves @ [(gen_sid (), call_instr)]
+      else
+        let mv_instr = Subst((x, ty), mv_node) in
+        pre_moves @ [(gen_sid (), call_instr); (gen_sid (), mv_instr)]
     | CallDir(_, _, _) | CallCls(_, _, _) ->
       pre_moves @ [(gen_sid (), Subst((x, ty), Loc(new_exp, pos)))]
     | _ ->
@@ -211,7 +216,7 @@ let insert_prologue_and_epilogue_bb bb_map func_name args fargs ret_ty =
   let bb_map', save_map = insert_function_prologue_bb bb_map func_name args fargs in
   insert_function_epilogue_bb bb_map' ret_ty save_map
 
-let h fundef =
+let h fundef tyenv_init =
   let { name = Id.L(x); args = ys; fargs = zs; body_bb = (bb_map, cfg); ret = ty } = fundef in
   let bb_call = process_bb_map_for_calls bb_map in
   print_alloc "Basic Block Map(%s) after call:\n%s\n" x
@@ -220,7 +225,7 @@ let h fundef =
   (* let simmed = SimmBb.f bb_map'' in *)
   print_alloc "Basic Block Map(%s) before coloring:\n%s\n" x
     (display_blockmap bb_map');
-  let bb_map_after_coloring = coloring bb_map' cfg ty x in
+  let bb_map_after_coloring = coloring bb_map' cfg ty x tyenv_init in
   print_alloc "Basic Alloced Block Map(%s):\n%s\n" x
     (display_blockmap bb_map_after_coloring);
   { name = Id.L(x); args = ys; fargs = zs; body_bb = (bb_map_after_coloring, cfg); ret = ty }
@@ -228,12 +233,18 @@ let h fundef =
 (* プログラム全体を処理 *)
 let f (ProgBb(globs, data, fundefs, (bb_map, cfg))) =
   Format.eprintf "register allocation by graph coloring...@.";
-  let fundef_blocks = List.map h fundefs in
+  (* Debug: print global names to verify types are included in tyenv_globs *)
+  let () =
+    let names = String.concat ", " (List.map (fun g -> g.gname) globs) in
+    print_alloc "regAllocGraph: globs = %s\n" names
+  in
+  let tyenv_globs = List.fold_left (fun acc g -> M.add g.gname g.gtype acc) M.empty globs in
+  let fundef_blocks = List.map (fun fundef -> h fundef tyenv_globs) fundefs in
   let bb_map' = process_bb_map_for_calls bb_map in
   (* let simmed = SimmBb.f bb_map'' in *)
   print_alloc "Basic Block Map(Main) before coloring:\n%s\n"
     (display_blockmap bb_map');
-  let bb_map_after_coloring = coloring bb_map' cfg Type.Unit "main" in
+  let bb_map_after_coloring = coloring bb_map' cfg Type.Unit "main" tyenv_globs in
   print_alloc "Basic Alloced Block Map(Main):\n%s\n"
     (display_blockmap bb_map_after_coloring);
   ProgBb(globs, data, fundef_blocks, (bb_map_after_coloring, cfg))

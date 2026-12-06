@@ -16889,7 +16889,7 @@ _min_caml_start: # main entry point
 	sw	t0, 8(t1)	! block 1
 	lw	t0, -196(sp)	! block 1
 	sw	t0, 4(t1)	! block 1
-	li	t0, 256	! block 1
+	li	t0, 32	! block 1
 	li	t2, 3	! block 1
 	mv	t6, t1	! block 1
 	mv	t1, t0	! block 1

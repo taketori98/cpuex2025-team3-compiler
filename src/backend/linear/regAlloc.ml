@@ -1,5 +1,7 @@
 open Asm
 
+let global_vars = ref S.empty (* グローバル変数の集合 *)
+
 (* for register coalescing *)
 (* [XXX] Callがあったら、そこから先は無意味というか逆効果なので追わない。
          そのために「Callがあったかどうか」を返り値の第1要素に含める。 *)
@@ -73,6 +75,7 @@ let try_alloc dest cont regenv x t =
       List.find
         (fun y ->
           not (is_reg y) &&
+          not (S.mem y !global_vars) && (* グローバル変数は除外 *)
           try List.mem (M.find y regenv) all
           with Not_found -> false)
         (List.rev free) in
@@ -118,8 +121,11 @@ and unspill dest cont regenv node = (* 使用される変数をスタックか�
   try
     alloc_exp dest cont regenv pos exp
   with NoReg(x, t) ->
-    ((* Format.eprintf "restoring %s@." x; *)
-     alloc_t dest cont regenv (Let((x, t), Loc(Restore(x), pos), Ans(node))))
+    if S.mem x !global_vars then
+      failwith (Printf.sprintf "cannot restore global variable %s (should have been handled in virtual.ml)" x)
+    else
+      ((* Format.eprintf "restoring %s@." x; *)
+       alloc_t dest cont regenv (Let((x, t), Loc(Restore(x), pos), Ans(node))))
 and alloc_exp dest cont regenv pos = (* 各命令のレジスタ割り当て (caml2html: regalloc_gprime) *)
   let make_loc exp = Loc(exp, pos) in
   function
@@ -230,6 +236,7 @@ let alloc_fun { name = Id.L(x); args = ys; fargs = zs; body = t; ret = ty } = (*
 
 let f (Prog(globs, data, fundefs, t)) = (* プログラム全体のレジスタ割り当て (caml2html: regalloc_f) *)
   Format.eprintf "register allocation: may take some time (up to a few minutes, depending on the size of functions)@.";
+  global_vars := List.fold_left (fun s g -> S.add g.Utility.gname s) S.empty globs; (* グローバル変数名を登録 *)
   let fundefs' = List.map alloc_fun fundefs in
   let t', _ = alloc_t (Id.gentmp Type.Unit, Type.Unit) (Ans(Loc(Nop, Pos.make_dummy_pos ()))) M.empty t in
   Prog(globs, data, fundefs', t')
